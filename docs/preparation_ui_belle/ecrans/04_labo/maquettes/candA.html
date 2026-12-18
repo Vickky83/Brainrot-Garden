@@ -204,6 +204,26 @@
     .btn-graft-cta { height: 54px; font-size: 16px; }
   }
 </style>
+<style id="real-game-bg-override">
+  /* Vrai décor 3D capturé en lecture seule depuis Brainrot Garden (Jardin1212) */
+  .garden-world, .backdrop, .garden-bg, .aero-bg, .aero-garden, .bg-garden {
+    background: url("../../../captures_jeu_reel/bg_machine_genetique.jpg") center center / cover no-repeat !important;
+  }
+  .sky-clouds, .fence-strip, .porch-left, .lawn-grid-wrap, .lawn-grid,
+  .lawn-porch, .porch, .lawn-stage, .eco-arch, .caustic-sky, .water-caustics {
+    display: none !important;
+  }
+  .caustic-bg {
+    opacity: 0.14 !important;
+    mix-blend-mode: screen !important;
+  }
+  .scrim, .backdrop-scrim {
+    background: rgba(8, 18, 28, 0.34) !important;
+  }
+  .aero-lawn-tint {
+    background: rgba(8, 34, 54, 0.36) !important;
+  }
+</style>
 </head>
 <body>
 <div class="backdrop">
