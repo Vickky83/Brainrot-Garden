@@ -46,77 +46,26 @@ local GW2Components = (require :: any)(ScriptModules:WaitForChild("GW2Components
 local OrganViewportPreview: any = (require :: any)(ScriptModules:WaitForChild("OrganViewportPreview"))
 local DefaultUISkinHelper: any = (require :: any)(ScriptModules:WaitForChild("UISkinHelper"))
 local AudioManager: any = (require :: any)(ScriptModules:WaitForChild("AudioManager"))
+local MachineUIHelpers = (require :: any)(ScriptModules:WaitForChild("MachineUIHelpers"))
+local MachineUIGenesFusionTabs = (require :: any)(ScriptModules:WaitForChild("MachineUIGenesFusionTabs"))
+local MachineUIDonorPopover = (require :: any)(ScriptModules:WaitForChild("MachineUIDonorPopover"))
+
+export type ClientContext = MachineUIHelpers.ClientContext
+export type CounterSpec = MachineUIHelpers.CounterSpec
+export type MachineController = MachineUIHelpers.MachineController
+type RadialSlotSpec = MachineUIHelpers.RadialSlotSpec
+type OrganSlotWidget = MachineUIHelpers.OrganSlotWidget
+type GeneRowRef = MachineUIHelpers.GeneRowRef
 
 local MachineUI = {}
 
-export type ClientContext = {
-	LocalPlayer: Player,
-	ScreenGui: ScreenGui,
-	HpBadge: GuiObject?,
-	GameConfig: any,
-	GeneticsSystem: any,
-	UIHelpers: any,
-	UISkinHelper: any?,
-	UIThemeAssets: any?,
-	Remotes: { [string]: RemoteEvent? },
-	GetState: () -> any,
-	GetSelectedSeedKey: () -> string?,
-	IsAnyModalOpen: () -> boolean,
-	CloseAllPanels: () -> (),
-	ShowToast: (text: string, color: Color3?, duration: number?) -> (),
-	ShowBanner: (text: string, color: Color3?, duration: number?) -> (),
-}
-
-export type CounterSpec = {
-	speciesId: string,
-	organSlot: string,
-	element: string?,
-	reasonText: string?,
-}
-
-export type MachineController = {
-	Panel: Frame,
-	Refresh: () -> (),
-	UpdateCash: (cash: number, organParts: number?) -> (),
-	SelectSeed: (seedKey: string) -> (),
-	OpenWithCounter: (counterSpec: CounterSpec?) -> (),
-	PlayLabAnimation: (payload: { [string]: any }) -> (),
-}
-
-type RadialSlotSpec = {
-	organKey: string,
-	shortCode: string,
-	frLabel: string,
-	column: "Left" | "Right",
-	rowIndex: number,
-	connectorFrom: Vector2,
-	connectorTo: Vector2,
-}
-
-type RadialSlotRef = {
-	spec: RadialSlotSpec,
-	button: TextButton,
-	slotLabel: TextLabel,
-	slotLabelStroke: UIStroke,
-	slotScale: UIScale,
-	slotConstraint: UISizeConstraint,
-	slotPadding: UIPadding,
-	slotLabelConstraint: UITextSizeConstraint,
-	graftDot: Frame,
-	connector: Frame,
-}
-
-type GeneRowRef = {
-	row: Frame,
-	nameLbl: TextLabel,
-	valLbl: TextLabel,
-	mutateBtn: TextButton,
-	upgradeCost: number?,
-}
-
-local WHITE_TEXT = GW2Components.WHITE_TEXT
-local SUBTEXT_ON_GOLD = Color3.fromRGB(78, 48, 12)
-local CONNECTOR_STEEL_BLUE = Color3.fromRGB(122, 166, 194)
+local WHITE_TEXT = MachineUIHelpers.WHITE_TEXT
+local SUBTEXT_ON_GOLD = MachineUIHelpers.SUBTEXT_ON_GOLD
+local CONNECTOR_STEEL_BLUE = MachineUIHelpers.CONNECTOR_STEEL_BLUE
+local RADIAL_SLOT_SPECS = MachineUIHelpers.RADIAL_SLOT_SPECS
+local DEFAULT_ORGAN_INFO = MachineUIHelpers.DEFAULT_ORGAN_INFO
+local addTextSizeConstraint = MachineUIHelpers.AddTextSizeConstraint
+local addTextOutline = MachineUIHelpers.AddTextOutline
 
 -- État interne persistant entre les rafraîchissements du panneau
 local selectedMachineSeedKey: string? = nil
@@ -132,115 +81,6 @@ local renameBarOpen: boolean = false
 local activeCounterSpec: CounterSpec? = nil
 local recycleConfirmSeedKey: string? = nil
 local recycleConfirmDeadline: number = 0
-
--- Disposition exacte des 6 emplacements radiaux (3 gauche + 3 droite, ardoise unifié / or actif)
-local RADIAL_SLOT_SPECS: { RadialSlotSpec } = {
-	{
-		organKey = "Hat",
-		shortCode = "HAT",
-		frLabel = "Coiffe",
-		column = "Left",
-		rowIndex = 1,
-		connectorFrom = Vector2.new(0.22, 0.17),
-		connectorTo = Vector2.new(0.39, 0.28),
-	},
-	{
-		organKey = "Head",
-		shortCode = "HEAD",
-		frLabel = "Pétales",
-		column = "Left",
-		rowIndex = 2,
-		connectorFrom = Vector2.new(0.22, 0.50),
-		connectorTo = Vector2.new(0.38, 0.49),
-	},
-	{
-		organKey = "Stem",
-		shortCode = "STEM",
-		frLabel = "Tige",
-		column = "Left",
-		rowIndex = 3,
-		connectorFrom = Vector2.new(0.22, 0.83),
-		connectorTo = Vector2.new(0.39, 0.69),
-	},
-	{
-		organKey = "Limbs",
-		shortCode = "ARMS",
-		frLabel = "Bras",
-		column = "Right",
-		rowIndex = 1,
-		connectorFrom = Vector2.new(0.78, 0.17),
-		connectorTo = Vector2.new(0.61, 0.30),
-	},
-	{
-		organKey = "Core",
-		shortCode = "CORE",
-		frLabel = "Cœur",
-		column = "Right",
-		rowIndex = 2,
-		connectorFrom = Vector2.new(0.78, 0.50),
-		connectorTo = Vector2.new(0.62, 0.50),
-	},
-	{
-		organKey = "Base",
-		shortCode = "ROOTS",
-		frLabel = "Racines",
-		column = "Right",
-		rowIndex = 3,
-		connectorFrom = Vector2.new(0.78, 0.83),
-		connectorTo = Vector2.new(0.61, 0.72),
-	},
-}
-
--- Noms courts lisibles pour les 21 espèces dans les cases radiales & synergies
-local SHORT_SPECIES_NAMES: { [string]: string } = {
-	TournesolSkibidi = "Tournesol",
-	PistoSigma = "Pisto-Sigma",
-	NoixGigaChad = "Noix",
-	MentheChill = "Menthe",
-	AloeDocteur = "Aloé",
-	PimentTurbo = "Piment",
-	BambouSniper = "Bambou",
-	TrefleStonks = "Trèfle",
-	CactusTungTung = "Cactus",
-	OignonPleureur = "Oignon",
-	DioneeCroqueuse = "Dionée",
-	ChampiAcide = "Champi",
-	CitrouilleBunker = "Citrouille",
-	OrchideeAimant = "Orchidée",
-	MaisPopcorn = "Popcorn",
-	BombaBrainrot = "Bomba",
-	AnanasBass = "Ananas",
-	LotusCristal = "Lotus",
-	BananeGlissade = "Banane",
-	RafflesiaToxique = "Rafflesia",
-	DragonfruitOmega = "Dragon",
-}
-
--- Fallback local si GeneticsSystem.ORGAN_UI_INFO n'est pas encore chargé
-local DEFAULT_ORGAN_INFO: { [string]: { shortLabel: string, label: string, geneSlot: string, effect: string } } = {
-	Core = {
-		shortLabel = "Cœur",
-		label = "Visage / Cœur",
-		geneSlot = "Degats",
-		effect = "Dégâts & identité du tir",
-	},
-	Head = { shortLabel = "Pétales", label = "Pétales / Épaules", geneSlot = "Element", effect = "Élément & aura" },
-	Limbs = { shortLabel = "Bras", label = "Bras / Armes", geneSlot = "Cadence", effect = "Cadence & récolte" },
-	Stem = { shortLabel = "Tige", label = "Torse / Tige", geneSlot = "Vitalite", effect = "PV max & solidité" },
-	Base = { shortLabel = "Racines", label = "Pieds / Racines", geneSlot = "Rendement", effect = "Production solaire" },
-	Hat = { shortLabel = "Coiffe", label = "Coiffe / Chapeau", geneSlot = "TraitSpecial", effect = "Trait spécial" },
-}
-
--- Contrainte de taille de texte pour garantir une lisibilité nette sur mobile et desktop
-local function addTextSizeConstraint(label: GuiObject, minSize: number, maxSize: number): UITextSizeConstraint
-	return GW2Components.AddTextConstraint(label, minSize, maxSize)
-end
-
--- Ajoute un contour discret sur un texte clair posé sur fond sombre ou vert/rouge
-local function addTextOutline(label: GuiObject, thickness: number?, color: Color3?): UIStroke
-	return GW2Components.AddTextStroke(label, color, thickness or 1.6, 0.15)
-end
-
 -- Initialise et câble tout le Labo d'Organes « GW2 Moderne 2026 » (`MachineUI`)
 function MachineUI.Init(ctx: ClientContext): MachineController
 	selectedMachineSeedKey = nil
@@ -267,241 +107,41 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	-- Trove de cycle de vie pour nettoyer connexions et Viewport 3D à la destruction du panneau
 	local panelTrove = Trove.new()
 
-	-- Synchronise le contraste texte + contour du miroir `__UISkinText` selon la variante GW2
-	local function syncButtonTextContrast(btn: GuiObject, variant: string)
-		GW2Components.SyncButtonTextContrast(btn, variant, GW2)
-	end
-
-	-- Applique une variante de bouton GW2 (`Green`, `Slate`, `Gold`, `Red`, `Danger`, `RedClose`, `Muted`)
-	local function applyButtonVariant(btn: GuiObject, variant: string, opts: { [string]: any }?)
-		if btn:GetAttribute("__MachineBtnVariant") == variant and opts == nil then
-			syncButtonTextContrast(btn, variant)
-			return
-		end
-		btn:SetAttribute("__MachineBtnVariant", variant)
-		Skin.ApplyButtonSkin(btn, variant, opts)
-		syncButtonTextContrast(btn, variant)
-	end
-
-	-- Applique l'état actif (`Slot_GW2_Gold`) ou inactif (`Slot_GW2_Slate`) d'une case/carte
-	local function applySlotActive(target: GuiObject, isActive: boolean, opts: { [string]: any }?, stateTag: string?)
-		local key = (if isActive then "1" else "0") .. "|" .. (stateTag or "")
-		if target:GetAttribute("__MachineSlotState") == key and opts == nil then
-			return
-		end
-		target:SetAttribute("__MachineSlotState", key)
-		Skin.ApplySlotSkin(target, isActive, opts)
-	end
-
-	-- Crée un conteneur interne paddé afin que UIPadding/UIListLayout ne touchent jamais `__UISkinBg`
-	local function createPaddedContent(
-		parent: GuiObject,
-		top: number,
-		right: number,
-		bottom: number,
-		left: number
-	): (Frame, UIPadding)
-		local content = Instance.new("Frame")
-		content.Name = "Content"
-		content.BackgroundTransparency = 1
-		content.BorderSizePixel = 0
-		content.Size = UDim2.fromScale(1, 1)
-		content.Active = false
-		content.Selectable = false
-		content.ZIndex = parent.ZIndex + 1
-		content.Parent = parent
-		local pad = addPadding(content, top, right, bottom, left)
-		return content, pad
-	end
-
-	-- Wrapper sûr pour `UISkinHelper.CreateElementCircle`
-	local function createElementCircleSafe(elementId: string, opts: { [string]: any }?): Frame?
-		if elementId == "" or elementId == "Neutre" then
-			return nil
-		end
-		if typeof(Skin.CreateElementCircle) == "function" then
-			return Skin.CreateElementCircle(elementId, opts)
-		end
-		if typeof(ThemeAssets.GetIconSpec) == "function" and ThemeAssets.GetIconSpec("Elements", elementId) == nil then
-			return nil
-		end
-		return Skin.CreateIcon("Elements", elementId, opts)
-	end
-
-	-- Wrapper sûr pour `UISkinHelper.CreateRarityDiamond`
-	local function createRarityDiamondSafe(rarity: string, opts: { [string]: any }?): Frame
-		if typeof(Skin.CreateRarityDiamond) == "function" then
-			return Skin.CreateRarityDiamond(rarity, opts)
-		end
-		local container = Instance.new("Frame")
-		container.Name = if opts and opts.name then opts.name else "RarityDiamond_" .. rarity
-		container.BackgroundTransparency = 1
-		container.BorderSizePixel = 0
-		container.Size = if opts and opts.size then opts.size else UDim2.fromOffset(12, 12)
-		container.Position = if opts and opts.position then opts.position else UDim2.fromScale(0, 0)
-		container.AnchorPoint = if opts and opts.anchorPoint then opts.anchorPoint else Vector2.new(0, 0)
-		if opts and opts.zIndex then
-			container.ZIndex = opts.zIndex
-		end
-
-		local ratio = Instance.new("UIAspectRatioConstraint")
-		ratio.AspectRatio = 1
-		ratio.Parent = container
-
-		local diamond = Instance.new("Frame")
-		diamond.Name = "Diamond"
-		diamond.AnchorPoint = Vector2.new(0.5, 0.5)
-		diamond.Position = UDim2.fromScale(0.5, 0.5)
-		diamond.Size = UDim2.fromScale(0.68, 0.68)
-		diamond.Rotation = 45
-		diamond.BorderSizePixel = 0
-		diamond.BackgroundColor3 = UIHelpers.getRarityBadgeColor(ctx.GameConfig, rarity)
-		diamond.ZIndex = container.ZIndex + 1
-		diamond.Parent = container
-		addCorner(diamond, 2)
-		addStroke(diamond, WHITE_TEXT, 1.2, 0.12)
-
-		if opts and opts.parent then
-			container.Parent = opts.parent
-		end
-		return container
-	end
-
-	-- Wrapper sûr pour `UISkinHelper.CreateDottedConnector` (traits pointillés bleu-acier / or)
-	local function createDottedConnectorSafe(
-		parent: Instance,
-		fromScale: Vector2,
-		toScale: Vector2,
-		opts: { [string]: any }?
-	): Frame
-		if typeof(Skin.CreateDottedConnector) == "function" then
-			return Skin.CreateDottedConnector(parent, fromScale, toScale, opts)
-		end
-		local holder = Instance.new("Frame")
-		holder.Name = if opts and opts.name then opts.name else "DottedConnector"
-		holder.BackgroundTransparency = 1
-		holder.BorderSizePixel = 0
-		holder.Size = UDim2.fromScale(1, 1)
-		holder.ZIndex = if opts and opts.zIndex then opts.zIndex else 24
-		holder.Parent = parent
-
-		local count = if opts and opts.dotCount then opts.dotCount else 7
-		local dotPx = if opts and opts.dotSizePx then opts.dotSizePx else 4
-		local col = if opts and opts.color then opts.color else CONNECTOR_STEEL_BLUE
-		local trans = if opts and opts.transparency then opts.transparency else 0.32
-
-		for i = 1, math.max(1, count) do
-			local t = if count <= 1 then 0.5 else (i - 1) / (count - 1)
-			local p = fromScale:Lerp(toScale, t)
-			local dot = Instance.new("Frame")
-			dot.Name = "Dot_" .. tostring(i)
-			dot.AnchorPoint = Vector2.new(0.5, 0.5)
-			dot.Position = UDim2.fromScale(p.X, p.Y)
-			dot.Size = UDim2.fromOffset(dotPx, dotPx)
-			dot.BackgroundColor3 = col
-			dot.BackgroundTransparency = trans
-			dot.BorderSizePixel = 0
-			dot.ZIndex = holder.ZIndex
-			dot.Parent = holder
-			addCorner(dot, 999)
-		end
-		return holder
-	end
-
-	-- Recolore tous les points d'un connecteur pointillé (or si actif, bleu-acier sinon)
-	local function setConnectorStyle(connector: Frame, color: Color3, transparency: number)
-		for _, child in ipairs(connector:GetChildren()) do
-			if child:IsA("Frame") then
-				child.BackgroundColor3 = color
-				child.BackgroundTransparency = transparency
-			end
-		end
-	end
-
-	local function getOrganUiInfo(organSlot: string)
-		if typeof(ctx.GeneticsSystem) == "table" and type(ctx.GeneticsSystem.ORGAN_UI_INFO) == "table" then
-			local info = ctx.GeneticsSystem.ORGAN_UI_INFO[organSlot]
-			if info then
-				return info
-			end
-		end
-		return DEFAULT_ORGAN_INFO[organSlot] or DEFAULT_ORGAN_INFO.Core
-	end
-
-	local function getRadialSpec(organSlot: string): RadialSlotSpec
-		for _, spec in ipairs(RADIAL_SLOT_SPECS) do
-			if spec.organKey == organSlot then
-				return spec
-			end
-		end
-		return RADIAL_SLOT_SPECS[5]
-	end
-
-	local function getShortSpeciesName(speciesId: string): string
-		local mapped = SHORT_SPECIES_NAMES[speciesId]
-		if mapped then
-			return mapped
-		end
-		local def = UIHelpers.getPlantDef(ctx.GameConfig, speciesId)
-		if def and type(def.name) == "string" and def.name ~= "" then
-			return def.name
-		end
-		if string.sub(speciesId, 1, 7) == "Zombie_" then
-			return string.sub(speciesId, 8)
-		end
-		return speciesId
-	end
-
-	local function resolveThemeKey(category: string?): string
-		if
-			type(category) == "string"
-			and category ~= ""
-			and typeof(ThemeAssets.GetThemeSpec) == "function"
-			and ThemeAssets.GetThemeSpec(category) ~= nil
-		then
-			return category
-		end
-		return "BrainrotCore"
-	end
-
-	local function clearGuiChildren(container: Instance)
-		for _, child in ipairs(container:GetChildren()) do
-			if child:IsA("GuiObject") then
-				child:Destroy()
-			end
-		end
-	end
-
-	-- Crée un portrait PNG 3D d'espèce (ou icône d'organe de secours pour stock Bio-Lab)
-	local function createSpeciesPortrait(
-		speciesId: string,
-		parent: Instance,
-		size: UDim2,
-		pos: UDim2,
-		anchor: Vector2,
-		zIndex: number
-	): Frame
-		local hasPortrait = typeof(ThemeAssets.GetIconSpec) == "function"
-			and ThemeAssets.GetIconSpec("Portraits", speciesId) ~= nil
-		if hasPortrait then
-			return Skin.CreateIcon("Portraits", speciesId, {
-				name = "Portrait_" .. speciesId,
-				size = size,
-				position = pos,
-				anchorPoint = anchor,
-				zIndex = zIndex,
-				parent = parent,
-			})
-		end
-		return Skin.CreateIcon("Organs", selectedOrganSlot, {
-			name = "PortraitFallback_" .. speciesId,
-			size = size,
-			position = pos,
-			anchorPoint = anchor,
-			zIndex = zIndex,
-			parent = parent,
-		})
-	end
+	local H = MachineUIHelpers.CreateHelpers({
+		ctx = ctx,
+		UIHelpers = UIHelpers,
+		Skin = Skin,
+		ThemeAssets = ThemeAssets,
+		GW2 = GW2,
+		addCorner = addCorner,
+		addStroke = addStroke,
+		addPadding = addPadding,
+		getSelectedOrganSlot = function()
+			return selectedOrganSlot
+		end,
+		getSelectedGeneSlot = function()
+			return selectedGeneSlot
+		end,
+	})
+	local applyButtonVariant = H.applyButtonVariant
+	local applySlotActive = H.applySlotActive
+	local createPaddedContent = H.createPaddedContent
+	local createElementCircleSafe = H.createElementCircleSafe
+	local createRarityDiamondSafe = H.createRarityDiamondSafe
+	local createDottedConnectorSafe = H.createDottedConnectorSafe
+	local setConnectorStyle = H.setConnectorStyle
+	local getOrganUiInfo = H.getOrganUiInfo
+	local getShortSpeciesName = H.getShortSpeciesName
+	local resolveThemeKey = H.resolveThemeKey
+	local clearGuiChildren = H.clearGuiChildren
+	local createSpeciesPortrait = H.createSpeciesPortrait
+	local resolveSeedMeta = H.resolveSeedMeta
+	local getNormalizedOrgans = H.getNormalizedOrgans
+	local previewGraftSafe = H.previewGraftSafe
+	local formatGraftComparisonRichText = H.formatGraftComparisonRichText
+	local getDnaVoucherCount = H.getDnaVoucherCount
+	local evaluateSynergiesSafe = H.evaluateSynergiesSafe
+	local buildPreviewDiffText = H.buildPreviewDiffText
 
 	-- ========================================================================
 	-- 1. CADRE PRINCIPAL ACIER-MENTHE RIVETÉ (`Panel_GW2_Steel`, ZÉRO COUPE)
@@ -1742,541 +1382,119 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	end
 
 	-- ========================================================================
-	-- 5. POP-OVER SÉLECTEUR D'ESPÈCE DONNEUSE (CHARTE SOMBRE GW2)
+	-- 5. POP-OVER SÉLECTEUR D'ESPÈCE DONNEUSE (MODULE `MachineUIDonorPopover`)
 	-- ========================================================================
+	local refreshOrganSection: (state: any) -> ()
+	local update3DPreview: (state: any) -> ()
+	local updatePreviewCard: (state: any, seedKey: string?) -> ()
+	local bindMachinePortrait: (speciesId: string, img: ImageLabel, fb: Frame, fbTxt: TextLabel) -> ()
 
-	DonorPopoverBackdrop = Instance.new("TextButton")
-	DonorPopoverBackdrop.Name = "DonorPopoverBackdrop"
-	DonorPopoverBackdrop.Size = UDim2.fromScale(1, 1)
-	DonorPopoverBackdrop.BackgroundColor3 = Color3.fromRGB(10, 18, 28)
-	DonorPopoverBackdrop.BackgroundTransparency = 0.45
-	DonorPopoverBackdrop.BorderSizePixel = 0
-	DonorPopoverBackdrop.Text = ""
-	DonorPopoverBackdrop.AutoButtonColor = false
-	DonorPopoverBackdrop.Visible = false
-	DonorPopoverBackdrop.ZIndex = 34
-	DonorPopoverBackdrop.Parent = MachinePanel
-	addCorner(DonorPopoverBackdrop, 14)
-
-	DonorPopoverPanel = Instance.new("Frame")
-	DonorPopoverPanel.Name = "DonorPopoverPanel"
-	DonorPopoverPanel.AnchorPoint = Vector2.new(0.5, 0.5)
-	DonorPopoverPanel.Position = UDim2.fromScale(0.5, 0.5)
-	DonorPopoverPanel.Size = UDim2.fromScale(0.76, 0.80)
-	DonorPopoverPanel.BackgroundColor3 = GW2.SlatePanel
-	DonorPopoverPanel.ZIndex = 35
-	DonorPopoverPanel.Parent = DonorPopoverBackdrop
-	Skin.ApplyPanelSkin(DonorPopoverPanel, { sliceScale = 0.48 })
-
-	local PopoverAnimScale = Instance.new("UIScale")
-	PopoverAnimScale.Name = "PopoverAnimScale"
-	PopoverAnimScale.Scale = 1
-	PopoverAnimScale.Parent = DonorPopoverPanel
-
-	DonorPopoverConstraint = Instance.new("UISizeConstraint")
-	DonorPopoverConstraint.MinSize = Vector2.new(290, 260)
-	DonorPopoverConstraint.MaxSize = Vector2.new(540, 440)
-	DonorPopoverConstraint.Parent = DonorPopoverPanel
-
-	local DonorHeader = Instance.new("Frame")
-	DonorHeader.Name = "DonorHeader"
-	DonorHeader.Position = UDim2.fromOffset(18, 14)
-	DonorHeader.Size = UDim2.new(1, -70, 0, 44)
-	DonorHeader.BackgroundTransparency = 1
-	DonorHeader.ZIndex = 36
-	DonorHeader.Parent = DonorPopoverPanel
-
-	local DonorOrganIconHost = Instance.new("Frame")
-	DonorOrganIconHost.Name = "DonorOrganIconHost"
-	DonorOrganIconHost.AnchorPoint = Vector2.new(0, 0.5)
-	DonorOrganIconHost.Position = UDim2.fromScale(0, 0.5)
-	DonorOrganIconHost.Size = UDim2.fromOffset(38, 38)
-	DonorOrganIconHost.BackgroundTransparency = 1
-	DonorOrganIconHost.ZIndex = 37
-	DonorOrganIconHost.Parent = DonorHeader
-
-	local DonorSlotTitle = Instance.new("TextLabel")
-	DonorSlotTitle.Name = "DonorSlotTitle"
-	DonorSlotTitle.BackgroundTransparency = 1
-	DonorSlotTitle.Position = UDim2.fromOffset(46, 2)
-	DonorSlotTitle.Size = UDim2.new(1, -48, 0, 20)
-	DonorSlotTitle.Font = Enum.Font.GothamBlack
-	DonorSlotTitle.TextScaled = true
-	DonorSlotTitle.TextXAlignment = Enum.TextXAlignment.Left
-	DonorSlotTitle.TextTruncate = Enum.TextTruncate.AtEnd
-	DonorSlotTitle.TextColor3 = GW2.TextPrimary
-	DonorSlotTitle.Text = "CORE — Visage / Cœur"
-	DonorSlotTitle.ZIndex = 37
-	DonorSlotTitle.Parent = DonorHeader
-	addTextSizeConstraint(DonorSlotTitle, 11, 15)
-
-	local DonorSlotSub = Instance.new("TextLabel")
-	DonorSlotSub.Name = "DonorSlotSub"
-	DonorSlotSub.BackgroundTransparency = 1
-	DonorSlotSub.Position = UDim2.fromOffset(46, 23)
-	DonorSlotSub.Size = UDim2.new(1, -48, 0, 18)
-	DonorSlotSub.Font = Enum.Font.GothamBold
-	DonorSlotSub.TextScaled = true
-	DonorSlotSub.TextXAlignment = Enum.TextXAlignment.Left
-	DonorSlotSub.TextTruncate = Enum.TextTruncate.AtEnd
-	DonorSlotSub.TextColor3 = GW2.TextSecondary
-	DonorSlotSub.Text = "Choisis une espèce donneuse pour prévisualiser en 3D"
-	DonorSlotSub.ZIndex = 37
-	DonorSlotSub.Parent = DonorHeader
-	addTextSizeConstraint(DonorSlotSub, 9, 12)
-
-	-- Bouton fermer encastré à l'intérieur du coin haut-droit du Pop-over
-	local DonorCloseBtn = Instance.new("TextButton")
-	DonorCloseBtn.Name = "DonorCloseBtn"
-	DonorCloseBtn.AnchorPoint = Vector2.new(1, 0)
-	DonorCloseBtn.Position = UDim2.new(1, -12, 0, 12)
-	DonorCloseBtn.Size = UDim2.fromOffset(34, 34)
-	DonorCloseBtn.BackgroundColor3 = GW2.RedBg
-	DonorCloseBtn.Font = Enum.Font.GothamBlack
-	DonorCloseBtn.TextSize = 16
-	DonorCloseBtn.TextColor3 = WHITE_TEXT
-	DonorCloseBtn.Text = "X"
-	DonorCloseBtn.ZIndex = 39
-	DonorCloseBtn.Parent = DonorPopoverPanel
-	applyButtonVariant(DonorCloseBtn, "RedClose")
-
-	local DonorListInset = Instance.new("Frame")
-	DonorListInset.Name = "DonorListInset"
-	DonorListInset.Position = UDim2.fromOffset(16, 64)
-	DonorListInset.Size = UDim2.new(1, -32, 1, -122)
-	DonorListInset.BackgroundColor3 = GW2.SlateDeep
-	DonorListInset.ZIndex = 36
-	DonorListInset.Parent = DonorPopoverPanel
-	Skin.ApplyInsetSkin(DonorListInset, { sliceScale = 0.42 })
-
-	local DonorListContent = createPaddedContent(DonorListInset, 8, 8, 8, 8)
-
-	local DonorListScroll = Instance.new("ScrollingFrame")
-	DonorListScroll.Name = "DonorListScroll"
-	DonorListScroll.Size = UDim2.fromScale(1, 1)
-	DonorListScroll.BackgroundTransparency = 1
-	DonorListScroll.BorderSizePixel = 0
-	DonorListScroll.ScrollBarThickness = 4
-	DonorListScroll.ScrollBarImageColor3 = GW2.SteelMid
-	DonorListScroll.AutomaticCanvasSize = Enum.AutomaticSize.None
-	DonorListScroll.CanvasSize = UDim2.fromOffset(0, 0)
-	DonorListScroll.ZIndex = 37
-	DonorListScroll.Parent = DonorListContent
-
-	-- Zone basse du pop-over : affiche l'impact chiffré exact de la sélection courante
-	local DonorPreviewFooter = Instance.new("Frame")
-	DonorPreviewFooter.Name = "DonorPreviewFooter"
-	DonorPreviewFooter.AnchorPoint = Vector2.new(0, 1)
-	DonorPreviewFooter.Position = UDim2.new(0, 16, 1, -12)
-	DonorPreviewFooter.Size = UDim2.new(1, -32, 0, 38)
-	DonorPreviewFooter.BackgroundColor3 = GW2.SlateDeep
-	DonorPreviewFooter.ZIndex = 36
-	DonorPreviewFooter.Parent = DonorPopoverPanel
-	Skin.ApplyInsetSkin(DonorPreviewFooter, { sliceScale = 0.35 })
-
-	local DonorPreviewFooterContent = createPaddedContent(DonorPreviewFooter, 3, 10, 3, 10)
-	local DonorPreviewFooterLabel = Instance.new("TextLabel")
-	DonorPreviewFooterLabel.Name = "DonorPreviewFooterLabel"
-	DonorPreviewFooterLabel.BackgroundTransparency = 1
-	DonorPreviewFooterLabel.Size = UDim2.fromScale(1, 1)
-	DonorPreviewFooterLabel.Font = Enum.Font.GothamBold
-	DonorPreviewFooterLabel.RichText = true
-	DonorPreviewFooterLabel.TextScaled = true
-	DonorPreviewFooterLabel.TextXAlignment = Enum.TextXAlignment.Center
-	DonorPreviewFooterLabel.TextColor3 = GW2.TextSecondary
-	DonorPreviewFooterLabel.Text = "Sélectionne un donneur pour afficher le delta Avant → Après"
-	DonorPreviewFooterLabel.ZIndex = 37
-	DonorPreviewFooterLabel.Parent = DonorPreviewFooterContent
-	addTextSizeConstraint(DonorPreviewFooterLabel, 8, 12)
-
-	local popoverAnimToken = 0
-	local function closeDonorPopover()
-		popoverAnimToken += 1
-		local prevPanelTw = activeTweens[PopoverAnimScale]
-		if prevPanelTw then
-			prevPanelTw:Cancel()
-			activeTweens[PopoverAnimScale] = nil
-		end
-		local prevBgTw = activeTweens[DonorPopoverBackdrop]
-		if prevBgTw then
-			prevBgTw:Cancel()
-			activeTweens[DonorPopoverBackdrop] = nil
-		end
-		PopoverAnimScale.Scale = 1
-		DonorPopoverBackdrop.BackgroundTransparency = 0.45
-		DonorPopoverBackdrop.Visible = false
-	end
-
-	local function openDonorPopover()
-		popoverAnimToken += 1
-		local token = popoverAnimToken
-		local wasOpen = DonorPopoverBackdrop.Visible
-		DonorPopoverBackdrop.Visible = true
-		if wasOpen then
-			return
-		end
-		DonorPopoverBackdrop.BackgroundTransparency = 1
-		local bgTw = TweenService:Create(
-			DonorPopoverBackdrop,
-			TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{ BackgroundTransparency = 0.45 }
-		)
-		activeTweens[DonorPopoverBackdrop] = bgTw
-		bgTw.Completed:Connect(function()
-			if activeTweens[DonorPopoverBackdrop] == bgTw then
-				activeTweens[DonorPopoverBackdrop] = nil
-			end
-			if popoverAnimToken == token then
-				DonorPopoverBackdrop.BackgroundTransparency = 0.45
-			end
-		end)
-		bgTw:Play()
-		playScaleBounce(PopoverAnimScale, 0.88, 0.18)
-	end
-
-	panelTrove:Connect(DonorPopoverBackdrop.MouseButton1Click, function()
-		AudioManager.PlayUI("Close")
-		closeDonorPopover()
-	end)
-	panelTrove:Connect(DonorCloseBtn.MouseButton1Click, function()
-		AudioManager.PlayUI("Close")
-		closeDonorPopover()
-	end)
+	local donorPopover = MachineUIDonorPopover.Create({
+		ctx = ctx,
+		MachinePanel = MachinePanel,
+		panelTrove = panelTrove,
+		UIHelpers = UIHelpers,
+		Skin = Skin,
+		GW2 = GW2,
+		H = H,
+		addCorner = addCorner,
+		addStroke = addStroke,
+		activeTweens = activeTweens,
+		stApi = {
+			getSelectedSeedKey = function()
+				return selectedMachineSeedKey
+			end,
+			getSelectedOrganSlot = function()
+				return selectedOrganSlot
+			end,
+			getPreviewCandidate = function()
+				return previewCandidateSpecies
+			end,
+			getPreviewFromInventory = function()
+				return previewFromInventory
+			end,
+			setPreviewCandidate = function(sp: string?, fromInv: boolean)
+				previewCandidateSpecies = sp
+				previewFromInventory = fromInv
+			end,
+			clearCounterSpec = function()
+				activeCounterSpec = nil
+			end,
+			bounceGraftBtn = function()
+				playScaleBounce(GraftBtnScale, 1.06, 0.18)
+			end,
+			playScaleBounce = playScaleBounce,
+			refreshOrganSection = function(st: any)
+				if refreshOrganSection then
+					refreshOrganSection(st)
+				end
+			end,
+			update3DPreview = function(st: any)
+				if update3DPreview then
+					update3DPreview(st)
+				end
+			end,
+			updatePreviewCard = function(st: any, sk: string?)
+				if updatePreviewCard then
+					updatePreviewCard(st, sk)
+				end
+			end,
+			bindMachinePortrait = function(sp: string, img: ImageLabel, fb: Frame, fbTxt: TextLabel)
+				if bindMachinePortrait then
+					bindMachinePortrait(sp, img, fb, fbTxt)
+				end
+			end,
+		},
+	})
+	DonorPopoverBackdrop = donorPopover.Backdrop
+	DonorPopoverPanel = donorPopover.Panel
+	DonorPopoverConstraint = donorPopover.Constraint
+	local openDonorPopover = donorPopover.Open
+	local closeDonorPopover = donorPopover.Close
+	local populateDonorPopover = donorPopover.Populate
 
 	-- ========================================================================
-	-- 6. ONGLET 2 : GÈNES, FILE DE LOOT & BANQUE (`GenesTab` — SOMBRE GW2)
+	-- 6–7. ONGLETS GÈNES & FUSION (MODULE `MachineUIGenesFusionTabs`)
 	-- ========================================================================
-
-	local GenesTab = Instance.new("Frame")
-	GenesTab.Name = "GenesTab"
-	GenesTab.Size = UDim2.fromScale(1, 1)
-	GenesTab.BackgroundColor3 = GW2.SlateDeep
-	GenesTab.Visible = false
-	GenesTab.ZIndex = 22
-	GenesTab.Parent = RightStageHost
-	Skin.ApplyInsetSkin(GenesTab, { sliceScale = 0.45 })
-
-	local GenesContent, genesPad = createPaddedContent(GenesTab, 10, 12, 10, 12)
-	GenesPadding = genesPad
-
-	local MachinePreviewCard = Instance.new("Frame")
-	MachinePreviewCard.Name = "MachinePreviewCard"
-	MachinePreviewCard.Size = UDim2.new(1, 0, 0, 92)
-	MachinePreviewCard.BackgroundColor3 = GW2.SlateCard
-	MachinePreviewCard.ZIndex = 23
-	MachinePreviewCard.Parent = GenesContent
-	MachinePreviewCardRef = MachinePreviewCard
-	applySlotActive(MachinePreviewCard, false)
-	local MachinePreviewContent = createPaddedContent(MachinePreviewCard, 8, 10, 8, 10)
-
-	local PreviewOrganIconHost = Instance.new("Frame")
-	PreviewOrganIconHost.Name = "PreviewOrganIconHost"
-	PreviewOrganIconHost.AnchorPoint = Vector2.new(0, 0.5)
-	PreviewOrganIconHost.Position = UDim2.fromScale(0, 0.5)
-	PreviewOrganIconHost.Size = UDim2.fromOffset(44, 44)
-	PreviewOrganIconHost.BackgroundTransparency = 1
-	PreviewOrganIconHost.ZIndex = 24
-	PreviewOrganIconHost.Parent = MachinePreviewContent
-
-	local PreviewOrganLabel = Instance.new("TextLabel")
-	PreviewOrganLabel.Name = "PreviewOrganLabel"
-	PreviewOrganLabel.BackgroundTransparency = 1
-	PreviewOrganLabel.Position = UDim2.fromOffset(52, 0)
-	PreviewOrganLabel.Size = UDim2.new(1, -190, 0, 18)
-	PreviewOrganLabel.Font = Enum.Font.GothamBlack
-	PreviewOrganLabel.TextSize = 12
-	PreviewOrganLabel.TextXAlignment = Enum.TextXAlignment.Left
-	PreviewOrganLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	PreviewOrganLabel.TextColor3 = GW2.GoldText
-	PreviewOrganLabel.Text = "Organe : -"
-	PreviewOrganLabel.ZIndex = 24
-	PreviewOrganLabel.Parent = MachinePreviewContent
-
-	local PreviewStatsLabel = Instance.new("TextLabel")
-	PreviewStatsLabel.Name = "PreviewStatsLabel"
-	PreviewStatsLabel.BackgroundTransparency = 1
-	PreviewStatsLabel.Position = UDim2.fromOffset(52, 20)
-	PreviewStatsLabel.Size = UDim2.new(1, -190, 0, 34)
-	PreviewStatsLabel.Font = Enum.Font.GothamBold
-	PreviewStatsLabel.TextSize = 11
-	PreviewStatsLabel.TextWrapped = true
-	PreviewStatsLabel.TextXAlignment = Enum.TextXAlignment.Left
-	PreviewStatsLabel.TextYAlignment = Enum.TextYAlignment.Top
-	PreviewStatsLabel.TextColor3 = GW2.TextPrimary
-	PreviewStatsLabel.Text = "Sélectionne un gène pour prévisualiser l'évolution."
-	PreviewStatsLabel.ZIndex = 24
-	PreviewStatsLabel.Parent = MachinePreviewContent
-
-	local PreviewRarityLabel = Instance.new("TextLabel")
-	PreviewRarityLabel.Name = "PreviewRarityLabel"
-	PreviewRarityLabel.BackgroundTransparency = 1
-	PreviewRarityLabel.AnchorPoint = Vector2.new(0, 1)
-	PreviewRarityLabel.Position = UDim2.new(0, 52, 1, 0)
-	PreviewRarityLabel.Size = UDim2.new(1, -190, 0, 18)
-	PreviewRarityLabel.Font = Enum.Font.GothamBlack
-	PreviewRarityLabel.TextSize = 11
-	PreviewRarityLabel.TextXAlignment = Enum.TextXAlignment.Left
-	PreviewRarityLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	PreviewRarityLabel.TextColor3 = GW2.CyanText
-	PreviewRarityLabel.Text = ""
-	PreviewRarityLabel.ZIndex = 24
-	PreviewRarityLabel.Parent = MachinePreviewContent
-
-	local PreviewConfirmBtn = Instance.new("TextButton")
-	PreviewConfirmBtn.Name = "PreviewConfirmBtn"
-	PreviewConfirmBtn.AnchorPoint = Vector2.new(1, 0.5)
-	PreviewConfirmBtn.Position = UDim2.fromScale(1, 0.5)
-	PreviewConfirmBtn.Size = UDim2.fromOffset(132, 42)
-	PreviewConfirmBtn.BackgroundColor3 = GW2.GreenBg
-	PreviewConfirmBtn.Font = Enum.Font.GothamBlack
-	PreviewConfirmBtn.TextScaled = true
-	PreviewConfirmBtn.TextColor3 = WHITE_TEXT
-	PreviewConfirmBtn.Text = "Confirmer"
-	PreviewConfirmBtn.ZIndex = 24
-	PreviewConfirmBtn.Parent = MachinePreviewContent
-	addTextSizeConstraint(PreviewConfirmBtn, 10, 13)
-	applyButtonVariant(PreviewConfirmBtn, "Green")
-
-	local GenesAndBankScroll = Instance.new("ScrollingFrame")
-	GenesAndBankScroll.Name = "GenesAndBankScroll"
-	GenesAndBankScroll.Position = UDim2.fromOffset(0, 100)
-	GenesAndBankScroll.Size = UDim2.new(1, 0, 1, -100)
-	GenesAndBankScroll.BackgroundTransparency = 1
-	GenesAndBankScroll.BorderSizePixel = 0
-	GenesAndBankScroll.ScrollBarThickness = 4
-	GenesAndBankScroll.ScrollBarImageColor3 = GW2.SteelMid
-	GenesAndBankScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	GenesAndBankScroll.CanvasSize = UDim2.fromOffset(0, 0)
-	GenesAndBankScroll.ZIndex = 23
-	GenesAndBankScroll.Parent = GenesContent
-	GenesAndBankScrollRef = GenesAndBankScroll
-
-	local GenesBankLayout = Instance.new("UIListLayout")
-	GenesBankLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	GenesBankLayout.Padding = UDim.new(0, 6)
-	GenesBankLayout.Parent = GenesAndBankScroll
-
-	-- ========================================================================
-	-- 7. ONGLET 3 : FUSION & RECETTES SECRÈTES (`FusionTab` — SOMBRE GW2)
-	-- ========================================================================
-
-	local FusionTab = Instance.new("Frame")
-	FusionTab.Name = "FusionTab"
-	FusionTab.Size = UDim2.fromScale(1, 1)
-	FusionTab.BackgroundColor3 = GW2.SlateDeep
-	FusionTab.Visible = false
-	FusionTab.ZIndex = 22
-	FusionTab.Parent = RightStageHost
-	Skin.ApplyInsetSkin(FusionTab, { sliceScale = 0.45 })
-
-	local FusionContent, fusionPad = createPaddedContent(FusionTab, 10, 12, 10, 12)
-	FusionPadding = fusionPad
-
-	local FusionDescCard = Instance.new("Frame")
-	FusionDescCard.Name = "FusionDescCard"
-	FusionDescCard.Size = UDim2.new(1, 0, 0, 40)
-	FusionDescCard.BackgroundColor3 = GW2.SlateCard
-	FusionDescCard.ZIndex = 23
-	FusionDescCard.Parent = FusionContent
-	FusionDescCardRef = FusionDescCard
-	applySlotActive(FusionDescCard, false)
-	local FusionDescContent = createPaddedContent(FusionDescCard, 6, 10, 6, 10)
-
-	local FusionDescLabel = Instance.new("TextLabel")
-	FusionDescLabel.Name = "FusionDescLabel"
-	FusionDescLabel.BackgroundTransparency = 1
-	FusionDescLabel.Size = UDim2.fromScale(1, 1)
-	FusionDescLabel.Font = Enum.Font.GothamBold
-	FusionDescLabel.TextScaled = true
-	FusionDescLabel.TextWrapped = true
-	FusionDescLabel.TextColor3 = GW2.TextSecondary
-	FusionDescLabel.Text =
-		"Combine deux espèces pour débloquer les Recettes Secrètes (???) et booster leurs stats génétiques."
-	FusionDescLabel.ZIndex = 24
-	FusionDescLabel.Parent = FusionDescContent
-	addTextSizeConstraint(FusionDescLabel, 9, 12)
-
-	-- Ligne des 2 Parents (Parent A × Parent B avec portraits 3D PNG)
-	local FusionParentsRow = Instance.new("Frame")
-	FusionParentsRow.Name = "FusionParentsRow"
-	FusionParentsRow.Position = UDim2.fromOffset(0, 48)
-	FusionParentsRow.Size = UDim2.new(1, 0, 0, 96)
-	FusionParentsRow.BackgroundTransparency = 1
-	FusionParentsRow.ZIndex = 23
-	FusionParentsRow.Parent = FusionContent
-	FusionParentsRowRef = FusionParentsRow
-
-	local function createParentCard(name: string, tagText: string, pos: UDim2, anchor: Vector2)
-		local btn = Instance.new("TextButton")
-		btn.Name = name
-		btn.AnchorPoint = anchor
-		btn.Position = pos
-		btn.Size = UDim2.fromScale(0.455, 1)
-		btn.BackgroundColor3 = GW2.SlateCard
-		btn.Text = ""
-		btn.AutoButtonColor = false
-		btn.ZIndex = 23
-		btn.Parent = FusionParentsRow
-		applySlotActive(btn, false)
-		local btnContent = createPaddedContent(btn, 6, 8, 6, 8)
-
-		local portraitHost = Instance.new("Frame")
-		portraitHost.Name = "PortraitHost"
-		portraitHost.AnchorPoint = Vector2.new(0, 0.5)
-		portraitHost.Position = UDim2.fromScale(0, 0.5)
-		portraitHost.Size = UDim2.fromOffset(52, 52)
-		portraitHost.BackgroundTransparency = 1
-		portraitHost.ZIndex = 24
-		portraitHost.Parent = btnContent
-
-		local roleLbl = Instance.new("TextLabel")
-		roleLbl.Name = "RoleLabel"
-		roleLbl.BackgroundTransparency = 1
-		roleLbl.Position = UDim2.fromOffset(58, 2)
-		roleLbl.Size = UDim2.new(1, -114, 0, 16)
-		roleLbl.Font = Enum.Font.GothamBlack
-		roleLbl.TextSize = 10
-		roleLbl.TextXAlignment = Enum.TextXAlignment.Left
-		roleLbl.TextColor3 = GW2.CyanText
-		roleLbl.Text = tagText
-		roleLbl.ZIndex = 25
-		roleLbl.Parent = btnContent
-
-		local nameLbl = Instance.new("TextLabel")
-		nameLbl.Name = "SeedNameLabel"
-		nameLbl.BackgroundTransparency = 1
-		nameLbl.Position = UDim2.fromOffset(58, 20)
-		nameLbl.Size = UDim2.new(1, -62, 0, 36)
-		nameLbl.Font = Enum.Font.GothamBlack
-		nameLbl.TextScaled = true
-		nameLbl.TextWrapped = true
-		nameLbl.TextXAlignment = Enum.TextXAlignment.Left
-		nameLbl.TextColor3 = GW2.TextPrimary
-		nameLbl.Text = "-"
-		nameLbl.ZIndex = 25
-		nameLbl.Parent = btnContent
-		addTextSizeConstraint(nameLbl, 10, 14)
-
-		local hintLbl = Instance.new("TextLabel")
-		hintLbl.Name = "ClickHint"
-		hintLbl.BackgroundTransparency = 1
-		hintLbl.AnchorPoint = Vector2.new(0, 1)
-		hintLbl.Position = UDim2.new(0, 58, 1, 0)
-		hintLbl.Size = UDim2.new(1, -62, 0, 14)
-		hintLbl.Font = Enum.Font.GothamBold
-		hintLbl.TextSize = 9
-		hintLbl.TextXAlignment = Enum.TextXAlignment.Left
-		hintLbl.TextColor3 = GW2.TextMuted
-		hintLbl.Text = "Clique pour changer"
-		hintLbl.ZIndex = 25
-		hintLbl.Parent = btnContent
-
-		local useActiveBtn = Instance.new("TextButton")
-		useActiveBtn.Name = "UseActiveBtn"
-		useActiveBtn.AnchorPoint = Vector2.new(1, 0)
-		useActiveBtn.Position = UDim2.fromScale(1, 0)
-		useActiveBtn.Size = UDim2.fromOffset(52, 22)
-		useActiveBtn.BackgroundColor3 = GW2.SlatePanel
-		useActiveBtn.Font = Enum.Font.GothamBlack
-		useActiveBtn.TextScaled = true
-		useActiveBtn.TextColor3 = GW2.TextPrimary
-		useActiveBtn.Text = "Active"
-		useActiveBtn.ZIndex = 26
-		useActiveBtn.Parent = btnContent
-		addTextSizeConstraint(useActiveBtn, 8, 10)
-		applyButtonVariant(useActiveBtn, "Slate", { sliceScale = 0.25 })
-
-		table.insert(fusionParentCardRefs, {
-			portrait = portraitHost,
-			nameLbl = nameLbl,
-			hintLbl = hintLbl,
-			useBtn = useActiveBtn,
-		})
-
-		return btn, portraitHost, nameLbl, useActiveBtn
-	end
-
-	local HybridParentABtn, ParentAPortraitHost, ParentANameLabel, UseActiveABtn =
-		createParentCard("HybridParentABtn", "PARENT A", UDim2.fromScale(0, 0), Vector2.new(0, 0))
-	local HybridParentBBtn, ParentBPortraitHost, ParentBNameLabel, UseActiveBBtn =
-		createParentCard("HybridParentBBtn", "PARENT B", UDim2.fromScale(1, 0), Vector2.new(1, 0))
-
-	local FusionCrossLabel = Instance.new("TextLabel")
-	FusionCrossLabel.Name = "FusionCrossLabel"
-	FusionCrossLabel.AnchorPoint = Vector2.new(0.5, 0.5)
-	FusionCrossLabel.Position = UDim2.fromScale(0.5, 0.5)
-	FusionCrossLabel.Size = UDim2.fromOffset(32, 32)
-	FusionCrossLabel.BackgroundTransparency = 1
-	FusionCrossLabel.Font = Enum.Font.GothamBlack
-	FusionCrossLabel.TextScaled = true
-	FusionCrossLabel.TextColor3 = GW2.GoldText
-	FusionCrossLabel.Text = "×"
-	FusionCrossLabel.ZIndex = 25
-	FusionCrossLabel.Parent = FusionParentsRow
-	addTextOutline(FusionCrossLabel, 1.8, GW2.InkOutline)
-
-	local HybridRecipeHintCard = Instance.new("Frame")
-	HybridRecipeHintCard.Name = "HybridRecipeHintCard"
-	HybridRecipeHintCard.Position = UDim2.fromOffset(0, 152)
-	HybridRecipeHintCard.Size = UDim2.new(1, 0, 0, 48)
-	HybridRecipeHintCard.BackgroundColor3 = GW2.SlateCard
-	HybridRecipeHintCard.ZIndex = 23
-	HybridRecipeHintCard.Parent = FusionContent
-	HybridRecipeHintCardRef = HybridRecipeHintCard
-	applySlotActive(HybridRecipeHintCard, false)
-	local HybridRecipeHintContent = createPaddedContent(HybridRecipeHintCard, 6, 10, 6, 10)
-
-	local HybridRecipeHintLabel = Instance.new("TextLabel")
-	HybridRecipeHintLabel.Name = "HybridRecipeHintLabel"
-	HybridRecipeHintLabel.BackgroundTransparency = 1
-	HybridRecipeHintLabel.Size = UDim2.fromScale(1, 1)
-	HybridRecipeHintLabel.Font = Enum.Font.GothamBlack
-	HybridRecipeHintLabel.TextScaled = true
-	HybridRecipeHintLabel.TextWrapped = true
-	HybridRecipeHintLabel.TextColor3 = GW2.GoldText
-	HybridRecipeHintLabel.Text = "Choisis Parent A et Parent B."
-	HybridRecipeHintLabel.ZIndex = 24
-	HybridRecipeHintLabel.Parent = HybridRecipeHintContent
-	addTextSizeConstraint(HybridRecipeHintLabel, 10, 13)
-
-	local AbsorbToggleBtn = Instance.new("TextButton")
-	AbsorbToggleBtn.Name = "AbsorbToggleBtn"
-	AbsorbToggleBtn.Position = UDim2.fromOffset(0, 208)
-	AbsorbToggleBtn.Size = UDim2.new(1, 0, 0, 38)
-	AbsorbToggleBtn.BackgroundColor3 = GW2.SlateCard
-	AbsorbToggleBtn.Font = Enum.Font.GothamBlack
-	AbsorbToggleBtn.TextScaled = true
-	AbsorbToggleBtn.TextWrapped = true
-	AbsorbToggleBtn.TextColor3 = GW2.TextPrimary
-	AbsorbToggleBtn.Text = "Absorber Parent B dans A (sur place)"
-	AbsorbToggleBtn.ZIndex = 23
-	AbsorbToggleBtn.Parent = FusionContent
-	AbsorbToggleBtnRef = AbsorbToggleBtn
-	addTextSizeConstraint(AbsorbToggleBtn, 9, 12)
-	applyButtonVariant(AbsorbToggleBtn, "Slate")
-
-	-- Gros bouton vert `FUSIONNER` strictement à l'intérieur du pied de l'onglet
-	local HybridizeButton = Instance.new("TextButton")
-	HybridizeButton.Name = "HybridizeButton"
-	HybridizeButton.AnchorPoint = Vector2.new(0.5, 1)
-	HybridizeButton.Position = UDim2.new(0.5, 0, 1, -2)
-	HybridizeButton.Size = UDim2.new(0.72, 0, 0, 42)
-	HybridizeButton.BackgroundColor3 = GW2.GreenBg
-	HybridizeButton.Font = Enum.Font.GothamBlack
-	HybridizeButton.TextScaled = true
-	HybridizeButton.TextColor3 = WHITE_TEXT
-	HybridizeButton.Text = string.format("FUSIONNER  (%d $)", UIHelpers.getHybridCost(ctx.GameConfig))
-	HybridizeButton.ZIndex = 28
-	HybridizeButton.Parent = FusionContent
-	HybridizeButtonRef = HybridizeButton
-	addTextSizeConstraint(HybridizeButton, 11, 17)
-	applyButtonVariant(HybridizeButton, "Green")
-
-	local HybridBtnConstraint = Instance.new("UISizeConstraint")
-	HybridBtnConstraint.MinSize = Vector2.new(180, 36)
-	HybridBtnConstraint.MaxSize = Vector2.new(440, 44)
-	HybridBtnConstraint.Parent = HybridizeButton
-	HybridBtnConstraintRef = HybridBtnConstraint
+	local tabsWidgets = MachineUIGenesFusionTabs.Build({
+		ctx = ctx,
+		UIHelpers = UIHelpers,
+		RightStageHost = RightStageHost,
+		Skin = Skin,
+		GW2 = GW2,
+		H = H,
+		fusionParentCardRefs = fusionParentCardRefs,
+	})
+	local GenesTab = tabsWidgets.GenesTab
+	GenesPadding = tabsWidgets.GenesPadding
+	MachinePreviewCardRef = tabsWidgets.MachinePreviewCardRef
+	local PreviewOrganIconHost = tabsWidgets.PreviewOrganIconHost
+	local PreviewOrganLabel = tabsWidgets.PreviewOrganLabel
+	local PreviewStatsLabel = tabsWidgets.PreviewStatsLabel
+	local PreviewRarityLabel = tabsWidgets.PreviewRarityLabel
+	local PreviewConfirmBtn = tabsWidgets.PreviewConfirmBtn
+	local GenesAndBankScroll = tabsWidgets.GenesAndBankScroll
+	GenesAndBankScrollRef = tabsWidgets.GenesAndBankScrollRef
+	local FusionTab = tabsWidgets.FusionTab
+	FusionPadding = tabsWidgets.FusionPadding
+	FusionDescCardRef = tabsWidgets.FusionDescCardRef
+	FusionParentsRowRef = tabsWidgets.FusionParentsRowRef
+	local HybridParentABtn = tabsWidgets.HybridParentABtn
+	local HybridParentBBtn = tabsWidgets.HybridParentBBtn
+	local ParentAPortraitHost = tabsWidgets.ParentAPortraitHost
+	local ParentANameLabel = tabsWidgets.ParentANameLabel
+	local ParentBPortraitHost = tabsWidgets.ParentBPortraitHost
+	local ParentBNameLabel = tabsWidgets.ParentBNameLabel
+	local UseActiveABtn = tabsWidgets.UseActiveABtn
+	local UseActiveBBtn = tabsWidgets.UseActiveBBtn
+	local HybridRecipeHintCard = tabsWidgets.HybridRecipeHintCard
+	HybridRecipeHintCardRef = tabsWidgets.HybridRecipeHintCardRef
+	local HybridRecipeHintLabel = tabsWidgets.HybridRecipeHintLabel
+	local AbsorbToggleBtn = tabsWidgets.AbsorbToggleBtn
+	AbsorbToggleBtnRef = tabsWidgets.AbsorbToggleBtnRef
+	local HybridizeButton = tabsWidgets.HybridizeButton
+	HybridizeButtonRef = tabsWidgets.HybridizeButtonRef
+	HybridBtnConstraintRef = tabsWidgets.HybridBtnConstraintRef
 
 	-- ========================================================================
 	-- 8. LOGIQUE MÉTIER & SYNCHRONISATION 3D / ÉTAT
@@ -2296,41 +1514,6 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	local lastPreviewOrganKey: string = ""
 
 	-- Résout les métadonnées d'une graine (base ou custom) : primaryId, secondaryId, dna, rarity, organs, category
-	local function resolveSeedMeta(
-		state: any,
-		seedKey: string
-	): (string, string?, any, string?, { [string]: string }?, string)
-		local customSeeds = if typeof(state) == "table" then state.customSeeds else nil
-		local custom = if typeof(customSeeds) == "table" then customSeeds[seedKey] else nil
-		local genes = UIHelpers.getSeedGenes(state, ctx.GameConfig, ctx.GeneticsSystem, seedKey)
-		if typeof(custom) == "table" then
-			local pId = tostring(custom.primaryId or custom.plantId or seedKey)
-			local sId = if type(custom.secondaryId) == "string" and custom.secondaryId ~= ""
-				then custom.secondaryId
-				else nil
-			local cat = if type(custom.category) == "string" and custom.category ~= ""
-				then custom.category
-				else "BrainrotCore"
-			return pId, sId, genes, tostring(custom.rarity or "Commun"), custom.organs, cat
-		end
-		return seedKey, nil, genes, "Commun", nil, "BrainrotCore"
-	end
-
-	local function getNormalizedOrgans(pId: string, organs: { [string]: string }?): { [string]: string }
-		if typeof(ctx.GeneticsSystem) == "table" and typeof(ctx.GeneticsSystem.NormalizeOrgans) == "function" then
-			return table.clone(ctx.GeneticsSystem.NormalizeOrgans(pId, organs))
-		end
-		return {
-			Base = pId,
-			Stem = pId,
-			Core = pId,
-			Head = pId,
-			Limbs = pId,
-			Hat = pId,
-		}
-	end
-
-	-- Met à jour la taille du ScrollingFrame gauche selon la visibilité des barres custom/renommage
 	local function updateSeedScrollBounds()
 		if not CustomSeedActionsBar.Visible then
 			RenameInlineBar.Visible = false
@@ -2355,195 +1538,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	end
 
 	-- Appelle `GeneticsSystem.PreviewOrganGraft` de façon sûre sur graine custom ou espèce de base
-	local function previewGraftSafe(
-		state: any,
-		seedKey: string,
-		organSlot: string,
-		sourceSpecies: string,
-		fromInventory: boolean?
-	): any?
-		if typeof(ctx.GeneticsSystem) ~= "table" or typeof(ctx.GeneticsSystem.PreviewOrganGraft) ~= "function" then
-			return nil
-		end
-		local customSeeds = if typeof(state) == "table" then state.customSeeds else nil
-		local custom = if typeof(customSeeds) == "table" then customSeeds[seedKey] else nil
-		local seedOrId: any = if typeof(custom) == "table" then custom else seedKey
-		local ok, result =
-			pcall(ctx.GeneticsSystem.PreviewOrganGraft, seedOrId, organSlot, sourceSpecies, fromInventory == true)
-		if ok and typeof(result) == "table" then
-			return result
-		end
-		return nil
-	end
-
-	-- Formate un résumé comparatif RichText `Avant → Après` (vert positif #5AE87A, gris neutre, orange malus)
-	local function formatGraftComparisonRichText(
-		beforeStats: any,
-		afterStats: any,
-		recipeName: string?,
-		onGoldBg: boolean?
-	): string
-		if type(beforeStats) ~= "table" or type(afterStats) ~= "table" then
-			return ""
-		end
-		local posCol = if onGoldBg then "#0D5E24" else "#5AE87A"
-		local neuCol = if onGoldBg then "#4E300C" else "#C8D6E5"
-		local negCol = if onGoldBg then "#8C2D08" else "#FFA64D"
-		local parts: { string } = {}
-
-		local bCanShoot = beforeStats.canShoot == true or (tonumber(beforeStats.damage) or 0) > 0
-		local aCanShoot = afterStats.canShoot == true or (tonumber(afterStats.damage) or 0) > 0
-		if bCanShoot or aCanShoot then
-			local bDmg = math.round(tonumber(beforeStats.damage) or 0)
-			local aDmg = math.round(tonumber(afterStats.damage) or 0)
-			local dDiff = aDmg - bDmg
-			if dDiff > 0 then
-				table.insert(
-					parts,
-					string.format('<font color="%s">⚔️ %d→%d (+%d)</font>', posCol, bDmg, aDmg, dDiff)
-				)
-			elseif dDiff < 0 then
-				table.insert(
-					parts,
-					string.format('<font color="%s">⚔️ %d→%d (%d)</font>', negCol, bDmg, aDmg, dDiff)
-				)
-			else
-				table.insert(parts, string.format('<font color="%s">⚔️ %d</font>', neuCol, aDmg))
-			end
-
-			local bShots = math.max(1, math.round(tonumber(beforeStats.shotsPerVolley) or 1))
-			local aShots = math.max(1, math.round(tonumber(afterStats.shotsPerVolley) or 1))
-			if aShots ~= bShots then
-				local sCol = if aShots > bShots then posCol else negCol
-				table.insert(parts, string.format('<font color="%s">🎯 %dx→%dx</font>', sCol, bShots, aShots))
-			end
-		end
-
-		local bHp = math.round(tonumber(beforeStats.maxHp) or 0)
-		local aHp = math.round(tonumber(afterStats.maxHp) or 0)
-		local hpDiff = aHp - bHp
-		if hpDiff > 0 then
-			table.insert(parts, string.format('<font color="%s">❤️ %d→%d (+%d)</font>', posCol, bHp, aHp, hpDiff))
-		elseif hpDiff < 0 then
-			table.insert(parts, string.format('<font color="%s">❤️ %d→%d (%d)</font>', negCol, bHp, aHp, hpDiff))
-		else
-			table.insert(parts, string.format('<font color="%s">❤️ %d</font>', neuCol, aHp))
-		end
-
-		local bFr = tonumber(beforeStats.fireRate) or 0
-		local aFr = tonumber(afterStats.fireRate) or 0
-		if (bCanShoot or aCanShoot) and (bFr > 0 or aFr > 0) then
-			local frDiff = aFr - bFr
-			if math.abs(frDiff) >= 0.01 then
-				local frCol = if bFr <= 0 or frDiff < 0 then posCol else negCol
-				table.insert(parts, string.format('<font color="%s">⏱️ %.2fs→%.2fs</font>', frCol, bFr, aFr))
-			elseif aFr > 0 then
-				table.insert(parts, string.format('<font color="%s">⏱️ %.2fs</font>', neuCol, aFr))
-			end
-		end
-
-		local bSun = math.round(tonumber(beforeStats.sunProduction) or 0)
-		local aSun = math.round(tonumber(afterStats.sunProduction) or 0)
-		local sunDiff = aSun - bSun
-		if sunDiff > 0 then
-			table.insert(
-				parts,
-				string.format('<font color="%s">☀️ %d→%d (+%d$)</font>', posCol, bSun, aSun, sunDiff)
-			)
-		elseif sunDiff < 0 then
-			table.insert(
-				parts,
-				string.format('<font color="%s">☀️ %d→%d (%d$)</font>', negCol, bSun, aSun, sunDiff)
-			)
-		elseif aSun > 0 then
-			table.insert(parts, string.format('<font color="%s">☀️ %d$</font>', neuCol, aSun))
-		end
-
-		local bElem = tostring(beforeStats.element or "Neutre")
-		local aElem = tostring(afterStats.element or "Neutre")
-		if aElem ~= bElem then
-			local elCol = if aElem ~= "Neutre" then posCol else negCol
-			table.insert(parts, string.format('<font color="%s">✨ %s→%s</font>', elCol, bElem, aElem))
-		elseif aElem ~= "Neutre" then
-			table.insert(parts, string.format('<font color="%s">✨ %s</font>', neuCol, aElem))
-		end
-
-		local bTrait = tostring(beforeStats.traitSpecial or "Aucun")
-		local aTrait = tostring(afterStats.traitSpecial or "Aucun")
-		if aTrait ~= bTrait then
-			local trCol = if aTrait ~= "Aucun" then posCol else negCol
-			table.insert(parts, string.format('<font color="%s">👑 %s→%s</font>', trCol, bTrait, aTrait))
-		elseif aTrait ~= "Aucun" then
-			table.insert(parts, string.format('<font color="%s">👑 %s</font>', neuCol, aTrait))
-		end
-
-		if type(recipeName) == "string" and recipeName ~= "" then
-			local recCol = if onGoldBg then "#3D2200" else "#FFD859"
-			table.insert(parts, string.format('<font color="%s">🌟 %s</font>', recCol, recipeName))
-		end
-
-		-- Comparatif Synergies d'Organes Avant -> Après (`EvaluateSynergies`)
-		local bSynList = if type(beforeStats.synergies) == "table" then beforeStats.synergies :: { any } else {}
-		local aSynList = if type(afterStats.synergies) == "table" then afterStats.synergies :: { any } else {}
-		local bSynMap: { [string]: any } = {}
-		local aSynMap: { [string]: any } = {}
-		for _, syn in ipairs(bSynList) do
-			if type(syn) == "table" and syn.id then
-				bSynMap[tostring(syn.id)] = syn
-			end
-		end
-		for _, syn in ipairs(aSynList) do
-			if type(syn) == "table" and syn.id then
-				aSynMap[tostring(syn.id)] = syn
-				if not bSynMap[tostring(syn.id)] then
-					local synCol = if onGoldBg then "#0D5E24" else "#FFD859"
-					table.insert(
-						parts,
-						string.format(
-							'<font color="%s">%s +%s (%s)</font>',
-							synCol,
-							tostring(syn.icon or "✨"),
-							tostring(syn.name or syn.id),
-							tostring(syn.bonusLabel or "Synergie")
-						)
-					)
-				end
-			end
-		end
-		for _, syn in ipairs(bSynList) do
-			if type(syn) == "table" and syn.id and not aSynMap[tostring(syn.id)] then
-				table.insert(
-					parts,
-					string.format('<font color="%s">⚠️ -%s</font>', negCol, tostring(syn.name or syn.id))
-				)
-			end
-		end
-
-		return table.concat(parts, " • ")
-	end
-
-	-- Lit le nombre de Bons ADN (-50 % cash) dans `state.weedProgress`
-	local function getDnaVoucherCount(state: any): number
-		if typeof(state) ~= "table" or typeof(state.weedProgress) ~= "table" then
-			return 0
-		end
-		local wp = state.weedProgress
-		return math.max(0, math.floor(tonumber(wp.dnaVouchers) or tonumber(wp.labDiscountVouchers) or 0))
-	end
-
-	-- Évalue les synergies d'organes actives d'une carte d'organes + ADN
-	local function evaluateSynergiesSafe(organs: { [string]: string }?, dna: any): { any }
-		if typeof(ctx.GeneticsSystem) == "table" and typeof(ctx.GeneticsSystem.EvaluateSynergies) == "function" then
-			local ok, list = pcall(ctx.GeneticsSystem.EvaluateSynergies, organs, dna)
-			if ok and type(list) == "table" then
-				return list
-			end
-		end
-		return {}
-	end
-
-	-- Met à jour le ViewportFrame 3D + titre + bannière thème Lot 4 + Élément + Rareté
-	local function update3DPreview(state: any)
+	update3DPreview = function(state: any)
 		if not selectedMachineSeedKey then
 			ViewportSeedTitle.Text = "Aucune graine"
 			return
@@ -2756,65 +1751,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		end
 	end
 
-	local function buildPreviewDiffText(preview: { [string]: any }): string
-		local b = preview.beforeStats
-		local a = preview.afterStats
-		if not b then
-			return ""
-		end
-
-		if preview.isRandomRoll then
-			local cands = if typeof(preview.candidates) == "table" then table.concat(preview.candidates, ", ") else ""
-			if selectedGeneSlot == "Element" then
-				return string.format("✨ Actuel : %s\n🎲 Tirage : %s", tostring(preview.currentValue), cands)
-			else
-				return string.format("👑 Actuel : %s\n🎲 Tirage : %s", tostring(preview.currentValue), cands)
-			end
-		end
-
-		if preview.isMaxed or not a then
-			return string.format(
-				"✅ Niveau 5/5 atteint !\n%s",
-				UIHelpers.formatPlantStatsLine(b, UIHelpers.getPlantDef(ctx.GameConfig, b.primaryId))
-			)
-		end
-
-		local parts: { string } = {}
-		if b.canShoot or a.canShoot then
-			local dDiff = (a.damage or 0) - (b.damage or 0)
-			table.insert(
-				parts,
-				if dDiff ~= 0
-					then string.format("⚔️ Dégâts %d → %d (+%d)", b.damage or 0, a.damage or 0, dDiff)
-					else string.format("⚔️ Dégâts %d", b.damage or 0)
-			)
-			if math.abs((a.fireRate or 0) - (b.fireRate or 0)) >= 0.01 then
-				table.insert(parts, string.format("⏱️ Tir %.2fs → %.2fs", b.fireRate or 0, a.fireRate or 0))
-			end
-		end
-		local hpDiff = (a.maxHp or 0) - (b.maxHp or 0)
-		table.insert(
-			parts,
-			if hpDiff ~= 0
-				then string.format("❤️ PV %d → %d (+%d)", b.maxHp or 0, a.maxHp or 0, hpDiff)
-				else string.format("❤️ PV %d", b.maxHp or 0)
-		)
-		if b.canFarm and (b.sunProduction or 0) > 0 then
-			local sunDiff = (a.sunProduction or 0) - (b.sunProduction or 0)
-			if sunDiff ~= 0 then
-				table.insert(parts, string.format("☀️ +%d$ → +%d$", b.sunProduction or 0, a.sunProduction or 0))
-			end
-		end
-
-		return string.format(
-			"🔮 Nv.%d → Nv.%d : %s",
-			tonumber(preview.currentValue) or 1,
-			tonumber(preview.nextValue) or 2,
-			table.concat(parts, " • ")
-		)
-	end
-
-	local function updatePreviewCard(state: any, seedKey: string?)
+	updatePreviewCard = function(state: any, seedKey: string?)
 		updateGeneRowsHighlight()
 		if not seedKey then
 			PreviewOrganLabel.Text = "Organe : Aucune graine"
@@ -2885,11 +1822,8 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		end
 	end
 
-	-- Déclaration anticipée pour les clics depuis le pop-over donneur et les 6 slots radiaux
-	local refreshOrganSection: (state: any) -> ()
-
 	-- Helper de portrait réutilisable pour les pools virtualisés (obéit à USE_SKIN_ASSETS sans recréer de Trove)
-	local function bindMachinePortrait(speciesId: string, img: ImageLabel, fb: Frame, fbTxt: TextLabel)
+	bindMachinePortrait = function(speciesId: string, img: ImageLabel, fb: Frame, fbTxt: TextLabel)
 		local spec = if typeof(ThemeAssets.GetIconSpec) == "function"
 			then ThemeAssets.GetIconSpec("Portraits", speciesId)
 			else nil
@@ -2914,435 +1848,6 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		fb.Visible = not showImg
 		fb.BackgroundColor3 = if fallbackSpec then fallbackSpec.fallbackColor else GW2.SlateHover
 		fbTxt.Text = if fallbackSpec then fallbackSpec.fallbackText else string.upper(string.sub(speciesId, 1, 4))
-	end
-
-	-- ------------------------------------------------------------------------
-	-- POOL VIRTUALISÉ POUR `DonorListScroll` (21 espèces + Stock Bio-Lab)
-	-- ------------------------------------------------------------------------
-	type DonorItem = {
-		species: string,
-		title: string,
-		isEquipped: boolean,
-		isHighlighted: boolean,
-		fromInventory: boolean,
-		costLabel: string,
-		costParts: number,
-		effectFallback: string,
-		yTop: number,
-	}
-	type DonorRowWidget = {
-		btn: TextButton,
-		img: ImageLabel,
-		fb: Frame,
-		fbTxt: TextLabel,
-		titleLbl: TextLabel,
-		effectLbl: TextLabel,
-		statusLbl: TextLabel,
-		boundIdx: number?,
-		boundItem: DonorItem?,
-	}
-
-	local donorItems: { DonorItem } = {}
-	local donorPreviewCache: { [string]: any } = {}
-	local donorRowPool: { DonorRowWidget } = {}
-	local activeDonorRows: { [number]: DonorRowWidget } = {}
-	local donorPopoverOrganParts = 0
-	local donorPopoverSeedKey: string? = nil
-	local donorPopoverSlot: string = "Core"
-	local donorLastCacheKey: string = ""
-
-	local function acquireDonorRow(): DonorRowWidget
-		local recycled = table.remove(donorRowPool)
-		if recycled then
-			recycled.btn.Visible = true
-			return recycled
-		end
-		local rowBtn = Instance.new("TextButton")
-		rowBtn.Name = "VirtualDonorRow"
-		rowBtn.Size = UDim2.new(1, -6, 0, 54)
-		rowBtn.BackgroundColor3 = GW2.SlateCard
-		rowBtn.Text = ""
-		rowBtn.AutoButtonColor = false
-		rowBtn.ZIndex = 38
-		rowBtn.Parent = DonorListScroll
-		applySlotActive(rowBtn, false)
-		local rowContent = createPaddedContent(rowBtn, 4, 10, 4, 8)
-
-		local img = Instance.new("ImageLabel")
-		img.BackgroundTransparency = 1
-		img.BorderSizePixel = 0
-		img.AnchorPoint = Vector2.new(0, 0.5)
-		img.Position = UDim2.fromScale(0, 0.5)
-		img.Size = UDim2.fromOffset(42, 42)
-		img.ScaleType = Enum.ScaleType.Fit
-		img.ZIndex = 39
-		img.Parent = rowContent
-
-		local fb = Instance.new("Frame")
-		fb.AnchorPoint = Vector2.new(0, 0.5)
-		fb.Position = UDim2.fromScale(0, 0.5)
-		fb.Size = UDim2.fromOffset(42, 42)
-		fb.BorderSizePixel = 0
-		fb.Visible = false
-		fb.ZIndex = 39
-		fb.Parent = rowContent
-		addCorner(fb, 8)
-		addStroke(fb, Color3.fromRGB(240, 246, 255), 1.3, 0.25)
-
-		local fbTxt = Instance.new("TextLabel")
-		fbTxt.BackgroundTransparency = 1
-		fbTxt.AnchorPoint = Vector2.new(0.5, 0.5)
-		fbTxt.Position = UDim2.fromScale(0.5, 0.5)
-		fbTxt.Size = UDim2.fromScale(0.9, 0.72)
-		fbTxt.Font = Enum.Font.GothamBlack
-		fbTxt.TextScaled = true
-		fbTxt.TextColor3 = WHITE_TEXT
-		fbTxt.ZIndex = 40
-		fbTxt.Parent = fb
-
-		local titleLbl = Instance.new("TextLabel")
-		titleLbl.BackgroundTransparency = 1
-		titleLbl.Position = UDim2.fromOffset(50, 4)
-		titleLbl.Size = UDim2.new(1, -152, 0, 20)
-		titleLbl.Font = Enum.Font.GothamBlack
-		titleLbl.TextSize = 13
-		titleLbl.TextXAlignment = Enum.TextXAlignment.Left
-		titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
-		titleLbl.TextColor3 = GW2.TextPrimary
-		titleLbl.ZIndex = 39
-		titleLbl.Parent = rowContent
-
-		local effectLbl = Instance.new("TextLabel")
-		effectLbl.BackgroundTransparency = 1
-		effectLbl.Position = UDim2.fromOffset(50, 25)
-		effectLbl.Size = UDim2.new(1, -152, 0, 17)
-		effectLbl.Font = Enum.Font.GothamBold
-		effectLbl.RichText = true
-		effectLbl.TextSize = 10
-		effectLbl.TextXAlignment = Enum.TextXAlignment.Left
-		effectLbl.TextTruncate = Enum.TextTruncate.AtEnd
-		effectLbl.TextColor3 = GW2.TextSecondary
-		effectLbl.ZIndex = 39
-		effectLbl.Parent = rowContent
-
-		local statusLbl = Instance.new("TextLabel")
-		statusLbl.BackgroundTransparency = 1
-		statusLbl.AnchorPoint = Vector2.new(1, 0.5)
-		statusLbl.Position = UDim2.fromScale(1, 0.5)
-		statusLbl.Size = UDim2.fromOffset(96, 24)
-		statusLbl.Font = Enum.Font.GothamBlack
-		statusLbl.TextScaled = true
-		statusLbl.TextXAlignment = Enum.TextXAlignment.Right
-		statusLbl.TextColor3 = GW2.GoldText
-		statusLbl.ZIndex = 39
-		statusLbl.Parent = rowContent
-		addTextSizeConstraint(statusLbl, 9, 12)
-
-		local widget: DonorRowWidget = {
-			btn = rowBtn,
-			img = img,
-			fb = fb,
-			fbTxt = fbTxt,
-			titleLbl = titleLbl,
-			effectLbl = effectLbl,
-			statusLbl = statusLbl,
-			boundIdx = nil,
-			boundItem = nil,
-		}
-
-		panelTrove:Connect(rowBtn.MouseButton1Click, function()
-			local item = widget.boundItem
-			if not item then
-				return
-			end
-			AudioManager.PlayLab("SelectOrgan")
-			if item.isEquipped and not item.fromInventory then
-				previewCandidateSpecies = nil
-				previewFromInventory = false
-			else
-				previewCandidateSpecies = item.species
-				previewFromInventory = item.fromInventory
-			end
-			activeCounterSpec = nil
-			closeDonorPopover()
-			local st = ctx.GetState()
-			refreshOrganSection(st)
-			update3DPreview(st)
-			if not item.isEquipped then
-				playScaleBounce(GraftBtnScale, 1.06, 0.18)
-			end
-		end)
-
-		return widget
-	end
-
-	local function bindDonorRow(w: DonorRowWidget, idx: number, item: DonorItem)
-		w.boundIdx = idx
-		w.boundItem = item
-		w.btn.Name = (if item.fromInventory then "InvDonor_" else "Donor_") .. item.species
-		w.btn.Position = UDim2.fromOffset(0, item.yTop)
-		applySlotActive(w.btn, item.isHighlighted)
-		bindMachinePortrait(item.species, w.img, w.fb, w.fbTxt)
-
-		w.titleLbl.TextColor3 = if item.isHighlighted
-			then GW2.TextOnGold
-			elseif item.fromInventory then GW2.CyanText
-			else GW2.TextPrimary
-		w.titleLbl.Text = item.title
-
-		local deltaText = item.effectFallback
-		if not item.isEquipped and donorPopoverSeedKey then
-			local cacheKey = donorPopoverSeedKey
-				.. "|"
-				.. donorPopoverSlot
-				.. "|"
-				.. item.species
-				.. "|"
-				.. (if item.fromInventory then "1" else "0")
-			local cachedPreview = donorPreviewCache[cacheKey]
-			if cachedPreview == nil then
-				cachedPreview = previewGraftSafe(
-					ctx.GetState(),
-					donorPopoverSeedKey,
-					donorPopoverSlot,
-					item.species,
-					item.fromInventory
-				) or false
-				donorPreviewCache[cacheKey] = cachedPreview
-			end
-			if typeof(cachedPreview) == "table" and cachedPreview.beforeStats and cachedPreview.afterStats then
-				local formatted = formatGraftComparisonRichText(
-					cachedPreview.beforeStats,
-					cachedPreview.afterStats,
-					cachedPreview.unlockedRecipeName,
-					item.isHighlighted
-				)
-				if formatted ~= "" then
-					deltaText = formatted
-				end
-			end
-		end
-		w.effectLbl.TextColor3 = if item.isHighlighted then SUBTEXT_ON_GOLD else GW2.TextSecondary
-		w.effectLbl.Text = deltaText
-
-		w.statusLbl.TextColor3 = if item.isHighlighted
-			then GW2.TextOnGold
-			elseif donorPopoverOrganParts < item.costParts then GW2.RedText
-			elseif item.fromInventory then GW2.GreenText
-			else GW2.GoldText
-		if item.isEquipped and not item.fromInventory then
-			w.statusLbl.Text = "✅ Équipé"
-		elseif item.isHighlighted and not item.isEquipped then
-			w.statusLbl.Text = "👁 Aperçu"
-		else
-			w.statusLbl.Text = item.costLabel
-		end
-	end
-
-	local function renderVisibleDonors()
-		if not DonorPopoverBackdrop.Visible then
-			return
-		end
-		local canvasY = DonorListScroll.CanvasPosition.Y
-		local viewH = math.max(180, DonorListScroll.AbsoluteSize.Y)
-		local minY = canvasY - 70
-		local maxY = canvasY + viewH + 90
-		local needed: { [number]: boolean } = {}
-		for idx, item in ipairs(donorItems) do
-			if (item.yTop + 54) >= minY and item.yTop <= maxY then
-				needed[idx] = true
-			end
-		end
-		for idx, w in pairs(activeDonorRows) do
-			if not needed[idx] then
-				activeDonorRows[idx] = nil
-				w.boundIdx = nil
-				w.boundItem = nil
-				w.btn.Visible = false
-				table.insert(donorRowPool, w)
-			end
-		end
-		for idx in pairs(needed) do
-			if not activeDonorRows[idx] then
-				local w = acquireDonorRow()
-				bindDonorRow(w, idx, donorItems[idx])
-				activeDonorRows[idx] = w
-			end
-		end
-	end
-
-	panelTrove:Connect(DonorListScroll:GetPropertyChangedSignal("CanvasPosition"), renderVisibleDonors)
-	panelTrove:Connect(DonorListScroll:GetPropertyChangedSignal("AbsoluteSize"), renderVisibleDonors)
-
-	-- Remplit le Pop-over Sélecteur d'Espèce Donneuse virtualisé en charte sombre GW2
-	local function populateDonorPopover(state: any, preserveScroll: boolean?)
-		local cacheKey = tostring(selectedMachineSeedKey or "") .. ":" .. tostring(selectedOrganSlot or "")
-		local shouldResetScroll = (preserveScroll ~= true) or (cacheKey ~= donorLastCacheKey)
-		local prevScrollY = DonorListScroll.CanvasPosition.Y
-
-		clearGuiChildren(DonorOrganIconHost)
-		for idx, w in pairs(activeDonorRows) do
-			activeDonorRows[idx] = nil
-			w.boundIdx = nil
-			w.boundItem = nil
-			w.btn.Visible = false
-			table.insert(donorRowPool, w)
-		end
-		table.clear(donorItems)
-		if shouldResetScroll then
-			table.clear(donorPreviewCache)
-			donorLastCacheKey = cacheKey
-		end
-
-		if not selectedMachineSeedKey then
-			DonorListScroll.CanvasSize = UDim2.fromOffset(0, 0)
-			return
-		end
-
-		local pId, _, _, _, organs = resolveSeedMeta(state, selectedMachineSeedKey)
-		local normalizedOrgans = getNormalizedOrgans(pId, organs)
-		local spec = getRadialSpec(selectedOrganSlot)
-		local activeInfo = getOrganUiInfo(selectedOrganSlot)
-		local currentEquipped = tostring(normalizedOrgans[selectedOrganSlot] or pId)
-		local eqName = getShortSpeciesName(currentEquipped)
-
-		Skin.CreateIcon("Organs", selectedOrganSlot, {
-			name = "PopoverOrganIcon",
-			size = UDim2.fromScale(1, 1),
-			position = UDim2.fromScale(0.5, 0.5),
-			anchorPoint = Vector2.new(0.5, 0.5),
-			zIndex = 38,
-			parent = DonorOrganIconHost,
-		})
-
-		DonorSlotTitle.Text =
-			string.format("%s — %s (Actuel : %s)", spec.shortCode, tostring(activeInfo.label), eqName)
-		DonorSlotSub.Text = string.format("Effet : %s • Choisis une espèce donneuse", tostring(activeInfo.effect))
-
-		local activeFooterSummary = ""
-		if previewCandidateSpecies and previewCandidateSpecies ~= currentEquipped then
-			local selPreview = previewGraftSafe(
-				state,
-				selectedMachineSeedKey,
-				selectedOrganSlot,
-				previewCandidateSpecies,
-				previewFromInventory
-			)
-			if selPreview and selPreview.beforeStats and selPreview.afterStats then
-				activeFooterSummary = string.format(
-					"Aperçu %s : %s",
-					getShortSpeciesName(previewCandidateSpecies),
-					formatGraftComparisonRichText(
-						selPreview.beforeStats,
-						selPreview.afterStats,
-						selPreview.unlockedRecipeName,
-						false
-					)
-				)
-			end
-		end
-		DonorPreviewFooterLabel.Text = if activeFooterSummary ~= ""
-			then activeFooterSummary
-			else string.format(
-				"%s actuel : %s • Clique une espèce pour prévisualiser l'impact réel",
-				tostring(activeInfo.label),
-				eqName
-			)
-
-		local plantOrder = UIHelpers.getPlantOrder(ctx.GameConfig)
-		local organParts = if typeof(state) == "table" and typeof(state.organParts) == "number"
-			then math.max(0, math.floor(state.organParts))
-			else 0
-		local vouchers = getDnaVoucherCount(state)
-		donorPopoverOrganParts = organParts
-		donorPopoverSeedKey = selectedMachineSeedKey
-		donorPopoverSlot = selectedOrganSlot
-
-		local costStdInfo = if typeof(ctx.GeneticsSystem) == "table"
-				and typeof(ctx.GeneticsSystem.GetOrganGraftCost) == "function"
-			then ctx.GeneticsSystem.GetOrganGraftCost(selectedOrganSlot, currentEquipped, false)
-			else { cash = 65, organParts = 1 }
-		local rawStdCash = tonumber(costStdInfo.cash) or 65
-		local effStdCash = if vouchers > 0 then math.max(1, math.floor(rawStdCash * 0.5)) else rawStdCash
-		local costStdParts = math.max(0, math.floor(tonumber(costStdInfo.organParts) or 0))
-		local voucherSuffix = if vouchers > 0 then " (-50%)" else ""
-		local costStdLabel = if costStdParts > 0
-			then string.format("%d $ + %d ⚙%s", effStdCash, costStdParts, voucherSuffix)
-			else string.format("%d $%s", effStdCash, voucherSuffix)
-
-		local yCursor = 0
-		for _, candSpecies in ipairs(plantOrder) do
-			if UIHelpers.isPlantUnlocked(state, candSpecies) then
-				local candDef = UIHelpers.getPlantDef(ctx.GameConfig, candSpecies)
-				local candName = if candDef and candDef.name then tostring(candDef.name) else candSpecies
-				local candTag = if candDef and candDef.shortTag then tostring(candDef.shortTag) else "PLANTE"
-				local isEquipped = (candSpecies == currentEquipped)
-				local isPreview = (candSpecies == previewCandidateSpecies) and not previewFromInventory
-				table.insert(donorItems, {
-					species = candSpecies,
-					title = string.format("%s  [%s]", candName, candTag),
-					isEquipped = isEquipped,
-					isHighlighted = isPreview or isEquipped,
-					fromInventory = false,
-					costLabel = costStdLabel,
-					costParts = costStdParts,
-					effectFallback = if isEquipped
-						then ("Organe actuellement équipé • " .. tostring(activeInfo.effect))
-						else tostring(activeInfo.effect),
-					yTop = yCursor,
-				})
-				yCursor += 60
-			end
-		end
-
-		local inv = if typeof(state) == "table" and typeof(state.organInventory) == "table"
-			then state.organInventory
-			else nil
-		if inv then
-			local invCostInfo = if typeof(ctx.GeneticsSystem) == "table"
-					and typeof(ctx.GeneticsSystem.GetOrganGraftCost) == "function"
-				then ctx.GeneticsSystem.GetOrganGraftCost(selectedOrganSlot, currentEquipped, true)
-				else { cash = 30, organParts = 0 }
-			local rawInvCash = tonumber(invCostInfo.cash) or 30
-			local effInvCash = if vouchers > 0 then math.max(1, math.floor(rawInvCash * 0.5)) else rawInvCash
-			local invCostParts = math.max(0, math.floor(tonumber(invCostInfo.organParts) or 0))
-			local invCostLabel = if invCostParts > 0
-				then string.format("%d $ + %d ⚙%s", effInvCash, invCostParts, voucherSuffix)
-				else string.format("%d $ (Stock)%s", effInvCash, voucherSuffix)
-
-			for invKey, qty in pairs(inv) do
-				local countNum = tonumber(qty) or 0
-				if countNum > 0 then
-					local slotPrefix, speciesSuffix = string.match(tostring(invKey), "^([^:]+):(.+)$")
-					local matchedSlot = (slotPrefix == selectedOrganSlot) or (slotPrefix == nil)
-					local targetSp = speciesSuffix or tostring(invKey)
-					if matchedSlot then
-						local isInvPreview = (previewCandidateSpecies == targetSp) and previewFromInventory
-						table.insert(donorItems, {
-							species = targetSp,
-							title = string.format("Stock Bio-Lab : %s (x%d)", getShortSpeciesName(targetSp), countNum),
-							isEquipped = false,
-							isHighlighted = isInvPreview,
-							fromInventory = true,
-							costLabel = invCostLabel,
-							costParts = invCostParts,
-							effectFallback = tostring(activeInfo.effect),
-							yTop = yCursor,
-						})
-						yCursor += 60
-					end
-				end
-			end
-		end
-
-		DonorListScroll.CanvasSize = UDim2.fromOffset(0, math.max(0, yCursor))
-		if shouldResetScroll then
-			DonorListScroll.CanvasPosition = Vector2.zero
-		else
-			local maxScrollY = math.max(0, yCursor - DonorListScroll.AbsoluteWindowSize.Y)
-			DonorListScroll.CanvasPosition = Vector2.new(0, math.clamp(prevScrollY, 0, maxScrollY))
-		end
-		renderVisibleDonors()
 	end
 
 	-- Construction persistante des 6 slots organes unifiés GW2 (ardoise mat / or si sélectionné)
@@ -3651,17 +2156,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		end
 
 		if DonorPopoverBackdrop.Visible then
-			donorPopoverOrganParts = organParts
-			for idx, w in pairs(activeDonorRows) do
-				local item = donorItems[idx]
-				if item then
-					w.statusLbl.TextColor3 = if item.isHighlighted
-						then GW2.TextOnGold
-						elseif donorPopoverOrganParts < item.costParts then GW2.RedText
-						elseif item.fromInventory then GW2.GreenText
-						else GW2.GoldText
-				end
-			end
+			donorPopover.RefreshOrganPartsTint(organParts)
 		end
 	end
 
@@ -4290,11 +2785,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 					bindSeedRow(w, idx, seedItems[idx])
 				end
 			end
-			for idx, w in pairs(activeDonorRows) do
-				if donorItems[idx] then
-					bindDonorRow(w, idx, donorItems[idx])
-				end
-			end
+			donorPopover.RebindVisibleRows()
 		end)
 		panelTrove:Add(unsubSkin)
 	end

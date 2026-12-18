@@ -11,6 +11,9 @@
     },
     "ServerScriptService": {
       "$ignoreUnknownInstances": true,
+      "GardenServer": {
+        "$path": "src/GardenServer.server.luau"
+      },
       "Modules": {
         "$path": "src/server",
         "$ignoreUnknownInstances": true
