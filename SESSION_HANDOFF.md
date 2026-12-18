@@ -1,8 +1,8 @@
 # Passation de Session — Brainrot Garden (`Jardin1212`)
 
-> **Dernière mise à jour :** 18/12/2026 *(Refonte Visuelle 3D : **7 Pilotes ✅ `v239` + 10 plantes du Lot 1 ✅ `v242` / commit `79e3b27` VALIDÉS et INTACTS (`17/56`)** • **❌ Lot 2 (`v246` et `v248`) REJETÉ visuellement par Victoria** • Règles permanentes Mode Artisan enregistrées dans `.agents/rules/regles-3d-artisan.md` — non publié)*  
-> **État global :** Phases 1–7 ✅ (`v177`) • **Phase 1 Mini-polish (`M0`) ✅ (`v179`)** • **Expansion Pré-V1.0 ✅ (`v206`)** • **Passe Qualité 3D `v228`** • **Refonte Visuelle 3D : 7 Pilotes ✅ (`v239`) + Lot 1 `10/10` ✅ (`v242` / commit `79e3b27`) intacts** • **❌ Lot 2 (`v246` et `v248`) REJETÉ visuellement par Victoria**  
-> **Prochaine étape exacte :** **Refaire 2 étalons uniquement (`PistoSigma` et `ZombieParkour`) en Mode Artisan strict** (max 2 personnages en même temps, 2 artistes indépendants, Juge Beauté visuel seul + Vérificateur Technique séparé, zéro sauvegarde Studio avant le feu vert visuel de Victoria — voir [regles-3d-artisan.md](file:///c:/Users/steve/Desktop/Roblox/.agents/rules/regles-3d-artisan.md)) → poursuivre 2 par 2 après validation de Victoria → **🎯 Playtests Humains Externes (`Jalon Bêta 1` & `Jalon Bêta 2`)** → Boucle C (`PLAN_04`/`PLAN_06`). *(Archive `v228` : `archive/v228_baseline/` • Playbook nettoyé : [PLAYBOOK_QUALITE_3D_APPRIS_PILOTE.md](file:///c:/Users/steve/Desktop/Roblox/docs/PLAYBOOK_QUALITE_3D_APPRIS_PILOTE.md) • Kits validés intouchables : `archive/v6_production_kits/pilot/` et `archive/v6_production_kits/lot1/`.)*
+> **Dernière mise à jour :** 18/12/2026 21h25 *(Refonte Visuelle 3D Mode Artisan : **7 Pilotes ✅ `v239` + 10 plantes du Lot 1 ✅ `v242` + 13 nouveaux modèles Mode Artisan v3 (`6` plantes de base + `7` zombies) ✅ `v254` = `30/56` validés et intégrés en Studio (`Jardin1212` `v254`, sauvegarde sécurité pré-import `v248` + `ServerStorage._BackupBeforeArtisanV3_20261218`, non publié)**)*  
+> **État global :** Phases 1–7 ✅ (`v177`) • **Phase 1 Mini-polish (`M0`) ✅ (`v179`)** • **Expansion Pré-V1.0 ✅ (`v206`)** • **Passe Qualité 3D `v228`** • **Refonte Visuelle 3D Mode Artisan : `30/56` validés (`7` Pilotes `v239` + `10` plantes Lot 1 `v242` + `6` plantes de base + `7` zombies `v254`) — Playtest live `60.0 FPS` constant (13 / 40 / 60 modèles), `0` erreur Lua**  
+> **Prochaine étape exacte :** **Terminer les 8 zombies restants en Mode Artisan** (`6` WIPs déjà avancés & sauvegardés dans `blender/assets/rework_v228/artisan_v3_draft/_history/` : `ZombieAspiCash`, `ZombieChefMetal`, `ZombieFumee`, `ZombieMiroir`, `ZombieRoller`, `ZombieTambour` + `2` non commencés : `ZombieGigogne`, `ZombieTitanChantier`, puis les autres zombies/herbes si souhaité) en suivant [METHODE_AGENTS_3D_ARTISAN.md](file:///c:/Users/steve/Desktop/Roblox/docs/METHODE_AGENTS_3D_ARTISAN.md) et [regles-3d-artisan.md](file:///c:/Users/steve/Desktop/Roblox/.agents/rules/regles-3d-artisan.md) → **🎯 Playtests Humains Externes (`Jalon Bêta 1` & `Jalon Bêta 2`)** → Boucle C (`PLAN_04`/`PLAN_06`). *(Cadenas SHA-256 : `ACD73A4F999B338503B24E2085A9BE1F535B4A2107ACA1E32228942B03F9A652` • Kits validés intouchables : `archive/v6_production_kits/pilot/` et `archive/v6_production_kits/lot1/`.)*
 
 ---
 
@@ -36,7 +36,7 @@ L'historique de chat ne se transfère pas entre deux comptes Antigravity, mais t
 
 ## 📌 Identifiants Clés du Projet
 - **Place Roblox Studio :** `Jardin1212`
-- **Place ID :** `134785016459221` | **Universe ID :** `10786076731` | **Dernière version validée visuellement :** **`242` (commit `79e3b27`)** — *7 Pilotes (`v239`) + 10 plantes du Lot 1 (`v242`) validés et intacts* (**⚠️ non publié** ; les sauvegardes `v246` et `v248` du Lot 2 ont été **REJETÉES visuellement par Victoria** ; `JuiceConfig.DEFAULT_MODE = "B"` verrouillé par défaut ; `JuiceSwitcherUI` masqué par défaut hors `IsStudio() and DevToolsEnabled`)
+- **Place ID :** `134785016459221` | **Universe ID :** `10786076731` | **Dernière version sauvegardée & vérifiée :** **`254`** — *7 Pilotes (`v239`) + 10 plantes Lot 1 (`v242`) intacts + **13 nouveaux modèles Mode Artisan v3 validés 3/3 (`6` plantes de base + `7` zombies)** intégrés, calibrés (`+X`/`-X`, `minY=0`), double-sync `Assets.Plants`/`PlantParts` + playtest live `60.0 FPS` (`13`/`40`/`60` modèles), `0` erreur Lua* (**⚠️ non publié** ; sauvegarde sécurité pré-import disponible en **`v248`** + `ServerStorage._BackupBeforeArtisanV3_20261218` ; `JuiceConfig.DEFAULT_MODE = "B"` verrouillé par défaut ; `JuiceSwitcherUI` masqué hors dev)
 - **Creator User ID :** `1707725392`
 - **Google Drive Master Index :** `16GiH1OUTnHxXBVU-Wp-m0vNGAiCD_uv8` ([PLAN_50_ETAPES_BRAINROT_GARDEN.md](file:///c:/Users/steve/Desktop/Roblox/PLAN_50_ETAPES_BRAINROT_GARDEN.md))
 - **Dossier Drive Sous-Plans (`Plans_Brainrot_Garden`) :** `1ERj2Ikg6lIB_yByEsjQZq9b1OwHQ1uXa`
@@ -56,14 +56,19 @@ L'historique de chat ne se transfère pas entre deux comptes Antigravity, mais t
 - **Phases 1 à 4 (Étapes 1–20 + 8 bis, 15 bis, 20 bis) :** Socle 20 joueurs, parcelles dynamiques, DataStore RTBF, économie v1, mauvaises herbes v2, boutique, outils, quêtes, machine v2, recettes secrètes, codex, mode inspecter, modularisation client & serveur, mutations zombies adaptatives, boss, double météo, classements, arène *Steal a Seed*.
 - **Phase 5 (Étapes 21–24) :** Les **6 espèces Brainrot v4 (36 organes modulaires)** ont été modélisées dans Blender 5.3 (`/swarm`, style Mix Anguleux / Lisse, `64 108` tris totaux, `36/36` QA PASS), uploadées sur Roblox Open Cloud (`101` images PBR générées), réparées (`PackageLink` retirés, `15` `SurfaceAppearance` reconstruites avec `ColorMapContent` + `AlphaMode.Opaque`), calibrées (`1 / 0.28` = `3.5714x`, orientées **`+X`**, `minY = 0`), injectées dans `ReplicatedStorage.Assets.PlantParts/{Bases,Stems,Cores,Heads,Limbs,Hats}` avec sockets canoniques (`Muzzle` à `X = +1.35, Y = 3.00`), et validées visuellement sur **6 espèces pures + 4 hybrides 3D** + playtest Serveur OK (`version 37`) :
 
-| Espèce | Asset ID v4 (historique) | Asset ID Rework v4.5 (`v81–v95`, actif) | Hauteur (studs) |
-| :--- | :--- | :--- | :--- |
-| `TournesolSkibidi` | `80642164219324` | **`103036752391348`** | `4.9247` |
-| `PistoSigma` | `119109705366741` | **`92751594869238`** | `4.3758` |
-| `NoixGigaChad` | `125305725984846` | **`74076963590078`** | `4.2700` |
-| `CactusTungTung` | `125927199682929` | **`76746636713567`** | `5.2168` |
-| `ChampiAcide` | `137748993638084` | **`70472646517045`** | `4.7024` |
-| `BombaBrainrot` | `114399724980596` | **`107858797033774`** | `4.9916` |
+| Espèce | Asset ID v4 (historique) | Asset ID Rework v4.5 (`v81–v95`) | **Asset ID Mode Artisan v3 (`v254`, ACTIF)** | Hauteur (studs) |
+| :--- | :--- | :--- | :--- | :--- |
+| `TournesolSkibidi` | `80642164219324` | `103036752391348` | **`96265407600496`** (`CandA v2`) | `4.50` |
+| `PistoSigma` | `119109705366741` | `92751594869238` | **`130079425839926`** (`CandA v2`) | `4.45` |
+| `NoixGigaChad` | `125305725984846` | `74076963590078` | **`97901670012925`** (`CandB v3`) | `4.45` |
+| `CactusTungTung` | `125927199682929` | `76746636713567` | **`108562832846177`** (`CandA v2`) | `4.50` |
+| `ChampiAcide` | `137748993638084` | `70472646517045` | **`83006031061366`** (`CandA v3 tête B`) | `4.55` |
+| `BombaBrainrot` | `114399724980596` | `107858797033774` | **`105146632553841`** (`CandA v2`) | `4.45` |
+
+- **Refonte 3D Mode Artisan v3 — 7 Nouveaux Zombies Validés 3/3 & Intégrés (`v254`, 17 os, `-X`, Playtest `60.0 FPS`) :**
+  - `ZombieInfirmier` (`CandA v5`, `9,0/10`) : **`94891435006922`** • `ZombieCatapulte` (`CandA R3`, `20 308` tris, `8,6/10`) : **`130260896581487`** • `ZombieParkour` (`CandB v3` tex A, `8,3/10`) : **`135895718268270`** • `ZombieBelier` (`CandA v3`, `8,4/10`) : **`80825183208203`** • `ZombieBarilTox` (`CandA R2`, `8,5/10`) : **`93333694190847`** • `ZombieCryo` (`CandA R2`, `9,2/10`) : **`98431876413099`** • `ZombieRuche` (`CandA R2`, `9,0/10`) : **`106345439178952`**.
+  - **Benchmark Playtest Studio `Jardin1212` (`v254`, `0` erreur Lua) :** Vide `60.0 FPS` (`17.79 ms` p95, `28k` tris, `27` draws) • **13 modèles (`6P+7Z`) `60.0 FPS`** (`17.77 ms` p95, `462k` tris, `72` draws, `36/36 Motor6D` + `98/119 Bones` animés en direct) • **40 modèles (`25P+15Z`) `60.0 FPS`** (`17.89 ms` p95, `1.41M` tris, `93` draws) • **60 modèles (`35P+25Z`) `60.0 FPS`** (`17.82 ms` p95, `min 53.0 FPS`, `2.06M` tris, `106` draws, `+97 MB` RAM).
+  - **Méthode & Scripts sauvegardés :** [docs/METHODE_AGENTS_3D_ARTISAN.md](file:///c:/Users/steve/Desktop/Roblox/docs/METHODE_AGENTS_3D_ARTISAN.md), [blender/scripts/check_artisan_locks.py](file:///c:/Users/steve/Desktop/Roblox/blender/scripts/check_artisan_locks.py) (SHA-256 `ACD73A4F999B338503B24E2085A9BE1F535B4A2107ACA1E32228942B03F9A652`), [blender/scripts/snapshot_artisan_version.py](file:///c:/Users/steve/Desktop/Roblox/blender/scripts/snapshot_artisan_version.py). WIPs 21h00 archivés dans `blender/assets/rework_v228/artisan_v3_draft/_history/`.
 
 - **Phase 6 — Étape 25 (Atelier de Greffe sur Graine Unique & Labo 3D) ✅ :**
   - `GeneticsSystem.luau` réaligné sur v4 (`Core`=Visage/Dégâts, `Head`=Pétales/Élément, `Limbs`=Bras/Cadence, `Stem`=Torse/Vitalité, `Base`=Pieds/Rendement, `Hat`=Coiffe/Trait) + `GraftOrganInPlace`, `HybridizeIntoExisting`, `GetOrganGraftCost` (`55 $` / `25 $` stock) & `IsValidOrganSpecies` (hook V1.1 `Zombie_*`).
