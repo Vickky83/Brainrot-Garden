@@ -160,3 +160,21 @@ Pour chaque personnage validé (Pilotes + Lots 1 à 5), créer systématiquement
 7. **Nouvelle Source de Référence Prioritaire pour le Lot 2 (`5 Plantes de Base Restantes` + Premiers Zombies) :**
    - Pour les **5 plantes de base restantes** (`PistoSigma`, `TournesolSkibidi`, `NoixGigaChad`, `BombaBrainrot`, `ChampiAcide` — `CactusTungTung` étant déjà fait et verrouillé en Lot 1), utiliser en **priorité absolue** les nouveaux sets multi-vues modernes dans :
      - **`C:\Users\steve\Desktop\Roblox\docs\preparation_5_plantes_base\images\`** (`01_PistoSigma`, `02_TournesolSkibidi`, `04_NoixGigaChad`, `05_BombaBrainrot`, `06_ChampiAcide` — sets complets `plante_complete.png`, `vue_face/dos/profils/dessus/3q`, `vue_explosee_organes.png`, `variation_A/B/C`, `attaque.png`), en remplacement des anciennes références `v206`.
+
+
+---
+
+## §15 — Leçons Capitalisées du Lot 2 (`5 Plantes Base` Vague A + `5 Zombies P0` Vague B — `v246`)
+
+1. **Standard « Profondeur Sculptée + AO Fort » (suite au veto R1 sur Vague A) :**
+   - `uv_atlas_compositor.py` & `blender_pilot_common.py` : utiliser `ao_strength = 0.48–0.62` avec teinte sombre saturée (jamais un gris délavé), `normal_strength = 3.2–4.2`, éclairage 3-points contrasté avec rim light sur toutes les vues Jury, et `verify_recipe_richness` obligatoire.
+   - **NoixGigaChad R4 (reconstruction complète) :** ne jamais rafistoler un modèle R1 jugé hideux ; repartir sur une anatomie musculeuse sculptée en 3D (pectoraux, abdos, biceps, arcades sourcilières GigaChad, couronne royale).
+2. **Qualité AO sur Zombies `Mesh_Body` & Équipements (`distance = 0.45` + isolation des membres) :**
+   - Pour les zombies multi-membres ou portant des accessoires larges (`ZombieParkour`, `ZombieTambour`, `ZombieGigogne`, `ZombieTitanChantier`), baker l'AO Cycles avec `distance = 0.45` (et isoler provisoirement les pièces/membres qui projettent de faux noirs sous les coudes ou l'entrejambe) afin d'obtenir un `mean_ao` propre (`0.74–0.77`) sans taches noires artificielles aux articulations.
+3. **Calibration Roblox Studio des Plantes (`PivotTo(0, 0.25, 0)`) & Noms `_Mesh` :**
+   - `Root` fait `0.5` stud de haut (`center.Y = 0.25`), donc `PivotTo(CFrame.new(0, 0.25, 0))` avant de cloner vers `Assets.PlantParts` verrouille strictement `baseBottomY = 0.0000` et `bbMinY = 0.0000`.
+   - Gérer les variantes de nommage Open Cloud (`Organ_*_Mesh`, ex. `ChampiAcide`) via `findMeshPart` pour préserver `PreserveAuthoredSockets = true` sur `Core`/`Limbs`/`Head`.
+4. **Calibration Roblox Studio des Armatures Zombies (`ZombieTitanChantier` floor-snap) :**
+   - Si un `.glb` zombie importe avec son `Bone:Root` surélevé (ex. `Y = 1.0 m`), décaler explicitement `Mesh_Body`, `Equip_*` et `Root` de `-meshMinY` et ajuster `Motor6D.C0` pour verrouiller `bbMinY = 0.000` et `meshMinY = 0.000`, face `-X` (`Thigh.L` `+Z`, `Thigh.R` `-Z`).
+5. **Rendu Showcase Blender 5.3 sans Viewport Actif MCP :**
+   - `bpy.ops.import_scene.gltf` sur armatures via MCP exige `with bpy.context.temp_override(window=win, area=area3d, region=reg3d):`, et le rendu vidéo Blender 5.3 utilise `scene.render.image_settings.media_type = 'VIDEO'` (en remplacement de `file_format = 'FFMPEG'`).
