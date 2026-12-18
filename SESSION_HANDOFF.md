@@ -1,8 +1,8 @@
 # Passation de Session — Brainrot Garden (`Jardin1212`)
 
-> **Dernière mise à jour :** 18/12/2026 *(Refonte Visuelle 3D Concours Pilote `7/7` ✅ `v239` + Lot 1 `10/10` ✅ `v242` + **LOT 2 `10/10` (5 Plantes de Base + 5 Zombies P0) ✅ `v246`** — 27/56 personnages refaits, double-synchro `Assets.Plants` + `Assets.PlantParts` + `Assets.Zombies`, Playtest plein jour + hybrides + combat 5 zombies + Labo 3D + Boutique/Codex + `800×360` `60.0 FPS` `Élevé/Léger` + stress 20 parcelles `3.868 ms`, Kits Variantes archivés — non publié)*  
-> **État global :** Phases 1–7 ✅ (`v177`) • **Phase 1 Mini-polish (`M0`) ✅ (`v179`)** • **Expansion Pré-V1.0 ✅ (`v206`)** • **Passe Qualité 3D `v228`** • **Refonte Visuelle 3D Concours : Pilote `7/7` ✅ (`v239`) + Lot 1 `10/10` ✅ (`v242`) + Lot 2 `10/10` ✅ (`v246` non publiée)** • **⏸️ PAUSE VALIDATION HUMAINE AVANT LOT 3**  
-> **Prochaine étape exacte :** **Attendre le feu vert explicite de l'utilisateur après inspection du Lot 2 (`v246`) avant de lancer le Lot 3 (`10` zombies / herbes suivants)** → Lots 4–5 (`10 + 9`) → **🎯 Playtests Humains Externes (`Jalon Bêta 1` & `Jalon Bêta 2`)** → Boucle C (`PLAN_04`/`PLAN_06`). *(Archive `v228` : `archive/v228_baseline/` • Playbook appris : [PLAYBOOK_QUALITE_3D_APPRIS_PILOTE.md](file:///c:/Users/steve/Desktop/Roblox/docs/PLAYBOOK_QUALITE_3D_APPRIS_PILOTE.md) §1–15 • Kits Variantes : `archive/v6_production_kits/`.)*
+> **Dernière mise à jour :** 18/12/2026 *(Refonte Visuelle 3D Concours Pilote `7/7` ✅ `v239` + Lot 1 `10/10` ✅ `v242` + **LOT 2 `10/10` + `9/9` Retouches Chirurgicales Jury + Loi §16 Dentition Verticale ✅ `v248`** — 27/56 personnages refaits, double-synchro `Assets.Plants` + `Assets.PlantParts` + `Assets.Zombies`, Playtest plein jour + hybrides + combat 5 zombies + `60.0 FPS` `Élevé/Léger`, Kits Variantes archivés — non publié)*  
+> **État global :** Phases 1–7 ✅ (`v177`) • **Phase 1 Mini-polish (`M0`) ✅ (`v179`)** • **Expansion Pré-V1.0 ✅ (`v206`)** • **Passe Qualité 3D `v228`** • **Refonte Visuelle 3D Concours : Pilote `7/7` ✅ (`v239`) + Lot 1 `10/10` ✅ (`v242`) + Lot 2 Retouches `10/10` ✅ (`v248` non publiée)** • **⏸️ PAUSE VALIDATION HUMAINE AVANT LOT 3**  
+> **Prochaine étape exacte :** **Attendre le feu vert explicite de l'utilisateur après inspection du Lot 2 retouché (`v248`) avant de lancer le Lot 3 (`10` zombies / herbes suivants)** → Lots 4–5 (`10 + 9`) → **🎯 Playtests Humains Externes (`Jalon Bêta 1` & `Jalon Bêta 2`)** → Boucle C (`PLAN_04`/`PLAN_06`). *(Archive `v228` : `archive/v228_baseline/` • Playbook appris : [PLAYBOOK_QUALITE_3D_APPRIS_PILOTE.md](file:///c:/Users/steve/Desktop/Roblox/docs/PLAYBOOK_QUALITE_3D_APPRIS_PILOTE.md) §1–16 • Kits Variantes : `archive/v6_production_kits/`.)*
 
 ---
 
@@ -36,7 +36,7 @@ L'historique de chat ne se transfère pas entre deux comptes Antigravity, mais t
 
 ## 📌 Identifiants Clés du Projet
 - **Place Roblox Studio :** `Jardin1212`
-- **Place ID :** `134785016459221` | **Universe ID :** `10786076731` | **Dernière version sauvegardée :** **`246`** (⚠️ **non publié** conformément aux règles ; Refonte 3D Pilote `7/7` ✅ `v239` + Lot 1 `10/10` ✅ `v242` + **Lot 2 `10/10` ✅ `v246`** ; `JuiceConfig.DEFAULT_MODE = "B"` verrouillé par défaut ; `JuiceSwitcherUI` masqué par défaut hors `IsStudio() and DevToolsEnabled`)
+- **Place ID :** `134785016459221` | **Universe ID :** `10786076731` | **Dernière version sauvegardée :** **`248`** (⚠️ **non publié** conformément aux règles ; Refonte 3D Pilote `7/7` ✅ `v239` + Lot 1 `10/10` ✅ `v242` + **Lot 2 Retouches Chirurgicales `10/10` ✅ `v248`** ; `JuiceConfig.DEFAULT_MODE = "B"` verrouillé par défaut ; `JuiceSwitcherUI` masqué par défaut hors `IsStudio() and DevToolsEnabled`)
 - **Creator User ID :** `1707725392`
 - **Google Drive Master Index :** `16GiH1OUTnHxXBVU-Wp-m0vNGAiCD_uv8` ([PLAN_50_ETAPES_BRAINROT_GARDEN.md](file:///c:/Users/steve/Desktop/Roblox/PLAN_50_ETAPES_BRAINROT_GARDEN.md))
 - **Dossier Drive Sous-Plans (`Plans_Brainrot_Garden`) :** `1ERj2Ikg6lIB_yByEsjQZq9b1OwHQ1uXa`
@@ -210,30 +210,30 @@ L'historique de chat ne se transfère pas entre deux comptes Antigravity, mais t
   - **Archive `v206` & Audit (`M1`) :** `archive/v206_baseline/` (`3 731+` fichiers, `MANIFEST.md` + `Snapshot_v206_Original` Studio), [INVENTAIRE_REFERENCES_V206.md](file:///c:/Users/steve/Desktop/Roblox/docs/INVENTAIRE_REFERENCES_V206.md), [AUDIT_QUALITE_56_V206.md](file:///c:/Users/steve/Desktop/Roblox/docs/AUDIT_QUALITE_56_V206.md), suppression complète de `_CategorySocle` (`AssetRegistry.ApplyGeneVisuals`).
   - **Pilote `M2` & Roster `56/56` (`M3–M5`) :** [PILOTE_QUALITE_REPORT.md](file:///c:/Users/steve/Desktop/Roblox/docs/PILOTE_QUALITE_REPORT.md) (`DragonfruitOmega`, `ZombieMiroir`, `RougiPousse`) → **`21` plantes** (`6` organes fermés, rebuild `PistoSigma`), **`25` zombies** (**corps organique continu `Mesh_Body` 17 os** `0` coupe mannequin + fix BBox `Z=76` Base 10 + `RootPart` compact + `Equip_*`), **`10` herbes criardes** (`2.90–4.20 st`, `Scale = 1.0`, `CanQuery = true` + `4` alias préservés), `11` états R3 plantes + `ZSpawn`/`ZAnticipate`/`IsFrozen`/`BuffReactTick`/`ZReact` zombies + fix `CombatEngine.luau:1878` (`GetEffectiveModifiers`), `57/57` parité Studio↔Disque, `selene=0/0`, `stylua=0`, `EconomySimulator` `0` échec, Mobile `800×360` `58.0–60.0 FPS` (`Élevé` & `Léger`).
 
-## ⏸️ Pause Stricte & Reprise Lot 3 (Refonte Visuelle 3D `27 / 56` FAITS : Pilote `7/7` + Lot 1 `10/10` + Lot 2 `10/10` ✅ `v246`)
+## ⏸️ Pause Stricte & Reprise Lot 3 (Refonte Visuelle 3D `27 / 56` FAITS : Pilote `7/7` + Lot 1 `10/10` + Lot 2 `10/10` Retouches ✅ `v248`)
 
-### État Exact Actuel (`v246` non publiée — NE PAS lancer Lot 3 avant validation humaine explicite)
+### État Exact Actuel (`v248` non publiée — NE PAS lancer Lot 3 avant validation humaine explicite)
 - **Pilote (`7/7` ✅ `v239`, Mat-Velouté PBR + Kits `archive/v6_production_kits/pilot/`) :** `RafflesiaToxique`, `PimentTurbo`, `BambouSniper`, `DioneeCroqueuse`, `MaisPopcorn`, `LotusCristal`, `ZombieBasique`.
 - **Lot 1 (`10/10` ✅ `v242`, Standard « GW2 Rich Painted V2 » + Cycles Warm AO + Kits `archive/v6_production_kits/lot1/`) :**
   - `AnanasBass` (`99363940072607`), `BananeGlissade` (`138824431602988`), `OrchideeAimant` (`117732158540751`), `TrefleStonks` (`108998161920936`), `AloeDocteur` (`70476903675153`), `CitrouilleBunker` (`70931685401150`), `OignonPleureur` (`140382996897098`), `DragonfruitOmega` (`105204768842129`), `MentheChill` (`91102116901503`), `CactusTungTung` (`121678964638986`).
-- **Lot 2 (`10/10` ✅ `v246`, Vague A 5 Plantes Base Round 2–4 après veto R1 + Vague B 5 Zombies P0 `Mesh_Body` continu 17 os + Kits `archive/v6_production_kits/lot2/`) :**
-  - **Plantes Base (`5/5`, double-synchro `Assets.Plants` + `30/30` `Assets.PlantParts`, sockets préservés `Muzzle_Core`/`Orb_Top`/`Muzzle_Throw`/`Muzzle_L`/`Muzzle_R`, `baseBottomY=0.0000`) :**
-    - `PistoSigma` (R3, `APPROVE_CAND_B` `8.41/10`, `11 720` tris, Asset ID **`75031903079737`**)
-    - `TournesolSkibidi` (R3, `APPROVE_CAND_B` `8.7/10`, `11 220` tris, Asset ID **`101725639084350`**)
-    - `NoixGigaChad` (R4 reconstruit de zéro, `APPROVE_CAND_B` `8.4/10`, `11 284` tris, Asset ID **`87760195336192`**)
-    - `BombaBrainrot` (R3, `APPROVE_CAND_A` `8.8/10`, `11 482` tris, Asset ID **`94719884026143`**)
-    - `ChampiAcide` (R3, `APPROVE_CAND_B` `8.7/10`, `11 728` tris, Asset ID **`87247633731076`**)
-  - **Zombies P0 (`5/5`, `Mesh_Body` continu + `17` os `Root` `0` poids + `Equip_*`, `bbMinY=0.000`, face `-X`) :**
-    - `ZombieCone` (R2, `APPROVE_CAND_A` `8.7/10`, `13 388` tris, Asset ID **`96570953386709`**)
-    - `ZombieParkour` (R2, `APPROVE_CAND_B` `8.5/10`, `14 120` tris + `Equip_VaultPole`, Asset ID **`71901260738657`**)
-    - `ZombieTambour` (R2, `APPROVE_CAND_A` `8.9/10`, `12 996` tris + `Equip_BassDrum`, Asset ID **`120351989407854`**)
-    - `ZombieGigogne` (R2, `APPROVE_CAND_A` `8.8/10`, `14 040` tris + `Equip_MatryoshkaShell`, Asset ID **`108414326030847`**)
-    - `ZombieTitanChantier` (R2, `APPROVE_CAND_B` `8.7/10`, `16 840` tris + `Equip_Jackhammer`, Asset ID **`110818083520822`**)
-  - **Vérification Complète `v246` :** `0` `_CategorySocle`, `0` `PackageLink`, `0` non-Opaque, `0.0%` UV overlap, Playtest live `Plot_1` (`5` pures + `3` hybrides croisées `grow=true, m6d=6, anc=0` + combat actif vs `5` zombies Lot 2, `0` erreur Lua gameplay), Labo 3D vue éclatée (`NoixGigaChad`), Boutique 3D & Codex Plantes/Zombies 3D, Client **`60.0 FPS`** (`Élevé` min `54.2 FPS` / `Léger` min `55.2 FPS`), Stress 20 parcelles `3.868 ms` avg (`114` plantes, `76` zombies), `stylua --check src/` `exit 0`, `selene src/` `0/0`.
-  - **Preuves Blender & Studio :** [Blender_Lot2_Lineup.png](file:///c:/Users/steve/Desktop/Roblox/docs/previews/rework_v228/Blender_Lot2_Lineup.png) • [Blender_Lot2_Preview.mp4](file:///c:/Users/steve/Desktop/Roblox/docs/previews/rework_v228/Blender_Lot2_Preview.mp4) • `docs/previews/rework_v228/lot2_studio_playtest/{01_Lot2_Plants_Hybrids_Plot1,02_Lot2_Zombies_MidLawn,03_Lot2_Labo3D_Exploded_NoixGigaChad,04_Lot2_Boutique_3D,05_Lot2_Combat_Active_5Zombies_8Plants}.jpg` • Rejets archivés sous `archive/rework_v228_rejected/`.
-- **Règles & Bibliothèque Capitalisées (§1–15 de [PLAYBOOK_QUALITE_3D_APPRIS_PILOTE.md](file:///c:/Users/steve/Desktop/Roblox/docs/PLAYBOOK_QUALITE_3D_APPRIS_PILOTE.md)) :** AO Cycles fort (`ao_strength 0.48–0.62`, `distance=0.45`, isolation des membres avant bake pour éviter les coudes sombres), `normal_strength 3.2–4.2`, calibration Studio `PivotTo(0, 0.25, 0)` avant clonage `PlantParts`, gestion `Organ_*_Mesh`, et floor-snap `Root` sur armatures zombies (`ZombieTitanChantier`).
+- **Lot 2 (`10/10` ✅ `v248` — `9/9` Retouches Chirurgicales Jury + `NoixGigaChad` verrouillé intact + Loi §16 Dentition 100 % Verticale + Kits `archive/v6_production_kits/lot2/`) :**
+  - **Plantes Base (`5/5`, double-synchro `Assets.Plants` + `30/30` `Assets.PlantParts`, sockets préservés `Muzzle_Core`/`Orb_Top`/`Muzzle_Throw`/`Muzzle_L`/`Muzzle_R`, `minY=0.0000`) :**
+    - `NoixGigaChad` (Verrouillé R4, `8.4/10`, `11 284` tris, Asset ID **`87760195336192`**)
+    - `BombaBrainrot` (Retouch ceinture HD SSAA 4×, `9.4/10`, `11 482` tris, Asset ID **`101752934321471`**)
+    - `ChampiAcide` (Retouch 9 verrues 3D + sourcils V au-dessus des yeux, `9.4/10`, `11 848` tris, Asset ID **`100283093681530`**)
+    - `PistoSigma` (Retouch R5 rework anatomique bras croisés/mains/6-pack/pecs/visage, `8.4/10`, `11 676` tris, Asset ID **`78790028641612`**)
+    - `TournesolSkibidi` (Retouch R5 niveau bijou pétales/MLG/auréole+étoiles/chaîne cubaine, `9.0/10`, `11 532` tris, Asset ID **`97730341083892`**)
+  - **Zombies P0 (`5/5`, `Mesh_Body` continu + `17` os `Root` `0` poids + `Equip_*`, **dents 100 % verticales** `-Z`/`+Z` derrière lèvres sculptées, `bbMinY=0.000`, face `-X`) :**
+    - `ZombieCone` (R3 dents verticales + visage sculpté + blouson, `9.0/10`, `14 300` tris, Asset ID **`118578923012625`**)
+    - `ZombieParkour` (R4 yeux 3D `Shade Smooth` dans orbites/paupières + nez + dents verticales, `9.2/10`, `14 876` tris + `Equip_VaultPole`, Asset ID **`84743674006983`**)
+    - `ZombieTambour` (R3 tambour horizontal incliné `~25°` peau vers le haut + dents verticales, `9.0/10`, `13 316` tris + `Equip_BassDrum`, Asset ID **`96182399000867`**)
+    - `ZombieGigogne` (R4 poire continue + Khokhloma SSAA 4× + nœud 3D + `8/8` dents verticales `enclosed=[]`, `9.2/10`, `14 348` tris + `Equip_MatryoshkaShell`, Asset ID **`127937582367671`**)
+    - `ZombieTitanChantier` (R4 visage orc colosse + séparation narines/lèvre + 12 dents verticales + langue rose, `9.0/10`, `18 648` tris + `Equip_Jackhammer`, Asset ID **`117834166803543`**)
+  - **Vérification Complète `v248` :** `missingP=0, missingParts=0, missingZ=0, pkgLinks=0, socles=0, staging=false`, `0.0%` UV overlap, `0` Emissive, `AlphaMode.Opaque`, Playtest live `Plot_1` (`5` pures + `2` hybrides croisées `g=true, m=6, a=0` + combat actif vs `5` zombies retouchés, `invisP=0, invisZ=0`, `0` erreur Lua gameplay), Client **`60.0 FPS`** (`Élevé` min `52.0 FPS` / `Léger` min `52.7 FPS`), `stylua --check src` `exit 0`, `selene src` `0/0`.
+  - **Preuves Blender & Studio :** `docs/previews/rework_v228/lot2/<Perso>/compare_*_retouch.png` & `retouch_closeup_*.png` + `docs/previews/rework_v228/lot2_studio_playtest/{01..07}*.jpg` • Anciennes versions sauvegardées sous `archive/rework_v228_rejected/lot2_pre_surgical_retouch/`.
+- **Règles & Bibliothèque Capitalisées (§1–16 de [PLAYBOOK_QUALITE_3D_APPRIS_PILOTE.md](file:///c:/Users/steve/Desktop/Roblox/docs/PLAYBOOK_QUALITE_3D_APPRIS_PILOTE.md)) :** **Loi §16 dentition zombies 100 % verticale (`-Z` haut / `+Z` bas, `<= 8°`, derrière lèvres sculptées, `qa_check.enclosed = []`)**, vrais yeux 3D sphériques dans orbites/paupières sculptées, orientation fonctionnelle des équipements (`Equip_BassDrum`), AO Cycles fort (`ao_strength 0.48–0.62`, `distance=0.45`), calibration Studio `PivotTo(0, 0.25, 0)` + `findOrganMeshPart` + floor-snap `Root` sur armatures zombies.
 
-## ▶️ Prochaine Action Recommandée (Post-Lot 2 `v246` — EN ATTENTE DE VALIDATION HUMAINE)
-1. **⏸️ Attendre le feu vert explicite de l'utilisateur** sur le Lot 2 (`v246`) avant toute exécution 3D du Lot 3.
-2. **Dès réception du feu vert, lancer le Lot 3 (`10` personnages suivants)** en appliquant `PLAYBOOK_QUALITE_3D_APPRIS_PILOTE.md` §1–15, puis Lots 4–5 (`10 + 9`).
+## ▶️ Prochaine Action Recommandée (Post-Lot 2 `v248` — EN ATTENTE DE VALIDATION HUMAINE)
+1. **⏸️ Attendre le feu vert explicite de l'utilisateur** sur le Lot 2 retouché (`v248`) avant toute exécution 3D du Lot 3.
+2. **Dès réception du feu vert, lancer le Lot 3 (`10` personnages suivants)** en appliquant `PLAYBOOK_QUALITE_3D_APPRIS_PILOTE.md` §1–16 (et tout particulièrement la Loi §16 dents 100 % verticales !), puis Lots 4–5 (`10 + 9`).
 3. Ensuite, **🎯 Playtests Humains Externes (`Jalon Bêta 1` & `Jalon Bêta 2`)** puis **Sous-Plan 04 (`41` Manette → `V1.0A` → Duel `3 min` `V1.0B` → `45` Monétisation `PolicyService` → `50` Publication V1.0)**. *(Synchro Google Drive via `gdrive` à vérifier.)*

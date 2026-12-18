@@ -178,3 +178,21 @@ Pour chaque personnage validé (Pilotes + Lots 1 à 5), créer systématiquement
    - Si un `.glb` zombie importe avec son `Bone:Root` surélevé (ex. `Y = 1.0 m`), décaler explicitement `Mesh_Body`, `Equip_*` et `Root` de `-meshMinY` et ajuster `Motor6D.C0` pour verrouiller `bbMinY = 0.000` et `meshMinY = 0.000`, face `-X` (`Thigh.L` `+Z`, `Thigh.R` `-Z`).
 5. **Rendu Showcase Blender 5.3 sans Viewport Actif MCP :**
    - `bpy.ops.import_scene.gltf` sur armatures via MCP exige `with bpy.context.temp_override(window=win, area=area3d, region=reg3d):`, et le rendu vidéo Blender 5.3 utilise `scene.render.image_settings.media_type = 'VIDEO'` (en remplacement de `file_format = 'FFMPEG'`).
+
+
+---
+
+## §16 — Loi Absolue Dentition Zombies, Yeux 3D & Orientation d'Équipements (Retours Lot 2)
+
+1. **Dents 100 % Verticales sur TOUS les Zombies (Lot 2, Lot 3, Lot 4 — Zéro Exception) :**
+   - **Dents supérieures :** poussent **vers le bas (`-Z`)** depuis la gencive supérieure (inclinaison organique maximale `<= 8°`).
+   - **Dents inférieures :** poussent **vers le haut (`+Z`)** depuis la gencive inférieure (inclinaison organique maximale `<= 8°`).
+   - **INTERDICTION ABSOLUE** des dents horizontales / pointant vers l'avant (`+Y` / `+X`).
+   - **Cavité buccale creusée & lèvres sculptées :** chaque zombie doit posséder une vraie cavité buccale sombre entourée de lèvres supérieure et inférieure sculptées ; toutes les dents restent en retrait derrière la lèvre (`tooth_front <= lip_front - 0.01`), avec langue rose posée au fond de la bouche.
+   - **Veto Jury & QA automatique :** toute dent pointant vers l'avant ou dépassant hors des lèvres entraîne un **rejet automatique immédiat**.
+
+2. **Yeux 3D Globuleux dans Orbites Sculptées (Zombies) :**
+   - Toujours sculpter de **vrais globes oculaires sphériques 3D** enfoncés dans des orbites creusées (arcade sourcilière, paupières, plis/rides autour), avec pupilles orientées droit devant (jamais de disques/stickers plats ni d'yeux louches).
+
+3. **Orientation Fonctionnelle des Équipements (`Equip_*`) :**
+   - Vérifier physiquement la pose de jeu : un tambour (`Equip_BassDrum`) doit être posé **à l'horizontale légèrement incliné vers l'avant (`~25°`)** devant la taille, **peau blanche vers le haut / les mailloches** (jamais posé sur le flanc).
