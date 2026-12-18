@@ -1,0 +1,268 @@
+{
+  "fps": 30,
+  "species": {
+    "RafflesiaToxique": {
+      "clips": {
+        "Idle": {
+          "frames": 64,
+          "duration": 2.1,
+          "loop": true
+        },
+        "Shoot": {
+          "frames": 21,
+          "duration": 0.66667,
+          "loop": false
+        },
+        "Special": {
+          "frames": 25,
+          "duration": 0.8,
+          "loop": false
+        },
+        "Hit": {
+          "frames": 14,
+          "duration": 0.43333,
+          "loop": false
+        },
+        "JuiceBoost": {
+          "frames": 26,
+          "duration": 0.83333,
+          "loop": true
+        },
+        "Death": {
+          "frames": 24,
+          "duration": 0.76667,
+          "loop": false
+        },
+        "Victory": {
+          "frames": 49,
+          "duration": 1.6,
+          "loop": false
+        }
+      },
+      "loop_seam_deg": {
+        "Idle": 0.0,
+        "JuiceBoost": 0.0
+      }
+    },
+    "PimentTurbo": {
+      "clips": {
+        "Idle": {
+          "frames": 36,
+          "duration": 1.16667,
+          "loop": true
+        },
+        "Shoot": {
+          "frames": 15,
+          "duration": 0.46667,
+          "loop": false
+        },
+        "Special": {
+          "frames": 19,
+          "duration": 0.6,
+          "loop": false
+        },
+        "Hit": {
+          "frames": 12,
+          "duration": 0.36667,
+          "loop": false
+        },
+        "JuiceBoost": {
+          "frames": 18,
+          "duration": 0.56667,
+          "loop": true
+        },
+        "Death": {
+          "frames": 22,
+          "duration": 0.7,
+          "loop": false
+        },
+        "Victory": {
+          "frames": 49,
+          "duration": 1.6,
+          "loop": false
+        }
+      },
+      "loop_seam_deg": {
+        "Idle": 0.0,
+        "JuiceBoost": 0.0
+      }
+    },
+    "BambouSniper": {
+      "clips": {
+        "Idle": {
+          "frames": 67,
+          "duration": 2.2,
+          "loop": true
+        },
+        "Shoot": {
+          "frames": 19,
+          "duration": 0.6,
+          "loop": false
+        },
+        "Special": {
+          "frames": 24,
+          "duration": 0.76667,
+          "loop": false
+        },
+        "Hit": {
+          "frames": 13,
+          "duration": 0.4,
+          "loop": false
+        },
+        "JuiceBoost": {
+          "frames": 22,
+          "duration": 0.7,
+          "loop": true
+        },
+        "Death": {
+          "frames": 22,
+          "duration": 0.7,
+          "loop": false
+        },
+        "Victory": {
+          "frames": 49,
+          "duration": 1.6,
+          "loop": false
+        }
+      },
+      "loop_seam_deg": {
+        "Idle": 0.0,
+        "JuiceBoost": 0.0
+      }
+    },
+    "DioneeCroqueuse": {
+      "clips": {
+        "Idle": {
+          "frames": 43,
+          "duration": 1.4,
+          "loop": true
+        },
+        "Shoot": {
+          "frames": 54,
+          "duration": 1.76667,
+          "loop": false
+        },
+        "Special": {
+          "frames": 21,
+          "duration": 0.66667,
+          "loop": false
+        },
+        "Hit": {
+          "frames": 13,
+          "duration": 0.4,
+          "loop": false
+        },
+        "JuiceBoost": {
+          "frames": 20,
+          "duration": 0.63333,
+          "loop": true
+        },
+        "Death": {
+          "frames": 22,
+          "duration": 0.7,
+          "loop": false
+        },
+        "Victory": {
+          "frames": 49,
+          "duration": 1.6,
+          "loop": false
+        }
+      },
+      "loop_seam_deg": {
+        "Idle": 0.0,
+        "JuiceBoost": 0.0
+      }
+    },
+    "MaisPopcorn": {
+      "clips": {
+        "Idle": {
+          "frames": 46,
+          "duration": 1.5,
+          "loop": true
+        },
+        "ShootL": {
+          "frames": 15,
+          "duration": 0.46667,
+          "loop": false
+        },
+        "ShootR": {
+          "frames": 15,
+          "duration": 0.46667,
+          "loop": false
+        },
+        "Special": {
+          "frames": 20,
+          "duration": 0.63333,
+          "loop": false
+        },
+        "Hit": {
+          "frames": 13,
+          "duration": 0.4,
+          "loop": false
+        },
+        "JuiceBoost": {
+          "frames": 18,
+          "duration": 0.56667,
+          "loop": true
+        },
+        "Death": {
+          "frames": 22,
+          "duration": 0.7,
+          "loop": false
+        },
+        "Victory": {
+          "frames": 49,
+          "duration": 1.6,
+          "loop": false
+        }
+      },
+      "loop_seam_deg": {
+        "Idle": 0.0,
+        "JuiceBoost": 0.0
+      }
+    },
+    "LotusCristal": {
+      "clips": {
+        "Idle": {
+          "frames": 73,
+          "duration": 2.4,
+          "loop": true
+        },
+        "Shoot": {
+          "frames": 23,
+          "duration": 0.73333,
+          "loop": false
+        },
+        "Special": {
+          "frames": 26,
+          "duration": 0.83333,
+          "loop": false
+        },
+        "Hit": {
+          "frames": 14,
+          "duration": 0.43333,
+          "loop": false
+        },
+        "JuiceBoost": {
+          "frames": 28,
+          "duration": 0.9,
+          "loop": true
+        },
+        "Death": {
+          "frames": 24,
+          "duration": 0.76667,
+          "loop": false
+        },
+        "Victory": {
+          "frames": 49,
+          "duration": 1.6,
+          "loop": false
+        }
+      },
+      "loop_seam_deg": {
+        "Idle": 0.0,
+        "JuiceBoost": 0.0
+      }
+    }
+  }
+}
