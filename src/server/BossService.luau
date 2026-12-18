@@ -94,6 +94,32 @@ function BossService.ClearPlayer(player: Player)
 end
 
 --[[
+	Attribue silencieusement le Choix #1 (meilleure rareté garantie) de chaque coffre
+	de Boss encore en attente avant la sauvegarde DataStore de déconnexion.
+]]
+function BossService.AutoClaimPendingChestsOnLeave(player: Player, profile: { [string]: any }?): number
+	local queue = pendingChestQueues[player]
+	if not queue or #queue == 0 or not profile or not deps or not deps.GeneticsService then
+		return 0
+	end
+	-- Vide immédiatement la file (anti-duplication strict)
+	pendingChestQueues[player] = nil
+	local granted = 0
+	for _, chest in ipairs(queue) do
+		local chosen: BossChestChoice? = if type(chest.choices) == "table" then chest.choices[1] else nil
+		if chosen and chosen.seed then
+			local ok = pcall(function()
+				deps.GeneticsService.GrantCustomSeedOrQueue(player, profile, chosen.seed, "BossChest")
+			end)
+			if ok then
+				granted += 1
+			end
+		end
+	end
+	return granted
+end
+
+--[[
 	Indique si le joueur possède actuellement au moins un Coffre de Boss non réclamé
 	(permet notamment de mettre en pause le mode Auto-Vague le temps du choix).
 ]]

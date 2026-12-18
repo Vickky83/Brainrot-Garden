@@ -16,6 +16,10 @@
 	================================================================================
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local SharedFolder = ReplicatedStorage:WaitForChild("Shared")
+local Trove: any = (require :: any)(SharedFolder:WaitForChild("Trove"))
 local AudioManager = (require :: any)(script.Parent:WaitForChild("AudioManager"))
 
 export type LeaderboardUIContext = {
@@ -35,6 +39,7 @@ function LeaderboardUI.Init(ctx: LeaderboardUIContext)
 	local UIHelpers = ctx.UIHelpers
 	local COLORS = UIHelpers.COLORS
 
+	local uiTrove = Trove.new()
 	local currentTab: "server" | "globalWave" | "globalCash" = "server"
 	local friendsOnly = false
 	local latestPayload: { [string]: any }? = nil
@@ -291,27 +296,27 @@ function LeaderboardUI.Init(ctx: LeaderboardUIContext)
 		end
 	end
 
-	ServerTabBtn.MouseButton1Click:Connect(function()
+	uiTrove:Connect(ServerTabBtn.MouseButton1Click, function()
 		AudioManager.PlayUI("Tab")
 		currentTab = "server"
 		renderRows()
 	end)
-	GlobalWaveTabBtn.MouseButton1Click:Connect(function()
+	uiTrove:Connect(GlobalWaveTabBtn.MouseButton1Click, function()
 		AudioManager.PlayUI("Tab")
 		currentTab = "globalWave"
 		renderRows()
 	end)
-	GlobalCashTabBtn.MouseButton1Click:Connect(function()
+	uiTrove:Connect(GlobalCashTabBtn.MouseButton1Click, function()
 		AudioManager.PlayUI("Tab")
 		currentTab = "globalCash"
 		renderRows()
 	end)
-	FriendsFilterBtn.MouseButton1Click:Connect(function()
+	uiTrove:Connect(FriendsFilterBtn.MouseButton1Click, function()
 		AudioManager.PlayUI("Click")
 		friendsOnly = not friendsOnly
 		renderRows()
 	end)
-	CloseButton.MouseButton1Click:Connect(function()
+	uiTrove:Connect(CloseButton.MouseButton1Click, function()
 		AudioManager.PlayUI("Close")
 		if ctx.OnClose then
 			ctx.OnClose()
@@ -321,7 +326,7 @@ function LeaderboardUI.Init(ctx: LeaderboardUIContext)
 	end)
 
 	if ctx.Remotes and ctx.Remotes.LeaderboardUpdate then
-		ctx.Remotes.LeaderboardUpdate.OnClientEvent:Connect(function(payload: any)
+		uiTrove:Connect(ctx.Remotes.LeaderboardUpdate.OnClientEvent, function(payload: any)
 			if typeof(payload) == "table" then
 				latestPayload = payload
 				if Panel.Visible then
@@ -330,6 +335,10 @@ function LeaderboardUI.Init(ctx: LeaderboardUIContext)
 			end
 		end)
 	end
+
+	uiTrove:Connect(Panel.Destroying, function()
+		uiTrove:Destroy()
+	end)
 
 	updateTabVisuals()
 
@@ -343,6 +352,9 @@ function LeaderboardUI.Init(ctx: LeaderboardUIContext)
 					renderRows()
 				end
 			end
+		end,
+		Destroy = function()
+			uiTrove:Destroy()
 		end,
 	}
 end

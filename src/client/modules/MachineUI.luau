@@ -3013,6 +3013,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	local donorPopoverOrganParts = 0
 	local donorPopoverSeedKey: string? = nil
 	local donorPopoverSlot: string = "Core"
+	local donorLastCacheKey: string = ""
 
 	local function acquireDonorRow(): DonorRowWidget
 		local recycled = table.remove(donorRowPool)
@@ -3238,7 +3239,11 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	panelTrove:Connect(DonorListScroll:GetPropertyChangedSignal("AbsoluteSize"), renderVisibleDonors)
 
 	-- Remplit le Pop-over Sélecteur d'Espèce Donneuse virtualisé en charte sombre GW2
-	local function populateDonorPopover(state: any)
+	local function populateDonorPopover(state: any, preserveScroll: boolean?)
+		local cacheKey = tostring(selectedMachineSeedKey or "") .. ":" .. tostring(selectedOrganSlot or "")
+		local shouldResetScroll = (preserveScroll ~= true) or (cacheKey ~= donorLastCacheKey)
+		local prevScrollY = DonorListScroll.CanvasPosition.Y
+
 		clearGuiChildren(DonorOrganIconHost)
 		for idx, w in pairs(activeDonorRows) do
 			activeDonorRows[idx] = nil
@@ -3248,7 +3253,10 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 			table.insert(donorRowPool, w)
 		end
 		table.clear(donorItems)
-		table.clear(donorPreviewCache)
+		if shouldResetScroll then
+			table.clear(donorPreviewCache)
+			donorLastCacheKey = cacheKey
+		end
 
 		if not selectedMachineSeedKey then
 			DonorListScroll.CanvasSize = UDim2.fromOffset(0, 0)
@@ -3392,7 +3400,12 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		end
 
 		DonorListScroll.CanvasSize = UDim2.fromOffset(0, math.max(0, yCursor))
-		DonorListScroll.CanvasPosition = Vector2.zero
+		if shouldResetScroll then
+			DonorListScroll.CanvasPosition = Vector2.zero
+		else
+			local maxScrollY = math.max(0, yCursor - DonorListScroll.AbsoluteWindowSize.Y)
+			DonorListScroll.CanvasPosition = Vector2.new(0, math.clamp(prevScrollY, 0, maxScrollY))
+		end
 		renderVisibleDonors()
 	end
 
@@ -3740,7 +3753,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		end
 
 		if DonorPopoverBackdrop.Visible then
-			populateDonorPopover(state)
+			populateDonorPopover(state, true)
 		end
 	end
 

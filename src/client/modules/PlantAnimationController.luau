@@ -93,6 +93,19 @@ local pendingAttach: { [Model]: boolean } = {}
 local destroyingHooked: { [Model]: boolean } = {}
 local rigSyncConnections: { [Model]: { RBXScriptConnection } } = {}
 local activeConnections: { RBXScriptConnection } = {}
+
+local function cleanupPlantRig(model: Model)
+	trackedRigs[model] = nil
+	pendingAttach[model] = nil
+	destroyingHooked[model] = nil
+	local conns = rigSyncConnections[model]
+	if conns then
+		for _, c in ipairs(conns) do
+			c:Disconnect()
+		end
+		rigSyncConnections[model] = nil
+	end
+end
 local localPlayerRef: Player? = nil
 local rootScreenGui: ScreenGui? = nil
 local vfxManagerRef: any = nil
@@ -429,16 +442,7 @@ function PlantAnimationController.RegisterPlantModel(model: Model, modeOverride:
 	if not destroyingHooked[model] then
 		destroyingHooked[model] = true
 		model.Destroying:Connect(function()
-			trackedRigs[model] = nil
-			pendingAttach[model] = nil
-			destroyingHooked[model] = nil
-			local conns = rigSyncConnections[model]
-			if conns then
-				for _, c in ipairs(conns) do
-					c:Disconnect()
-				end
-				rigSyncConnections[model] = nil
-			end
+			cleanupPlantRig(model)
 		end)
 	end
 	return handle
@@ -1679,7 +1683,7 @@ function PlantAnimationController.Init(ctx: {
 		local culledCount = 0
 		for model, handle in pairs(trackedRigs) do
 			if not model.Parent then
-				trackedRigs[model] = nil
+				cleanupPlantRig(model)
 				continue
 			end
 			local pPos = if handle.rootPart and handle.rootPart.Parent
@@ -1727,6 +1731,27 @@ function PlantAnimationController.Init(ctx: {
 	end)
 
 	return PlantAnimationController
+end
+
+function PlantAnimationController.Destroy()
+	if stepConnection then
+		stepConnection:Disconnect()
+		stepConnection = nil
+	end
+	for _, conn in ipairs(activeConnections) do
+		conn:Disconnect()
+	end
+	table.clear(activeConnections)
+	for model in pairs(table.clone(rigSyncConnections)) do
+		cleanupPlantRig(model)
+	end
+	for model in pairs(table.clone(trackedRigs)) do
+		cleanupPlantRig(model)
+	end
+	table.clear(trackedRigs)
+	table.clear(pendingAttach)
+	table.clear(destroyingHooked)
+	table.clear(rigSyncConnections)
 end
 
 function PlantAnimationController.GetCullingStats(): { tracked: number, animated: number, culled: number }

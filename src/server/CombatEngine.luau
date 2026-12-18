@@ -1499,6 +1499,9 @@ local function killZombie(
 				color = Color3.fromRGB(255, 198, 65),
 				sound = "QuestClaim",
 			})
+			if type(ctx.PushGameState) == "function" then
+				ctx.PushGameState(state.owner, "fast")
+			end
 		end
 		if ctx.BossService then
 			ctx.Remotes.VisualFX:FireClient(
@@ -1507,7 +1510,10 @@ local function killZombie(
 				ctx.BossService.BuildBossBarPayload(state) or { active = false }
 			)
 		end
-	elseif state.owner.Parent and ctx.LootCapsuleService then
+	end
+
+	-- Tirage de Capsule Graine Rare pour tout zombie hors ZombieBoss (y compris ZombieTitanChantier : 85 %)
+	if zombie.typeId ~= "ZombieBoss" and state.owner.Parent and ctx.LootCapsuleService then
 		local profile = ctx.ProfileStore.GetProfile(state.owner)
 		if profile then
 			local rebirthCount = math.max(0, math.floor(tonumber(profile.rebirthCount) or 0))
@@ -1758,11 +1764,27 @@ local function spawnZombieForPlot(
 		return nil
 	end
 
-	local row = if forcedRow
-			and forcedRow >= 1
-			and forcedRow <= getGridRows()
-		then forcedRow
-		else unlockedRows[math.random(1, #unlockedRows)]
+	local row: number
+	if forcedRow and forcedRow >= 1 and forcedRow <= getGridRows() then
+		if GameConfig.GRID.IsRowUnlocked(forcedRow, profile.unlockedParcelTier) == true then
+			row = forcedRow
+		else
+			-- Garde-fou : rabat toute ligne verrouillée (ZombieRuche / forcedRow) sur la ligne débloquée la plus proche
+			local closestRow = unlockedRows[1]
+			local bestDist = math.abs(closestRow - forcedRow)
+			for i = 2, #unlockedRows do
+				local cand = unlockedRows[i]
+				local dist = math.abs(cand - forcedRow)
+				if dist < bestDist then
+					bestDist = dist
+					closestRow = cand
+				end
+			end
+			row = closestRow
+		end
+	else
+		row = unlockedRows[math.random(1, #unlockedRows)]
+	end
 	local rowLocalZ = getRowLocalZ(state.plot, row)
 	local spawnX = if forcedLocalX ~= nil then forcedLocalX else plotSpawnX
 
@@ -2190,7 +2212,9 @@ local function tickPlant(state: PlotRuntimeState, plant: PlantRuntime, dt: numbe
 					and type(PlantAbilities.SelectPriorityTarget) == "function"
 				then PlantAbilities.SelectPriorityTarget(state, plant)
 				else nil
-			if not targetZombie then
+			local isMeleePlant = plant.plantId == "DioneeCroqueuse"
+				or (tonumber(plant.cfg and plant.cfg.meleeRange) or 0) > 0
+			if not targetZombie and not isMeleePlant then
 				for _, zombie in ipairs(state.zombies) do
 					if zombie.row == plant.row and zombie.localX >= (plant.localX - 2) then
 						targetZombie = zombie
@@ -2723,9 +2747,24 @@ local function tickPlot(state: PlotRuntimeState, dt: number)
 	end
 
 	-- 4. Mise à jour des zombies (mutations, aptitudes ZombieAbilities, DoTs élémentaires, saut/morsure, déplacement)
+	local function findZombieIndex(target: ZombieRuntime): number?
+		for i = #state.zombies, 1, -1 do
+			if state.zombies[i] == target then
+				return i
+			end
+		end
+		return nil
+	end
 	local hasLivingBoss = false
-	for zIdx = #state.zombies, 1, -1 do
+	local processedZombies: { [ZombieRuntime]: boolean } = {}
+	local zIdx = #state.zombies
+	while zIdx >= 1 do
 		local zombie = state.zombies[zIdx]
+		zIdx = math.min(zIdx - 1, #state.zombies)
+		if not zombie or processedZombies[zombie] then
+			continue
+		end
+		processedZombies[zombie] = true
 		local prevZHp = zombie.hp
 		ZombieMutationEngine.TickZombieMutation(zombie, dt)
 		-- Rafflésia Toxique : bloque la régénération de la mutation Régénérant pendant Anti-Soin
@@ -2782,7 +2821,11 @@ local function tickPlot(state: PlotRuntimeState, dt: number)
 		end
 
 		if zombie.hp <= 0 then
-			killZombie(state, zIdx, 0, weatherMod)
+			local liveIdx = findZombieIndex(zombie)
+			if liveIdx then
+				killZombie(state, liveIdx, 0, weatherMod)
+				zIdx = math.min(zIdx, #state.zombies)
+			end
 			continue
 		end
 
@@ -2863,7 +2906,15 @@ local function tickPlot(state: PlotRuntimeState, dt: number)
 						end
 
 						if zombie.hp <= 0 then
-							killZombie(state, zIdx, 0, weatherMod)
+							local liveIdx = findZombieIndex(zombie)
+							if liveIdx then
+								killZombie(state, liveIdx, 0, weatherMod)
+								zIdx = math.min(zIdx, #state.zombies)
+							end
+							continue
+						end
+						-- Si le zombie a déjà été tué/retiré par l'explosion ChaosBrainrot, ne pas continuer
+						if not findZombieIndex(zombie) then
 							continue
 						end
 						tryTriggerSummon(state, zombie)
@@ -2891,7 +2942,11 @@ local function tickPlot(state: PlotRuntimeState, dt: number)
 			if zombie.model and zombie.model.Parent then
 				zombie.model:Destroy()
 			end
-			table.remove(state.zombies, zIdx)
+			local liveIdx = findZombieIndex(zombie)
+			if liveIdx then
+				table.remove(state.zombies, liveIdx)
+				zIdx = math.min(zIdx, #state.zombies)
+			end
 			if zombie.isTreasure then
 				-- Le Zombie Trésor fuit sans endommager la maison
 				ctx.Remotes.VisualFX:FireClient(state.owner, "Toast", {
@@ -3699,6 +3754,9 @@ function CombatEngine.MovePlantOnPlot(
 	plant.localX = newLocalPos.X
 	plant.localZ = newLocalPos.Z
 	plant.worldPos = newWorldPos
+	-- Réinitialise la flaque glissante (BananeGlissade) afin qu'elle ne reste pas sur l'ancienne case
+	plant.hasSlipPuddle = false
+	plant.slipLocalX = nil
 
 	local fromTile = getPlotTileInstance(state.plot, fromRow, fromCol)
 	if fromTile then
@@ -4007,6 +4065,11 @@ function CombatEngine.Init(context: CombatContext)
 	abilityHelpers.BossService = ctx.BossService
 	abilityHelpers.PlotBreachX = plotBreachX
 	abilityHelpers.PlotSpawnX = plotSpawnX
+	abilityHelpers.IsRowUnlocked = function(st: any, rowNum: number): boolean
+		local prof = if st and st.owner then ctx.ProfileStore.GetProfile(st.owner) else nil
+		local tier = if prof then (tonumber(prof.unlockedParcelTier) or 1) else 1
+		return ctx.GameConfig.GRID.IsRowUnlocked(rowNum, tier) == true
+	end
 
 	for _, conn in ipairs(remoteConnections) do
 		conn:Disconnect()
@@ -4822,6 +4885,12 @@ function CombatEngine.Init(context: CombatContext)
 				end
 			end
 			table.clear(state.projectiles)
+			for _, orb in ipairs(state.orbs) do
+				if orb.part and orb.part.Parent then
+					orb.part:Destroy()
+				end
+			end
+			table.clear(state.orbs)
 			table.clear(state.spawnQueue)
 
 			local rows = getGridRows()
@@ -4835,9 +4904,17 @@ function CombatEngine.Init(context: CombatContext)
 						plant.fireTimer = 0
 						plant.juiceBoostUntil = 0
 						plant.isJuiceBoostAttr = false
+						plant.hasSlipPuddle = false
+						plant.slipLocalX = nil
+						local maxBunkerShield = tonumber(plant.cfg and plant.cfg.rearShieldHp) or 0
+						plant.bunkerShieldHp = maxBunkerShield
 						if plant.model and plant.model.Parent then
 							plant.model:SetAttribute("IsJuiceBoosted", false)
+							if maxBunkerShield > 0 then
+								plant.model:SetAttribute("BunkerShieldHp", math.round(maxBunkerShield))
+							end
 						end
+						updatePlantHpVisuals(plant)
 						updatePlantStatusGui(plant, os.clock())
 						local tile = getPlotTileInstance(state.plot, r, c)
 						if tile then
@@ -4847,6 +4924,10 @@ function CombatEngine.Init(context: CombatContext)
 				end
 			end
 
+			state.juiceGauge = 0
+			state.juiceDmgAccum = 0
+			state.lastSyncedJuiceGauge = 0
+			state.lastJuiceGaugeSyncClock = os.clock()
 			state.wave = math.max(0, failedWave - 1)
 			state.waveActive = false
 			state.freeMovesUsedThisInterwave = 0

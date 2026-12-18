@@ -1256,7 +1256,9 @@ function VisualFXController.Init(ctx: VisualFXContext)
 					end
 				end
 				if vfxManager and vfxManager.PlayWorldEvent then
-					vfxManager.PlayWorldEvent("WeedScream", data)
+					local vfxData = table.clone(data)
+					vfxData._audioPlayed = true
+					vfxManager.PlayWorldEvent("WeedScream", vfxData)
 				else
 					spawnBurstRing(
 						pos + Vector3.new(0, 0.5, 0),

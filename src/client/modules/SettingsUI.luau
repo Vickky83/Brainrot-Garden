@@ -871,16 +871,16 @@ function SettingsUI.Init(ctx: SettingsUIContext): SettingsUIHandle
 	createVolumeSliderRow(4, "sfxVolume", "Volume Effets 3D (SFX)")
 	createVolumeSliderRow(5, "uiVolume", "Volume Interface (UI)")
 
-	-- Suivi global du glisser souris/tactile pour éviter tout blocage si le doigt sort de la piste
+	-- Suivi global du glisser souris/tactile pour éviter tout blocage et tout piratage multi-touch
 	uiTrove:Connect(UserInputService.InputChanged, function(input: InputObject)
 		if not isDragging or not activeDragKey then
 			return
 		end
-		if
-			input == activeDragInput
-			or input.UserInputType == Enum.UserInputType.MouseMovement
-			or input.UserInputType == Enum.UserInputType.Touch
-		then
+		local isTouchDrag = activeDragInput ~= nil and activeDragInput.UserInputType == Enum.UserInputType.Touch
+		local matches = if isTouchDrag
+			then (input == activeDragInput)
+			else (input == activeDragInput or input.UserInputType == Enum.UserInputType.MouseMovement)
+		if matches then
 			updateSliderFromScreenX(activeDragKey, input.Position.X)
 		end
 	end)
@@ -889,11 +889,11 @@ function SettingsUI.Init(ctx: SettingsUIContext): SettingsUIHandle
 		if not isDragging then
 			return
 		end
-		if
-			input == activeDragInput
-			or input.UserInputType == Enum.UserInputType.MouseButton1
-			or input.UserInputType == Enum.UserInputType.Touch
-		then
+		local isTouchDrag = activeDragInput ~= nil and activeDragInput.UserInputType == Enum.UserInputType.Touch
+		local matchesEnd = if isTouchDrag
+			then (input == activeDragInput)
+			else (input == activeDragInput or input.UserInputType == Enum.UserInputType.MouseButton1)
+		if matchesEnd then
 			local finishedKey = activeDragKey
 			isDragging = false
 			activeDragKey = nil

@@ -75,7 +75,9 @@ function PlotInteraction.Init(ctx: any): PlotInteractionHandle
 	local cachedRaycastParams: RaycastParams? = nil
 	local hoverRefreshAccum = 0
 
+	local interactionTrove = Trove.new()
 	local plotConnections: { RBXScriptConnection } = {}
+	local tilesFolderConnections: { RBXScriptConnection } = {}
 	local tileClickConnections: { [Instance]: { RBXScriptConnection } } = {}
 	local lastTileClickTime = 0
 	local lastClickedTile: Instance? = nil
@@ -110,6 +112,7 @@ function PlotInteraction.Init(ctx: any): PlotInteractionHandle
 	HoverHighlight.Color3 = COLORS.AccentLime
 	HoverHighlight.SurfaceColor3 = COLORS.AccentLime
 	HoverHighlight.Parent = ScreenGui
+	interactionTrove:Add(HoverHighlight)
 
 	-- Surbrillance dorée de la plante source sélectionnée durant le flux MovePlant en 2 étapes
 	local MoveSourceHighlight = Instance.new("SelectionBox")
@@ -119,6 +122,7 @@ function PlotInteraction.Init(ctx: any): PlotInteractionHandle
 	MoveSourceHighlight.Color3 = GW2.GoldText
 	MoveSourceHighlight.SurfaceColor3 = GW2.GoldText
 	MoveSourceHighlight.Parent = ScreenGui
+	interactionTrove:Add(MoveSourceHighlight)
 
 	local moveModeActive = false
 	local moveSourceTile: Instance? = nil
@@ -1259,20 +1263,29 @@ function PlotInteraction.Init(ctx: any): PlotInteractionHandle
 		cachedRaycastParams = params
 	end
 
+	local function clearTilesFolderConnections()
+		for _, c in ipairs(tilesFolderConnections) do
+			c:Disconnect()
+		end
+		table.clear(tilesFolderConnections)
+	end
+
 	local function bindTilesFolder(tilesFolder: Instance)
+		clearTilesFolderConnections()
 		myTilesFolder = tilesFolder
 		rebuildTileRaycastCache()
 		for _, child in ipairs(tilesFolder:GetChildren()) do
 			bindTile(child)
 		end
 		table.insert(
-			plotConnections,
-			tilesFolder.ChildAdded:Connect(function()
+			tilesFolderConnections,
+			tilesFolder.ChildAdded:Connect(function(child: Instance)
+				bindTile(child)
 				rebuildTileRaycastCache()
 			end)
 		)
 		table.insert(
-			plotConnections,
+			tilesFolderConnections,
 			tilesFolder.ChildRemoved:Connect(function(removedChild: Instance)
 				local conns = tileClickConnections[removedChild]
 				if conns then
@@ -1282,12 +1295,6 @@ function PlotInteraction.Init(ctx: any): PlotInteractionHandle
 					tileClickConnections[removedChild] = nil
 				end
 				rebuildTileRaycastCache()
-			end)
-		)
-		table.insert(
-			plotConnections,
-			tilesFolder.ChildAdded:Connect(function(child: Instance)
-				bindTile(child)
 			end)
 		)
 	end
@@ -1399,7 +1406,7 @@ function PlotInteraction.Init(ctx: any): PlotInteractionHandle
 	end
 
 	-- Hover highlight + Aperçu Fantôme 3D via RunService.RenderStepped (PC souris + Mobile tutoriel/maintien)
-	RunService.RenderStepped:Connect(function(dt: number)
+	interactionTrove:Connect(RunService.RenderStepped, function(dt: number)
 		if isBlockedByModal() or not myTilesFolder then
 			if hoveredTile or ghostCurrentTile or HoverHighlight.Adornee ~= nil then
 				updateHoverHighlight(nil)
@@ -1473,7 +1480,7 @@ function PlotInteraction.Init(ctx: any): PlotInteractionHandle
 	end
 
 	-- Clic direct via Raycast caméra (MouseButton1 / MouseButton2 / Touch avec appui long) + Escape modale
-	UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessedEvent: boolean)
+	interactionTrove:Connect(UserInputService.InputBegan, function(input: InputObject, gameProcessedEvent: boolean)
 		if input.KeyCode == Enum.KeyCode.Escape and not UserInputService:GetFocusedTextBox() then
 			if parcelConfirmOpen then
 				closeParcelConfirm()
@@ -1542,7 +1549,7 @@ function PlotInteraction.Init(ctx: any): PlotInteractionHandle
 		end
 	end)
 
-	UserInputService.InputChanged:Connect(function(input: InputObject)
+	interactionTrove:Connect(UserInputService.InputChanged, function(input: InputObject)
 		local current = activeTouch
 		if not current or input ~= current.input then
 			return
@@ -1553,7 +1560,7 @@ function PlotInteraction.Init(ctx: any): PlotInteractionHandle
 		end
 	end)
 
-	UserInputService.InputEnded:Connect(function(input: InputObject)
+	interactionTrove:Connect(UserInputService.InputEnded, function(input: InputObject)
 		local current = activeTouch
 		if not current or input ~= current.input then
 			return
@@ -1578,10 +1585,23 @@ function PlotInteraction.Init(ctx: any): PlotInteractionHandle
 			setMoveMode(false)
 			setJuiceAimMode(false)
 			closeParcelConfirm()
+			clearTilesFolderConnections()
 			clearPlotConnections()
 			destroyGhostModel()
 			ghostTrove:Clean()
 			modalTrove:Clean()
+		end,
+		Destroy = function()
+			cancelActiveTouch()
+			setMoveMode(false)
+			setJuiceAimMode(false)
+			closeParcelConfirm()
+			clearTilesFolderConnections()
+			clearPlotConnections()
+			destroyGhostModel()
+			ghostTrove:Destroy()
+			modalTrove:Destroy()
+			interactionTrove:Destroy()
 		end,
 		RefreshGhost = function()
 			if hoveredTile and not isBlockedByModal() then

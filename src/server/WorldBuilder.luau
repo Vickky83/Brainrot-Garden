@@ -1357,8 +1357,9 @@ end
 local function buildAssets()
 	local existingAssets = ReplicatedStorage:FindFirstChild("Assets")
 	local preservedPlantParts: Instance? = nil
-	-- Préserve les assets 3D Blender calibrés (Zombies, Weeds, Props, Structures, MutationAccessories, VFX)
+	-- Préserve les assets 3D Blender calibrés (Plants, Zombies, Weeds, Props, Structures, MutationAccessories, VFX)
 	local preservedBuckets: { [string]: { Instance } } = {
+		Plants = {},
 		Zombies = {},
 		Weeds = {},
 		Props = {},
@@ -1401,6 +1402,7 @@ local function buildAssets()
 	local vfxFolder = clearAndCreateFolder(assetsFolder, "VFX")
 
 	local folderMap: { [string]: Folder } = {
+		Plants = plantsFolder,
 		Zombies = zombiesFolder,
 		Weeds = weedsFolder,
 		Props = propsFolder,
@@ -1416,7 +1418,10 @@ local function buildAssets()
 	end
 
 	for _, plantDef in ipairs(PLANT_DEFS) do
-		buildPlantModel(plantDef, plantsFolder)
+		-- Ne crée un placeholder bloc que si aucun modèle 3D Blender calibré n'est déjà présent
+		if not plantsFolder:FindFirstChild(plantDef.id) then
+			buildPlantModel(plantDef, plantsFolder)
+		end
 	end
 	for _, zombieDef in ipairs(ZOMBIE_DEFS) do
 		-- Ne crée un placeholder bloc que si aucun modèle 3D Blender calibré n'est déjà présent

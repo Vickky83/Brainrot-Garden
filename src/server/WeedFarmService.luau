@@ -428,7 +428,7 @@ local function spawnSingleWeed()
 
 	local clickDetector = Instance.new("ClickDetector")
 	clickDetector.Name = "PullWeedClick"
-	clickDetector.MaxActivationDistance = 28
+	clickDetector.MaxActivationDistance = 14
 	clickDetector.Parent = weedInstance
 
 	weedInstance.Parent = weedsContainer
@@ -436,7 +436,7 @@ local function spawnSingleWeed()
 
 	local pulled = false
 
-	local function handlePull(player: Player)
+	local function handlePull(player: Player, fromClick: boolean?)
 		if pulled or not initialized then
 			return
 		end
@@ -446,7 +446,9 @@ local function spawnSingleWeed()
 
 		local now = os.clock()
 		local lastPull = lastPullByPlayer[player]
-		if lastPull and (now - lastPull) < WEED_PULL_COOLDOWN then
+		-- Alignement anti-bypass : un clic instantané respecte le vrai holdDuration de l'herbe
+		local requiredCooldown = if fromClick then math.max(WEED_PULL_COOLDOWN, holdDuration) else WEED_PULL_COOLDOWN
+		if lastPull and (now - lastPull) < requiredCooldown then
 			return
 		end
 
@@ -457,7 +459,8 @@ local function spawnSingleWeed()
 			return
 		end
 		local rootPart = if character then character:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
-		if not rootPart or (rootPart.Position - pos).Magnitude > MAX_PULL_DISTANCE then
+		local maxDist = if fromClick then 16 else MAX_PULL_DISTANCE
+		if not rootPart or (rootPart.Position - pos).Magnitude > maxDist then
 			return
 		end
 		lastPullByPlayer[player] = now
@@ -559,8 +562,12 @@ local function spawnSingleWeed()
 		end)
 	end
 
-	prompt.Triggered:Connect(handlePull)
-	clickDetector.MouseClick:Connect(handlePull)
+	prompt.Triggered:Connect(function(player: Player)
+		handlePull(player, false)
+	end)
+	clickDetector.MouseClick:Connect(function(player: Player)
+		handlePull(player, true)
+	end)
 end
 
 --[[

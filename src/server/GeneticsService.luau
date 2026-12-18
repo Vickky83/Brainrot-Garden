@@ -37,6 +37,7 @@ export type GeneticsContext = {
 	CheckRateLimit: (player: Player, action: string) -> boolean,
 	PushGameState: (player: Player, mode: ("full" | "fast")?) -> (),
 	UpdatePlayerPlotSign: (player: Player) -> (),
+	OnTutorialEvent: ((player: Player, eventName: string, data: { [string]: any }?) -> ())?,
 }
 
 type GeneEntry = {
@@ -816,6 +817,17 @@ function GeneticsService.Init(ctx: GeneticsContext)
 
 			-- Capture impérative de l'état des 6 organes AVANT la greffe pour l'animation vue explosée client
 			local beforeOrgans = table.clone(GeneticsSystem.NormalizeOrgans(targetSeed.primaryId, targetSeed.organs))
+			local wasAlreadyHybrid = type(targetSeed.secondaryId) == "string"
+				and targetSeed.secondaryId ~= ""
+				and targetSeed.secondaryId ~= targetSeed.primaryId
+			if not wasAlreadyHybrid then
+				for _, sp in pairs(beforeOrgans) do
+					if type(sp) == "string" and sp ~= "" and sp ~= targetSeed.primaryId then
+						wasAlreadyHybrid = true
+						break
+					end
+				end
+			end
 
 			local graftOk, errMsg = GeneticsSystem.GraftOrganInPlace(targetSeed, organSlot, sourceSpecies)
 			if not graftOk then
@@ -847,6 +859,9 @@ function GeneticsService.Init(ctx: GeneticsContext)
 				end
 			end
 
+			if sourceSpecies ~= targetSeed.primaryId and not wasAlreadyHybrid then
+				profile.stats.hybridsCreated = (tonumber(profile.stats.hybridsCreated) or 0) + 1
+			end
 			QuestService.RecordQuestProgress(player, "MutateOrHybrid", 1)
 			QuestService.RecordCodexDiscovery(player, profile, {
 				plantId = targetSeed.primaryId,
@@ -1106,6 +1121,15 @@ function GeneticsService.Init(ctx: GeneticsContext)
 				return
 			end
 
+			-- Re-vérifie après le yield TextService que le joueur et la graine existent toujours
+			if not player.Parent or ProfileStore.GetProfile(player) ~= profile then
+				return
+			end
+			local liveSeedSpec, liveIsCustom = GeneticsService.ResolveSeedSpec(profile, seedUid)
+			if not liveSeedSpec or not liveIsCustom or liveSeedSpec ~= seedSpec then
+				return
+			end
+
 			seedSpec.customName = filtered
 			VisualFXRemote:FireClient(player, "Toast", {
 				message = "✏️ Graine renommée : " .. filtered,
@@ -1122,14 +1146,36 @@ function GeneticsService.Init(ctx: GeneticsContext)
 				})
 				return
 			end
-			-- Recyclage d'une graine custom : remboursement BrainCash + 1 Pièce d'Organe ⚙️ (Phase 1)
+			-- Bloque la faille d'organe gratuit à 5 $ : +1 ⚙️ uniquement si la graine est hybride,
+			-- possède au moins 1 organe greffé étranger, ou est de rareté supérieure à "Commun"
+			local isHybridSeed = type(seedSpec.secondaryId) == "string"
+				and seedSpec.secondaryId ~= ""
+				and seedSpec.secondaryId ~= seedSpec.primaryId
+			local hasForeignOrgan = false
+			if type(seedSpec.organs) == "table" then
+				for _, sp in pairs(seedSpec.organs) do
+					if type(sp) == "string" and sp ~= "" and sp ~= seedSpec.primaryId then
+						hasForeignOrgan = true
+						break
+					end
+				end
+			end
+			local isRareOrAbove = type(seedSpec.rarity) == "string"
+				and seedSpec.rarity ~= ""
+				and seedSpec.rarity ~= "Commun"
+			local grantsOrganPart = isHybridSeed or hasForeignOrgan or isRareOrAbove
+
 			local refund = GeneticsSystem.GetRecycleRefund(seedSpec)
 			table.remove(profile.customSeeds, customIndex)
 			profile.cash += refund
-			profile.organParts = math.max(0, math.floor(tonumber(profile.organParts) or 0)) + 1
+			if grantsOrganPart then
+				profile.organParts = math.max(0, math.floor(tonumber(profile.organParts) or 0)) + 1
+			end
 			GeneticsService.DrainPendingSeedLoot(player, profile)
 			VisualFXRemote:FireClient(player, "Toast", {
-				message = string.format("♻️ Graine recyclée : +%d $ & +1 ⚙️ !", refund),
+				message = if grantsOrganPart
+					then string.format("♻️ Graine recyclée : +%d $ & +1 ⚙️ !", refund)
+					else string.format("♻️ Graine recyclée : +%d $ !", refund),
 				color = Color3.fromRGB(95, 220, 130),
 				sound = "ShopSell",
 			})

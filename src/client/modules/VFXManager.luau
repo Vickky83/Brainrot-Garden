@@ -140,6 +140,7 @@ local activeShakeConn: RBXScriptConnection? = nil
 local graveyardEntries: { { plot: Instance, emitter: ParticleEmitter, pos: Vector3 } } = {}
 local harvestGlowEntries: { { plant: Model, emitter: ParticleEmitter, light: PointLight, pos: Vector3 } } = {}
 local reactiveWeedEntries: { [Instance]: ReactiveWeedEntry } = {}
+local reactiveWeedConns: { [Instance]: RBXScriptConnection } = {}
 local hookedInstances: { [Instance]: boolean } = {}
 local watchedZombieModels: { [Model]: boolean } = {}
 local announcedBossModels: { [Model]: boolean } = {}
@@ -2505,7 +2506,7 @@ local function playZombieHealVFX(sourcePos: Vector3, targetPos: Vector3)
 		})
 		beam.Width0 = 0.28
 		beam.Width1 = 0.44
-		local beamTex = VFXAssets.Trails and (VFXAssets.Trails.BeamTexture or VFXAssets.Trails.AcidTrail)
+		local beamTex = VFXAssets.Trails and (VFXAssets.Trails.AcidDrip or VFXAssets.Trails.EnergyRibbon)
 		if type(beamTex) == "string" and beamTex ~= "" then
 			beam.Texture = beamTex
 			beam.TextureMode = Enum.TextureMode.Wrap
@@ -3507,7 +3508,7 @@ local function playSynergyVFX(worldPos: Vector3, ev: CombatVFXEvent)
 			beam.Transparency = NumberSequence.new(0.18, 0.35)
 			beam.Width0 = 0.22
 			beam.Width1 = 0.32
-			local beamTex = VFXAssets.Trails and (VFXAssets.Trails.BeamTexture or VFXAssets.Trails.GelTrail)
+			local beamTex = VFXAssets.Trails and (VFXAssets.Trails.EnergyRibbon or VFXAssets.Trails.CleanStreak)
 			if type(beamTex) == "string" and beamTex ~= "" then
 				beam.Texture = beamTex
 				beam.TextureMode = Enum.TextureMode.Stretch
@@ -4231,7 +4232,7 @@ local function playWeedScreamFX(worldPos: Vector3, data: { [string]: any })
 		TruffeRoi = "Weed_TruffeRoiScream",
 	}
 	local weedScreamKey = WEED_PULL_SFX[resolvedWeedId]
-	if weedScreamKey then
+	if weedScreamKey and data._audioPlayed ~= true then
 		local nowClock = os.clock()
 		if (nowClock - lastWeedScreamAudioClock) >= 0.18 then
 			lastWeedScreamAudioClock = nowClock
@@ -4804,6 +4805,10 @@ function VFXManager.Destroy()
 		restoreReactiveWeedPose(entry)
 	end
 	table.clear(reactiveWeedEntries)
+	for inst, conn in pairs(reactiveWeedConns) do
+		conn:Disconnect()
+		reactiveWeedConns[inst] = nil
+	end
 	for zModel in pairs(table.clone(zombieFlashStates)) do
 		restoreZombieFlashColors(zModel)
 	end
@@ -4986,11 +4991,18 @@ function VFXManager.Init(ctx: VFXManagerContext): VFXManagerHandle
 			partBRel = if partB then basePivot:ToObjectSpace(partB.CFrame) else nil,
 		}
 		reactiveWeedEntries[inst] = entry
-		if moduleTrove then
-			moduleTrove:Add(inst.Destroying:Connect(function()
-				reactiveWeedEntries[inst] = nil
-			end))
+		if reactiveWeedConns[inst] then
+			reactiveWeedConns[inst]:Disconnect()
+			reactiveWeedConns[inst] = nil
 		end
+		reactiveWeedConns[inst] = inst.Destroying:Connect(function()
+			reactiveWeedEntries[inst] = nil
+			local c = reactiveWeedConns[inst]
+			reactiveWeedConns[inst] = nil
+			if c then
+				c:Disconnect()
+			end
+		end)
 	end
 
 	local function attachWeedsContainer(container: Instance)

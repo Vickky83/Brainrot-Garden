@@ -1676,6 +1676,12 @@ function ProfileStore.ComputeProfileHash(snapshot: { [string]: any }): string
 				snapshot.weedProgress.organ15mCount,
 				snapshot.weedProgress.fert15mCount,
 				snapshot.weedProgress.capsule1hCount,
+				snapshot.weedProgress.labDiscountVouchers,
+				snapshot.weedProgress.ronceRageReady == true,
+				sortedTrueKeys(snapshot.weedProgress.unlockedPorchDecos),
+				snapshot.weedProgress.organ15mResetAt,
+				snapshot.weedProgress.fert15mResetAt,
+				snapshot.weedProgress.capsule1hResetAt,
 			}
 			else nil,
 		savedPlotArmy = (function()
@@ -1803,6 +1809,37 @@ function ProfileStore.LoadPlayerProfile(player: Player): (PlayerProfile, boolean
 
 	warn("[ProfileStore] DataStore load failed after retries; save protection active for", player.Name)
 	return ProfileStore.CreateDefaultProfile(), false
+end
+
+--[[
+	Libère explicitement le verrou de session DataStore uniquement s'il appartient
+	à cette instance serveur (utile si un joueur quitte juste pendant LoadPlayerProfile).
+]]
+function ProfileStore.ReleaseSessionLock(player: Player): boolean
+	if not dataStore then
+		return false
+	end
+	local key = "User_" .. tostring(player.UserId)
+	local released = false
+	local ok, err = pcall(function()
+		(dataStore :: DataStore):UpdateAsync(key, function(oldData: any)
+			if type(oldData) ~= "table" or type(oldData.sessionLock) ~= "table" then
+				return nil
+			end
+			if tostring(oldData.sessionLock.jobId or "") ~= SERVER_SESSION_ID then
+				return nil
+			end
+			local nextData = table.clone(oldData)
+			nextData.sessionLock = nil
+			released = true
+			return nextData, { player.UserId }
+		end)
+	end)
+	if not ok then
+		warn("[ProfileStore] Failed to release session lock for", player.Name, ":", err)
+		return false
+	end
+	return released
 end
 
 --[[

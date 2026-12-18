@@ -610,8 +610,12 @@ function GameOverUI.Init(ctx: GameOverUIContext): GameOverController
 			local portraitAsset = if UIThemeAssets and UIThemeAssets.Portraits
 				then UIThemeAssets.Portraits[resolvedSpec.speciesId]
 				else nil
-			if type(portraitAsset) == "string" and portraitAsset ~= "" then
-				CounterPortraitImg.Image = portraitAsset
+			local portraitId: string? = if type(portraitAsset) == "table"
+				then (if type(portraitAsset.id) == "string" then portraitAsset.id else nil)
+				elseif type(portraitAsset) == "string" then portraitAsset
+				else nil
+			if portraitId and portraitId ~= "" then
+				CounterPortraitImg.Image = portraitId
 				CounterPortraitImg.Visible = true
 				CounterPortraitFallback.Visible = false
 			else
@@ -655,6 +659,8 @@ function GameOverUI.Init(ctx: GameOverUIContext): GameOverController
 		end
 	end
 
+	local retrySuppressUntil = 0
+
 	local function syncFromState(state: any)
 		if type(state) ~= "table" then
 			return
@@ -662,13 +668,21 @@ function GameOverUI.Init(ctx: GameOverUIContext): GameOverController
 		local hp = tonumber(state.houseHp) or 5
 		local isGameOver = (state.gameOver == true) or (hp <= 0)
 		if isGameOver then
+			-- Anti-race : ignore un paquet gameOver encore en transit juste après RetryWave / Aller au Labo
+			if os.clock() < retrySuppressUntil then
+				return
+			end
 			show(if type(state.defeatInfo) == "table" then state.defeatInfo else nil)
-		elseif Backdrop.Visible then
-			hide()
+		else
+			retrySuppressUntil = 0
+			if Backdrop.Visible then
+				hide()
+			end
 		end
 	end
 
 	local function fireRetryWave()
+		retrySuppressUntil = os.clock() + 1.5
 		local restartRemote = ctx.Remotes.RestartGame or ctx.Remotes.RestartPlot
 		if restartRemote then
 			restartRemote:FireServer("RetryWave")

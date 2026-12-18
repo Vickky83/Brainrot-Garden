@@ -230,6 +230,10 @@ function ZombieAbilities.CheckSummon(helpers: { [string]: any }, state: any, zom
 				local laneOffsets = { 0, -1, 1 }
 				for i = 1, toSpawn do
 					local targetRow = math.clamp(zombie.row + laneOffsets[((i - 1) % 3) + 1], 1, 5)
+					-- Empêche ZombieRuche de spawner des drones sur une ligne verrouillée au Tier 1
+					if type(helpers.IsRowUnlocked) == "function" and not helpers.IsRowUnlocked(state, targetRow) then
+						targetRow = zombie.row
+					end
 					local sx = math.clamp(zombie.localX - 1.5 + i * 0.8, breachX + 4, spawnX)
 					local drone =
 						helpers.SpawnZombie(state, zombie.droneType or "ZombieMini", targetRow, sx, droneHp, true)
@@ -827,8 +831,12 @@ function ZombieAbilities.Tick(helpers: { [string]: any }, state: any, zombie: an
 		end
 	end
 
-	-- 9. ZombieRoller : slalome vers une ligne adjacente moins défendue (freiné si Gel)
-	if zombie.canLaneSwitch and not zombie.isTreasure and (tonumber(zombie.slowTimer) or 0) <= 0 then
+	-- 9. ZombieRoller : slalome vers une ligne adjacente débloquée moins défendue (freiné si Gel hors Antigivre)
+	if
+		zombie.canLaneSwitch
+		and not zombie.isTreasure
+		and ((tonumber(zombie.slowTimer) or 0) <= 0 or zombie.immuneSlow == true)
+	then
 		zombie.laneSwitchTimer = (tonumber(zombie.laneSwitchTimer) or 0) + dt
 		if zombie.laneSwitchTimer >= (tonumber(zombie.laneSwitchInterval) or 4.5) then
 			zombie.laneSwitchTimer = 0
@@ -837,7 +845,9 @@ function ZombieAbilities.Tick(helpers: { [string]: any }, state: any, zombie: an
 				local bestRow = zombie.row
 				local bestScore = 999
 				for _, candRow in ipairs({ zombie.row - 1, zombie.row + 1 }) do
-					if candRow >= 1 and candRow <= 5 and state.plants and state.plants[candRow] then
+					local rowUnlocked = type(helpers.IsRowUnlocked) ~= "function"
+						or helpers.IsRowUnlocked(state, candRow)
+					if rowUnlocked and candRow >= 1 and candRow <= 5 and state.plants and state.plants[candRow] then
 						local pCount = 0
 						for c = 1, 9 do
 							if state.plants[candRow][c] ~= nil then

@@ -260,7 +260,30 @@ local function syncTextMirror(
 		return
 	end
 
-	-- Si aucun texte n'est affiché sur la cible, inutile de créer un miroir
+	-- Synchronise automatiquement le texte même si `target.Text` est initialement vide (`""`)
+	if not binding.textSignalsWired then
+		binding.textSignalsWired = true
+		binding.trove:Connect(textObj:GetPropertyChangedSignal("Text"), function()
+			local currentMirror = target:FindFirstChild(SKIN_TEXT_NAME)
+			if textObj.Text == "" then
+				if currentMirror then
+					currentMirror:Destroy()
+				end
+			elseif currentMirror and currentMirror:IsA("TextLabel") then
+				currentMirror.Text = textObj.Text
+			elseif UIThemeAssets.IsSkinEnabled() and not hideTextWhenSkinned then
+				syncTextMirror(target, binding, hideTextWhenSkinned)
+			end
+		end)
+		binding.trove:Connect(textObj:GetPropertyChangedSignal("TextColor3"), function()
+			local currentMirror = target:FindFirstChild(SKIN_TEXT_NAME)
+			if currentMirror and currentMirror:IsA("TextLabel") then
+				currentMirror.TextColor3 = textObj.TextColor3
+			end
+		end)
+	end
+
+	-- Si aucun texte n'est affiché sur la cible, inutile de créer un miroir pour l'instant
 	if textObj.Text == "" then
 		if mirror then
 			mirror:Destroy()
@@ -292,23 +315,6 @@ local function syncTextMirror(
 		stroke.Parent = label
 
 		label.Parent = target
-
-		-- Synchronise automatiquement le texte si le code gameplay met à jour `target.Text` (une seule fois par cible)
-		if not binding.textSignalsWired then
-			binding.textSignalsWired = true
-			binding.trove:Connect(textObj:GetPropertyChangedSignal("Text"), function()
-				local currentMirror = target:FindFirstChild(SKIN_TEXT_NAME)
-				if currentMirror and currentMirror:IsA("TextLabel") then
-					currentMirror.Text = textObj.Text
-				end
-			end)
-			binding.trove:Connect(textObj:GetPropertyChangedSignal("TextColor3"), function()
-				local currentMirror = target:FindFirstChild(SKIN_TEXT_NAME)
-				if currentMirror and currentMirror:IsA("TextLabel") then
-					currentMirror.TextColor3 = textObj.TextColor3
-				end
-			end)
-		end
 	end
 
 	label.Text = textObj.Text

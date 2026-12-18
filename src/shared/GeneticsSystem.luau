@@ -1253,6 +1253,18 @@ function GeneticsSystem.ComputeStats(
 		graftSynergyMult = 1 + math.max(0, uniqueSpeciesCount - 1) * 0.04
 	end
 
+	-- Une plante est offensive si son rôle est SHOOTER/RAPID ou si elle possède des stats de tir/morsure actives
+	-- (ex. AnanasBass AURA & LotusCristal SUPPORT qui tirent malgré un rôle secondaire).
+	local function isOffensivePlantCfg(cfg: any): boolean
+		if type(cfg) ~= "table" then
+			return false
+		end
+		if cfg.role == "SHOOTER" or cfg.role == "RAPID" then
+			return true
+		end
+		return (tonumber(cfg.damage) or 0) > 0 and (tonumber(cfg.fireRate) or 0) > 0
+	end
+
 	-- Dérivation des rôles depuis les 6 organes quand `organs` est fourni (sinon repli 2-parents historique)
 	local isFarm: boolean
 	local isShooter: boolean
@@ -1263,16 +1275,14 @@ function GeneticsSystem.ComputeStats(
 		isFarm = (cfgBase ~= nil and cfgBase.role == "FARM")
 			or (primary.role == "FARM")
 			or (cfgCore ~= nil and cfgCore.role == "FARM")
-		isShooter = (cfgCore ~= nil and (cfgCore.role == "SHOOTER" or cfgCore.role == "RAPID"))
-			or (cfgLimbs ~= nil and (cfgLimbs.role == "SHOOTER" or cfgLimbs.role == "RAPID"))
+		isShooter = isOffensivePlantCfg(cfgCore) or isOffensivePlantCfg(cfgLimbs)
 		isRapid = (cfgCore ~= nil and cfgCore.role == "RAPID") or (cfgLimbs ~= nil and cfgLimbs.role == "RAPID")
 		isTank = (cfgStem ~= nil and cfgStem.role == "TANK")
 			or (cfgCore ~= nil and cfgCore.role == "TANK")
 			or (primary.role == "TANK")
 	else
 		isFarm = (primary.role == "FARM") or (secondary ~= nil and secondary.role == "FARM")
-		isShooter = (primary.role == "SHOOTER" or primary.role == "RAPID")
-			or (secondary ~= nil and (secondary.role == "SHOOTER" or secondary.role == "RAPID"))
+		isShooter = isOffensivePlantCfg(primary) or isOffensivePlantCfg(secondary)
 		isRapid = (primary.role == "RAPID") or (secondary ~= nil and secondary.role == "RAPID")
 		isTank = (primary.role == "TANK") or (secondary ~= nil and secondary.role == "TANK")
 	end
@@ -1364,8 +1374,8 @@ function GeneticsSystem.ComputeStats(
 
 	if isShooter then
 		if hasOrgans then
-			local coreIsShooter = cfgCore.role == "SHOOTER" or cfgCore.role == "RAPID"
-			local limbsIsShooter = cfgLimbs.role == "SHOOTER" or cfgLimbs.role == "RAPID"
+			local coreIsShooter = isOffensivePlantCfg(cfgCore)
+			local limbsIsShooter = isOffensivePlantCfg(cfgLimbs)
 
 			if coreIsShooter and limbsIsShooter then
 				if speciesCore ~= speciesLimbs then
@@ -1405,8 +1415,8 @@ function GeneticsSystem.ComputeStats(
 			damage = math.max(1, math.round(damage * degatsMult * rarityMult * graftSynergyMult * headElemBonusMult))
 			fireRate = math.max(0.25, fireRate / cadenceMult)
 		else
-			local pIsShooter = primary.role == "SHOOTER" or primary.role == "RAPID"
-			local sIsShooter = secondary ~= nil and (secondary.role == "SHOOTER" or secondary.role == "RAPID")
+			local pIsShooter = isOffensivePlantCfg(primary)
+			local sIsShooter = isOffensivePlantCfg(secondary)
 
 			if pIsShooter and sIsShooter then
 				damage = ((primary.damage or 0) + (secondary.damage or 0)) * 0.55

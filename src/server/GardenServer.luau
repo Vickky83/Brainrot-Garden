@@ -1277,8 +1277,9 @@ UpdateSettingsRemote.OnServerEvent:Connect(function(player: Player, payload: any
 
 	local settings: { [string]: any } = profile.settings
 	local updated = false
-	for key, val in pairs(payload) do
-		if type(key) == "string" and ALLOWED_SETTING_KEYS[key] == true then
+	for key in pairs(ALLOWED_SETTING_KEYS) do
+		local val = payload[key]
+		if val ~= nil then
 			if key == "musicVolume" or key == "sfxVolume" or key == "uiVolume" then
 				if isFiniteNumber(val) then
 					local clamped = math.clamp(val :: number, 0, 1)
@@ -1655,6 +1656,9 @@ local function onPlayerAdded(player: Player)
 
 	local profile, loadedOk = ProfileStore.LoadPlayerProfile(player)
 	if not player.Parent then
+		if loadedOk then
+			ProfileStore.ReleaseSessionLock(player)
+		end
 		ProfileStore.RemovePlayer(player)
 		PlotManager.ReleasePlot(player)
 		return
@@ -1862,6 +1866,9 @@ local function onPlayerRemoving(player: Player)
 
 	QuestService.CleanupPlayer(player)
 	GeneticsService.CleanupPlayer(player)
+	if finalProfile then
+		BossService.AutoClaimPendingChestsOnLeave(player, finalProfile)
+	end
 	BossService.ClearPlayer(player)
 	PlaytestTelemetryService.OnPlayerRemoving(player)
 	actionTimestamps[player] = nil

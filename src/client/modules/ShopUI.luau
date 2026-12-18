@@ -1987,7 +1987,8 @@ function ShopUI.Init(ctx: ShopUIContext)
 			card.BorderSizePixel = 0
 			card.ZIndex = 24
 			card.Parent = SeedsShopScroll
-			UISkinHelper.ApplySlotSkin(card, reqRebirth > 0 and not unlocked, {
+			local isGoldRebirthCard = reqRebirth > 0 and not unlocked
+			UISkinHelper.ApplySlotSkin(card, isGoldRebirthCard, {
 				sliceScale = 0.36,
 			})
 
@@ -2063,7 +2064,7 @@ function ShopUI.Init(ctx: ShopUIContext)
 			poseLbl.TextSize = 10
 			poseLbl.TextTruncate = Enum.TextTruncate.None
 			poseLbl.TextXAlignment = Enum.TextXAlignment.Right
-			poseLbl.TextColor3 = if missingRebirth then GW2.TextOnGold else GW2.TextSecondary
+			poseLbl.TextColor3 = if isGoldRebirthCard then GW2.TextOnGold else GW2.TextSecondary
 			poseLbl.Text = string.format("Pose %s", UIHelpers.formatCash(plantCost))
 			poseLbl.ZIndex = 27
 			poseLbl.Parent = topRow
@@ -2079,7 +2080,7 @@ function ShopUI.Init(ctx: ShopUIContext)
 			portraitBox.ZIndex = 26
 			portraitBox.Parent = cardContent
 			UIHelpers.addCorner(portraitBox, 8)
-			UIHelpers.addStroke(portraitBox, if missingRebirth then GW2.GoldStroke else GW2.SteelDark, 1.5)
+			UIHelpers.addStroke(portraitBox, if isGoldRebirthCard then GW2.GoldStroke else GW2.SteelDark, 1.5)
 
 			UISkinHelper.CreateIcon("Portraits", plantId, {
 				name = "PlantPortrait",
@@ -2124,7 +2125,7 @@ function ShopUI.Init(ctx: ShopUIContext)
 			title.TextXAlignment = Enum.TextXAlignment.Center
 			title.TextYAlignment = Enum.TextYAlignment.Center
 			title.TextTruncate = Enum.TextTruncate.AtEnd
-			title.TextColor3 = if missingRebirth then GW2.TextOnGold else GW2.TextPrimary
+			title.TextColor3 = if isGoldRebirthCard then GW2.TextOnGold else GW2.TextPrimary
 			title.Text = displayName
 			title.ZIndex = 27
 			title.Parent = cardContent

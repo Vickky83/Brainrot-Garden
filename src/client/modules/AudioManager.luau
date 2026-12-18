@@ -1376,7 +1376,7 @@ function AudioManager.PlayZombieEvent(eventName: string, zombieType: string, wor
 				minIntervalSec = 0.16,
 			})
 		end
-	elseif ev == "Special" or ev == "Glitch" or ev == "Summon" then
+	elseif ev == "Special" or ev == "Glitch" or ev == "Summon" or ev == "capacite_speciale" or ev == "Ability" then
 		local spec = AudioConfig.ResolveZombieSound(zType, "capacite_speciale")
 		if spec then
 			local isBoss = isBossOrMiniBossZombie(zType)

@@ -82,8 +82,22 @@ export type ZombieRigHandle = {
 }
 
 local trackedRigs: { [Model]: ZombieRigHandle } = {}
+local rigConnections: { [Model]: { RBXScriptConnection } } = {}
 local destroyingHooked: { [Model]: boolean } = {}
 local lastBossStompByModel: { [Model]: number } = {}
+
+local function cleanupZombieRig(model: Model)
+	local conns = rigConnections[model]
+	if conns then
+		for _, c in ipairs(conns) do
+			c:Disconnect()
+		end
+		rigConnections[model] = nil
+	end
+	trackedRigs[model] = nil
+	destroyingHooked[model] = nil
+	lastBossStompByModel[model] = nil
+end
 local controllerTrove: any = nil
 local localPlayerRef: Player? = nil
 local vfxManagerRef: any = nil
@@ -249,6 +263,13 @@ function ZombieAnimationController.RegisterZombieModel(model: Model, isFreshSpaw
 		lastLocalCF = lastLocalCF,
 	}
 
+	if rigConnections[model] then
+		for _, c in ipairs(rigConnections[model]) do
+			c:Disconnect()
+		end
+		rigConnections[model] = nil
+	end
+
 	local healAttrConn = model:GetAttributeChangedSignal("HealCastTick"):Connect(function()
 		ZombieAnimationController.TriggerAction(model, "ZHealCast")
 	end)
@@ -261,28 +282,17 @@ function ZombieAnimationController.RegisterZombieModel(model: Model, isFreshSpaw
 	end)
 
 	trackedRigs[model] = handle
-	if not destroyingHooked[model] then
-		destroyingHooked[model] = true
-		model.Destroying:Connect(function()
-			healAttrConn:Disconnect()
-			frozenAttrConn:Disconnect()
-			buffAttrConn:Disconnect()
-			trackedRigs[model] = nil
-			destroyingHooked[model] = nil
-			lastBossStompByModel[model] = nil
-		end)
-	else
-		model.Destroying:Connect(function()
-			healAttrConn:Disconnect()
-			frozenAttrConn:Disconnect()
-			buffAttrConn:Disconnect()
-		end)
-	end
+	local connsList: { RBXScriptConnection } = { healAttrConn, frozenAttrConn, buffAttrConn }
+	rigConnections[model] = connsList
+	destroyingHooked[model] = true
+	local destroyingConn = model.Destroying:Connect(function()
+		cleanupZombieRig(model)
+	end)
+	table.insert(connsList, destroyingConn)
 
-	-- Déclenche l'animation R3 d'apparition + son d'arrivée à l'entrée fraîche sur la parcelle
+	-- Déclenche l'animation R3 d'apparition (l'audio ZombieSpawn/Boss_Arrival est géré en propriétaire unique par VFXManager)
 	if isFreshSpawn == true and not handle.isDead then
 		ZombieAnimationController.TriggerAction(model, "ZSpawn")
-		AudioManager.PlayZombieEvent("ZombieSpawn", zType, pos)
 	end
 
 	return handle
@@ -770,7 +780,7 @@ function ZombieAnimationController.Init(options: { LocalPlayer: Player?, VFXMana
 		local cullCount = 0
 		for model, handle in pairs(trackedRigs) do
 			if not model.Parent or not handle.rootPart.Parent then
-				trackedRigs[model] = nil
+				cleanupZombieRig(model)
 			else
 				local dist = (handle.rootPart.Position - refPos).Magnitude
 				if dist <= CULL_DISTANCE_STUDS then
@@ -791,8 +801,12 @@ function ZombieAnimationController.Destroy()
 		controllerTrove:Destroy()
 		controllerTrove = nil
 	end
+	for model in pairs(table.clone(rigConnections)) do
+		cleanupZombieRig(model)
+	end
 	vfxManagerRef = nil
 	table.clear(trackedRigs)
+	table.clear(rigConnections)
 	table.clear(destroyingHooked)
 	table.clear(lastBossStompByModel)
 end

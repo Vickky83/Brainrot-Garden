@@ -593,8 +593,7 @@ function PlantAbilities.TickPassive(
 					local hasMetalOrShield = (tonumber(z.shieldHp) or 0) > 0
 						or z.potArmorActive == true
 						or z.mirrorActive == true
-						or z.typeId == "ZombieCone"
-						or z.typeId == "ZombieConeTriple"
+						or ((z.typeId == "ZombieCone" or z.typeId == "ZombieConeTriple") and z.coneStripped ~= true)
 					if hasMetalOrShield then
 						local dx = (tonumber(z.localX) or 0) - plant.localX
 						local dz = (tonumber(z.localZ) or 0) - plant.localZ
@@ -612,6 +611,10 @@ function PlantAbilities.TickPassive(
 				bestTarget.potArmorActive = false
 				bestTarget.mirrorActive = false
 				bestTarget.mirrorReflectsLeft = 0
+				local wasConeZombie = bestTarget.typeId == "ZombieCone" or bestTarget.typeId == "ZombieConeTriple"
+				if wasConeZombie then
+					bestTarget.coneStripped = true
+				end
 				if bestTarget.model and bestTarget.model.Parent then
 					bestTarget.model:SetAttribute("ShieldHp", math.round(bestTarget.shieldHp))
 					local shieldPart = bestTarget.model:FindFirstChild("FrontShield")
@@ -622,6 +625,14 @@ function PlantAbilities.TickPassive(
 						local eq = bestTarget.model:FindFirstChild(eqName, true)
 						if eq then
 							eq:Destroy()
+						end
+					end
+					if wasConeZombie then
+						for _, coneName in ipairs({ "Cone", "Cone_1", "Cone_2", "Cone_3" }) do
+							local conePart = bestTarget.model:FindFirstChild(coneName, true)
+							if conePart then
+								conePart:Destroy()
+							end
 						end
 					end
 				end
@@ -695,8 +706,10 @@ function PlantAbilities.TickPassive(
 					if not isBossUnit then
 						z.localX = math.min(maxSpawnX, (tonumber(z.localX) or 0) + pushStuds)
 					end
-					z.slowTimer = math.max(tonumber(z.slowTimer) or 0, 2.5)
-					z.slowFactor = math.min(tonumber(z.slowFactor) or 1.0, 0.45)
+					if not z.immuneSlow then
+						z.slowTimer = math.max(tonumber(z.slowTimer) or 0, 2.5)
+						z.slowFactor = math.min(tonumber(z.slowFactor) or 1.0, 0.45)
+					end
 					-- Interrompt la charge Bélier et le saut à la perche Parkour
 					z.isRamming = false
 					z.ramTimer = 0
@@ -857,8 +870,10 @@ function PlantAbilities.OnProjectileHit(
 				local dz = (tonumber(z.localZ) or 0) - (tonumber(hitZombie.localZ) or 0)
 				if (dx * dx + dz * dz) <= rSq then
 					z.gelAmplifyUntil = now + 3.5
-					z.slowTimer = math.max(tonumber(z.slowTimer) or 0, tonumber(proj.slowDuration) or 3.0)
-					z.slowFactor = math.min(tonumber(z.slowFactor) or 1.0, tonumber(proj.slowFactor) or 0.52)
+					if not z.immuneSlow then
+						z.slowTimer = math.max(tonumber(z.slowTimer) or 0, tonumber(proj.slowDuration) or 3.0)
+						z.slowFactor = math.min(tonumber(z.slowFactor) or 1.0, tonumber(proj.slowFactor) or 0.52)
+					end
 				end
 			end
 		end
@@ -904,11 +919,12 @@ function PlantAbilities.OnProjectileHit(
 		end
 	end
 
-	-- 2. Pyro-Cryo : +18 % contre bouclier ou zombie blindé
+	-- 2. Pyro-Cryo : +18 % contre bouclier ou zombie blindé (Carapace / ChefMétal)
 	local shieldMult = tonumber(synMods.shieldDamageMult) or 1.0
 	if shieldMult > 1 and hitZombie then
 		local hasShieldOrArmor = (tonumber(hitZombie.shieldHp) or 0) > 0
-			or hitZombie.hasArmor == true
+			or (tonumber(hitZombie.armorMultiplier) or 1) < 0.99
+			or hitZombie.potArmorActive == true
 			or hitZombie.typeId == "ZombieBouclier"
 		if hasShieldOrArmor then
 			finalRaw *= shieldMult

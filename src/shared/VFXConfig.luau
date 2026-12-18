@@ -485,7 +485,7 @@ VFXConfig.MUZZLE_SOCKETS = {
 	},
 	Muzzle_Heal = {
 		flashSize = 1.05,
-		trailKey = "SparkleBubble",
+		trailKey = "EnergyRibbon",
 		trailLifetime = 0.22,
 	},
 	Orb_Top = {
