@@ -1,20 +1,24 @@
 # Playbook Qualité 3D & Pipeline Rapide — Capitalisation du Pilote (`7/7`)
 
-> **Objectif :** Capitaliser **tout ce qui a été appris et validé** sur les 7 personnages du Pilote (`RafflesiaToxique`, `PimentTurbo`, `BambouSniper`, `DioneeCroqueuse`, `MaisPopcorn`, `LotusCristal`, `ZombieBasique`) pour que **les 49 personnages restants** atteignent le standard **PvZ Garden Warfare 2 / Vinyl Chaos Pop** dès le Round 1/2, en lots maîtrisés de **`<= 10` personnages**.
+> **Objectif :** Capitaliser **tout ce qui a été appris et validé** sur les **7 personnages du Pilote** (`RafflesiaToxique`, `PimentTurbo`, `BambouSniper`, `DioneeCroqueuse`, `MaisPopcorn`, `LotusCristal`, `ZombieBasique` — `v239`) et les **10 plantes du Lot 1** (`v242` / commit `79e3b27`) pour que les personnages restants atteignent le standard **PvZ Garden Warfare 2 / Vinyl Chaos Pop** en **Mode Artisan strict : maximum `2` personnages en même temps**.  
+> **Règle permanente associée :** [regles-3d-artisan.md](file:///c:/Users/steve/Desktop/Roblox/.agents/rules/regles-3d-artisan.md) *(toujours active — priorité absolue).*
 
 ---
 
-## 1. Découpage Obligatoire des 49 Personnages Restants en 5 Lots (`10 + 10 + 10 + 10 + 9`)
+## 1. Rythme Obligatoire Mode Artisan : Maximum `2` Personnages en Même Temps
 
-| Lot | Composition (`<= 10`) | Focus Qualité Principal |
+- **Acquis validé et intouchable (`17 / 56`) :** les **7 Pilotes (`v239`)** + les **10 plantes du Lot 1 (`v242` / commit `79e3b27`)** (`AnanasBass`, `BananeGlissade`, `OrchideeAimant`, `TrefleStonks`, `AloeDocteur`, `CitrouilleBunker`, `OignonPleureur`, `DragonfruitOmega`, `MentheChill`, `CactusTungTung`). Ne jamais les casser ni les écraser sans demande explicite.
+- **❌ Fin du rythme « 10 par 10 » :** le Lot 2 (`v246` et `v248`) lancé en gros lot a été **REJETÉ visuellement par Victoria**. Il est désormais **STRICTEMENT INTERDIT de lancer plus de `2` personnages en même temps**.
+- **Prochaine étape immédiate (2 étalons uniquement) :** refaire proprement **`PistoSigma`** et **`ZombieParkour`** en Mode Artisan strict, et obtenir le **feu vert visuel explicite de Victoria** avant toute sauvegarde Studio et avant d'enchaîner 2 par 2.
+
+| Groupe de personnages restants | Contenu | Focus Qualité Principal |
 | :--- | :--- | :--- |
-| **Lot 1 (10 Plantes — Priorité P0/P1)** | `AnanasBass`, `BananeGlissade`, `OrchideeAimant`, `TrefleStonks`, `AloeDocteur`, `CitrouilleBunker`, `OignonPleureur`, `DragonfruitOmega`, `MentheChill`, `CactusTungTung` | 6 organes séparables, zéro barre au cou, mains tenant les armes/accessoires, visages sculptés, zéro `_CategorySocle` |
-| **Lot 2 (10 Plantes/Zombies — Plantes Restantes + Zombies P0)** | **5 Plantes restantes :** `PistoSigma`, `NoixGigaChad`, `ChampiAcide`, `BombaBrainrot`, `TournesolSkibidi` + **5 Zombies P0 :** `ZombieGigogne`, `ZombieTambour`, `ZombieTitanChantier`, `ZombieParkour`, `ZombieCone` | Finition des 21/21 Plantes + refonte totale `Mesh_Body` continu 17 os des 5 premiers Zombies (repartir de `v206` + Réf, zéro tête clonée) |
-| **Lot 3 (10 Zombies — Vague Spéciaux & Équipements)** | `ZombieInfirmier`, `ZombieCatapulte`, `ZombieRoller`, `ZombieChefMetal`, `ZombieBelier`, `ZombieConeTriple`, `ZombieBouclier`, `ZombieSprinter`, `ZombieVRGlitch`, `ZombieInvoqueur` | `Mesh_Body` continu, jonctions invisibles, `17` os (`Hat` inclus), équipements gameplay séparables propres |
-| **Lot 4 (9 Zombies + 1 Herbe — Bouclage 25/25 Zombies)** | **9 Zombies restants :** `ZombieTresor`, `ZombieMini`, `ZombieCryo`, `ZombieBoss`, `ZombieBarilTox`, `ZombieAspiCash`, `ZombieRuche`, `ZombieFumee`, `ZombieMiroir` + **1 Herbe :** `CramponPousse` | Finition des 25/25 Zombies (Boss imposant + armures/équipements nets) + lancement des Herbes Criardes |
-| **Lot 5 (9 Herbes Criardes — Bouclage 10/10 Herbes)** | `ChocRacine`, `DivaFleur`, `RougiPousse`, `RigolHerbe`, `TruffeRoi`, `RonceRage`, `RonflHerbe`, `PitiePousse`, `Paniquille` *(+ synchro 4 alias legacy `HerbeHurlante`, `RonceBrainrot`, `MandragoreDoree`, `TruffeSkibidi`)* | Grande lisibilité mobile (`3.2–4.6` st selon rareté), hitbox/clic confortables téléphone, visages expressifs drôles, zéro palette carrée |
+| **Étalons prioritaires (`2` max)** | **`PistoSigma`** + **`ZombieParkour`** | Prouver la qualité Mode Artisan sur 1 plante + 1 zombie avant la suite |
+| **Plantes Base restantes (par `2` max)** | `NoixGigaChad`, `ChampiAcide`, `BombaBrainrot`, `TournesolSkibidi` | 6 organes séparables, fidélité totale aux sets `docs/preparation_5_plantes_base/images/`, zéro `_CategorySocle` |
+| **Zombies restants (par `2` max)** | `ZombieGigogne`, `ZombieTambour`, `ZombieTitanChantier`, `ZombieCone`, `ZombieInfirmier`, `ZombieCatapulte`, `ZombieRoller`, `ZombieChefMetal`, `ZombieBelier`, `ZombieConeTriple`, `ZombieBouclier`, `ZombieSprinter`, `ZombieVRGlitch`, `ZombieInvoqueur`, `ZombieTresor`, `ZombieMini`, `ZombieCryo`, `ZombieBoss`, `ZombieBarilTox`, `ZombieAspiCash`, `ZombieRuche`, `ZombieFumee`, `ZombieMiroir` | `Mesh_Body` continu sans découpe mannequin, `17` os, dents 100 % verticales (§16), seuls les équipements gameplay séparables |
+| **Herbes Criardes finalisées (`2` uniquement, §11)** | `Paniquille`, `PitiePousse` *(ne PAS toucher aux 8 autres herbes sans PNG finalisés)* | Grande lisibilité mobile, visages expressifs drôles, zéro palette carrée |
 
-*Règle : Chaque lot de `<= 10` fait l'objet d'un brief Nano Banana groupé avant lancement, de builds hybrides parallèles (`3–4` CLI + vitrine live Blender), d'audits zone par zone et d'une présentation claire à l'utilisateur.*
+*Règle : chaque duo de **maximum `2` personnages** fait l'objet d'un brief Nano Banana dédié, de 2 artistes séparés écrivant 2 scripts 100 % indépendants (`CandA` fidèle vs `CandB` stylisé), d'un passage par le **Juge Beauté visuel pur** (4 gros plans + comparaison avec un des 7 Pilotes, veto total), d'un **Vérificateur Technique séparé**, puis d'une présentation honnête à Victoria avant toute sauvegarde Studio.*
 
 ---
 
@@ -37,7 +41,7 @@
    - Reliefs pectoraux/abdos **sculptés en continu** dans la surface du torse (zéro boule ou sphère collée sur le ventre).
 
 ### C. UV, Atlas PBR & Tuiles Nano Banana
-1. **Tuiles peintes Nano Banana (`image-generator`) :** demandées en **lots groupés de 10 personnages**, 100 % flat albedo seamless, converties en `.png` sous `blender/assets/rework_v228/nano_banana_tiles/<Perso>/`.
+1. **Tuiles peintes Nano Banana (`image-generator`) :** préparées pour **maximum `2` personnages en même temps**, 100 % flat albedo seamless, converties en `.png` sous `blender/assets/rework_v228/nano_banana_tiles/<Perso>/`.
 2. **Coutures UV (`seam_offset`) :** **TOUJOURS placées à l'arrière ou côté caché** (`theta = pi` ou face interne), jamais au milieu du visage, du front ni du dos visible avec gradient cassant.
 3. **Atlas `1024×1024` (`uv_atlas_compositor.py` + `self_check_atlas`) :** **`0.0%` UV overlap**, **`0.0%` OOB**, **`>= 6 px` margin / `100%` dilation**, **`0` Emissive texture (`hasEmissiveTexture = false`)**, décals SSAA 2× nets.
 
@@ -57,14 +61,19 @@
 
 ---
 
-## 3. Workflow Rapide Validé (Mode Hybride Parallèle + Studio)
-1. **Préparation Lot (`<= 10`) :** Brief groupé des tuiles Nano Banana + liste des références exactes (`Référence` + `v206` si meilleur).
-2. **Compétition Parallèle (`3–4` Blender CLI `--background`) :**
-   - Génération `CandA` (fidèle) vs `CandB` (stylisé) avec éclairage `AgX` 3-points unifié, cadrage ~75 %, planche 5 colonnes + vue éclatée / `rig_stress`.
-   - Tech Gate automatique (`qa_check(profile="roblox")`, `self_check_atlas`, `verify_glb_budget`, vérification sockets GLB).
-   - Juge Beauté + Critique Zone par Zone → Polish immédiat ou fusion A+B si nécessaire.
-3. **Vitrine Live Blender (`Blender_Official` MCP) :** chargement en mode `MATERIAL` (`read_homefile(use_empty=True, use_factory_startup=True)`) + capture/vidéo devant l'utilisateur.
-4. **Intégration Studio Automatisée & Règle Anti-Régression `PlantParts` :**
+## 3. Workflow Mode Artisan Strict (Maximum `2` Personnages en Même Temps)
+1. **Préparation (max `2` personnages) :** ouvrir les images des **7 Pilotes** et les références exactes, préparer les tuiles Nano Banana dédiées.
+2. **2 Artistes Indépendants (`CandA` fidèle vs `CandB` stylisé) :**
+   - **2 scripts 100 % indépendants** écrits par **2 artistes séparés** (interdiction absolue de fichiers `*_common.py` / `*_builder.py` partagés ou d'interrupteurs `stylized_b` / `variant` / `CFG`).
+   - Passage obligatoire du **script cadenas** bloquant toutes les interdictions (§17) **avant tout rendu**.
+   - Éclairage `AgX` 3-points unifié, cadrage ~75 %, planche comparative + vue éclatée / `rig_stress` + **4 gros plans obligatoires (visage, mains, torse, pieds)**.
+3. **2 Vérificateurs Strictement Séparés (JAMAIS fusionnés) :**
+   - **Juge Beauté (visuel pur) :** ne regarde **QUE les images** (zéro lecture de code ni JSON), inspecte les **4 gros plans obligatoires** + compare à un des **7 Pilotes**, avec **pouvoir de veto total**. Si la base est ratée, on reconstruit proprement (interdiction des rustines `if retouch` / `build_retouch.py`).
+   - **Vérificateur Technique séparé :** `qa_check(profile="roblox")`, `self_check_atlas`, `verify_glb_budget`, vérification sockets GLB / armature 17 os / dents verticales §16.
+4. **Présentation honnête à Victoria AVANT toute sauvegarde Studio :**
+   - Ne jamais déposer de rendus non vérifiés dans `docs/previews/`.
+   - Présenter les rendus validés en français simple et **attendre le feu vert visuel explicite de Victoria** avant d'intégrer ou sauvegarder dans Roblox Studio (`save_place`). Ne jamais publier le jeu.
+5. **Intégration Studio Automatisée & Règle Anti-Régression `PlantParts` (uniquement après feu vert de Victoria) :**
    - Extraction JSON des sockets depuis `*_winner.blend` (`Organ_` retiré avant `<Slot>_`) → Upload Open Cloud `/assets/v1/assets` → Calibration automatique dans `Jardin1212` (`studio_calibrate_batch.luau`).
    - **Synchronisation DOUBLE OBLIGATOIRE pour chaque plante modulaire :** mettre à jour **`ReplicatedStorage.Assets.Plants.<Espece>`** ET copier chacun des 6 `Organ_<Slot>` (en détruisant tout `Motor6D` interne résiduel, avec `Anchored=true, CanCollide=false, Massless=false`, `ReworkVersion`, `OpenCloudAssetId` et sockets conservés) vers **`ReplicatedStorage.Assets.PlantParts/{Bases,Stems,Cores,Heads,Limbs,Hats}/<Espece>`** — car `PlantAssembler.AssemblePlant` (parcelles en jeu, Labo, hybrides) lit exclusivement `Assets.PlantParts` !
    - Vérification automatique des portraits **Boutique** / **Codex** (`ViewportFrame`s sans texture cassée) + contrôle visuel **en Playtest sur la pelouse** (plantes pures, hybride + `ZombieBasique`/zombies) avant toute sauvegarde (`save_place`).
@@ -134,14 +143,14 @@ Pour chaque personnage validé (Pilotes + Lots 1 à 5), créer systématiquement
 
 ---
 
-### 14. Enseignements Lot 1 (`10/10` Plantes) : Standard « GW2 Rich Painted V2 » & Préparation Lot 2
-*(Capitalisation verrouillée avant la pause de validation du Lot 1 — à appliquer d'office dès le Round 1 sur les Lots 2 à 5.)*
+### 14. Enseignements Lot 1 (`10/10` Plantes) : Standard « GW2 Rich Painted V2 » pour la Suite
+*(Capitalisation verrouillée sur le Lot 1 validé `v242` — à appliquer d'office sur tous les personnages restants, 2 par 2 en Mode Artisan.)*
 
 1. **Gate technique strict `verify_recipe_richness` (« GW2 Rich Painted V2 ») :**
    - `0` tuile Nano Banana oubliée (`unused_tiles == []`), `0` aplat hex nu sur vêtements/cuirs/tissus/accessoires.
    - `tile_opacity` **`0.82 – 1.0`**, `tile_scale` **`1.4 – 3.0`** max (jamais `6–24×`), `tint_strength` **`<= 0.20`**, `tile_height_strength` **`0.22 – 0.42`**.
    - **Bake Cycles Warm AO + Pointiness Cavity/Edge + gradient vertical Z** obligatoire avec **ombre AO chaude et saturée** `(0.82, 0.56, 0.44)` (jamais grisâtre ni pastel délavé) + protection des blancs neutres.
-2. **Bibliothèque Partagée `_shared_lot1/` (`6` tuiles utilitaires réutilisables Lots 2–5) :**
+2. **Bibliothèque Partagée `_shared_lot1/` (`6` tuiles utilitaires réutilisables pour la suite) :**
    - Stockée sous `blender/assets/rework_v228/nano_banana_tiles/_shared_lot1/` :
      - `tile_streetwear_cap_denim.png` (sergé/toile streetwear anthracite)
      - `tile_worn_saddle_leather.png` (cuir châtaigne peint GW2)
@@ -157,34 +166,34 @@ Pour chaque personnage validé (Pilotes + Lots 1 à 5), créer systématiquement
    - Lorsque deux candidates ont des forces complémentaires (ex. côtes 3D profondes de `A` + armure Juggernaut de `B`), fusionner explicitement le meilleur des deux plutôt que forcer un choix binaire sous-optimal.
 6. **Contrôles Systématiques Non Négociables avant Studio :**
    - `0.0 %` UV overlap sur toutes les zones héroïques (`6/6` organes), Mat-Velouté Roblox PBR (`0` Emissive, `AlphaMode.Opaque`), `verify_glb_budget.py` `0` erreur, **double-synchro Studio obligatoire** (`ReplicatedStorage.Assets.Plants` + `ReplicatedStorage.Assets.PlantParts/{Bases,Stems,Cores,Limbs,Heads,Hats}`), `0` `_CategorySocle`, **`6` organes séparables + sockets exacts**, et **Kit Source Variante complet** archivé sous `archive/v6_production_kits/<lot>/<Espece>/`.
-7. **Nouvelle Source de Référence Prioritaire pour le Lot 2 (`5 Plantes de Base Restantes` + Premiers Zombies) :**
+7. **Source de Référence Prioritaire pour les `5 Plantes de Base Restantes` :**
    - Pour les **5 plantes de base restantes** (`PistoSigma`, `TournesolSkibidi`, `NoixGigaChad`, `BombaBrainrot`, `ChampiAcide` — `CactusTungTung` étant déjà fait et verrouillé en Lot 1), utiliser en **priorité absolue** les nouveaux sets multi-vues modernes dans :
      - **`C:\Users\steve\Desktop\Roblox\docs\preparation_5_plantes_base\images\`** (`01_PistoSigma`, `02_TournesolSkibidi`, `04_NoixGigaChad`, `05_BombaBrainrot`, `06_ChampiAcide` — sets complets `plante_complete.png`, `vue_face/dos/profils/dessus/3q`, `vue_explosee_organes.png`, `variation_A/B/C`, `attaque.png`), en remplacement des anciennes références `v206`.
 
 
 ---
 
-## §15 — Leçons Capitalisées du Lot 2 (`5 Plantes Base` Vague A + `5 Zombies P0` Vague B — `v246`)
+## §15 — Rejet Visuel du Lot 2 (`v246` & `v248`) & Retour aux Réglages Doux du Lot 1
 
-1. **Standard « Profondeur Sculptée + AO Fort » (suite au veto R1 sur Vague A) :**
-   - `uv_atlas_compositor.py` & `blender_pilot_common.py` : utiliser `ao_strength = 0.48–0.62` avec teinte sombre saturée (jamais un gris délavé), `normal_strength = 3.2–4.2`, éclairage 3-points contrasté avec rim light sur toutes les vues Jury, et `verify_recipe_richness` obligatoire.
-   - **NoixGigaChad R4 (reconstruction complète) :** ne jamais rafistoler un modèle R1 jugé hideux ; repartir sur une anatomie musculeuse sculptée en 3D (pectoraux, abdos, biceps, arcades sourcilières GigaChad, couronne royale).
-2. **Qualité AO sur Zombies `Mesh_Body` & Équipements (`distance = 0.45` + isolation des membres) :**
-   - Pour les zombies multi-membres ou portant des accessoires larges (`ZombieParkour`, `ZombieTambour`, `ZombieGigogne`, `ZombieTitanChantier`), baker l'AO Cycles avec `distance = 0.45` (et isoler provisoirement les pièces/membres qui projettent de faux noirs sous les coudes ou l'entrejambe) afin d'obtenir un `mean_ao` propre (`0.74–0.77`) sans taches noires artificielles aux articulations.
-3. **Calibration Roblox Studio des Plantes (`PivotTo(0, 0.25, 0)`) & Noms `_Mesh` :**
-   - `Root` fait `0.5` stud de haut (`center.Y = 0.25`), donc `PivotTo(CFrame.new(0, 0.25, 0))` avant de cloner vers `Assets.PlantParts` verrouille strictement `baseBottomY = 0.0000` et `bbMinY = 0.0000`.
-   - Gérer les variantes de nommage Open Cloud (`Organ_*_Mesh`, ex. `ChampiAcide`) via `findMeshPart` pour préserver `PreserveAuthoredSockets = true` sur `Core`/`Limbs`/`Head`.
-4. **Calibration Roblox Studio des Armatures Zombies (`ZombieTitanChantier` floor-snap) :**
-   - Si un `.glb` zombie importe avec son `Bone:Root` surélevé (ex. `Y = 1.0 m`), décaler explicitement `Mesh_Body`, `Equip_*` et `Root` de `-meshMinY` et ajuster `Motor6D.C0` pour verrouiller `bbMinY = 0.000` et `meshMinY = 0.000`, face `-X` (`Thigh.L` `+Z`, `Thigh.R` `-Z`).
-5. **Rendu Showcase Blender 5.3 sans Viewport Actif MCP :**
-   - `bpy.ops.import_scene.gltf` sur armatures via MCP exige `with bpy.context.temp_override(window=win, area=area3d, region=reg3d):`, et le rendu vidéo Blender 5.3 utilise `scene.render.image_settings.media_type = 'VIDEO'` (en remplacement de `file_format = 'FFMPEG'`).
+> **⚠️ Le Lot 2 (`v246` et `v248`) a été REJETÉ visuellement par Victoria.** Les réglages agressifs testés pendant le Lot 2 (`ao_strength = 0.48–0.62`, `normal_strength = 3.2–4.2`) sont **officiellement supprimés** car ils salissaient les modèles et cassaient le rendu doux validé sur les 7 Pilotes et le Lot 1.
+
+1. **Retour obligatoire aux réglages doux du Lot 1 (`uv_atlas_compositor.py` & `blender_pilot_common.py`) :**
+   - **`ao_strength = 0.28`** (teinte chaude douce `(0.82, 0.56, 0.44)` — jamais d'ombres noires ou gris sale),
+   - **`cavity_strength = 0.14`**, **`edge_strength = 0.12`**, **`grad_strength = 0.07`**,
+   - **`normal_strength = 2.0`** (relief propre sans écraser les visages),
+   - **`Roughness` Mat-Velouté §10 conservé (`0.72 – 0.92`)**.
+2. **Reconstruction propre plutôt que rustines :** si un modèle a une mauvaise base, on le reconstruit proprement depuis zéro ; les rustines `if retouch` / `build_retouch.py` sont interdites.
+3. **Notes techniques neutres de calibration Roblox Studio / Blender 5.3 :**
+   - Plantes : `Root` fait `0.5` stud de haut (`center.Y = 0.25`) ; verrouiller `baseBottomY = 0.0000` et `bbMinY = 0.0000` et gérer les noms `_Mesh` pour préserver `PreserveAuthoredSockets = true` sur `Core`/`Limbs`/`Head`.
+   - Zombies : si un `.glb` importe avec `Bone:Root` surélevé, recaler `Mesh_Body`, `Equip_*` et `Root` de `-meshMinY` pour verrouiller `bbMinY = 0.000` et face `-X`.
+   - Blender 5.3 : `bpy.ops.import_scene.gltf` via MCP exige `temp_override`, et le rendu vidéo utilise `scene.render.image_settings.media_type = 'VIDEO'`.
 
 
 ---
 
 ## §16 — Loi Absolue Dentition Zombies, Yeux 3D & Orientation d'Équipements (Retours Lot 2)
 
-1. **Dents 100 % Verticales sur TOUS les Zombies (Lot 2, Lot 3, Lot 4 — Zéro Exception) :**
+1. **Dents 100 % Verticales sur TOUS les Zombies (Zéro Exception) :**
    - **Dents supérieures :** poussent **vers le bas (`-Z`)** depuis la gencive supérieure (inclinaison organique maximale `<= 8°`).
    - **Dents inférieures :** poussent **vers le haut (`+Z`)** depuis la gencive inférieure (inclinaison organique maximale `<= 8°`).
    - **INTERDICTION ABSOLUE** des dents horizontales / pointant vers l'avant (`+Y` / `+X`).
@@ -196,3 +205,23 @@ Pour chaque personnage validé (Pilotes + Lots 1 à 5), créer systématiquement
 
 3. **Orientation Fonctionnelle des Équipements (`Equip_*`) :**
    - Vérifier physiquement la pose de jeu : un tambour (`Equip_BassDrum`) doit être posé **à l'horizontale légèrement incliné vers l'avant (`~25°`)** devant la taille, **peau blanche vers le haut / les mailloches** (jamais posé sur le flanc).
+
+---
+
+## §17 — Interdictions Absolues & Organisation Mode Artisan (Verrouillées dans `.agents/rules/regles-3d-artisan.md`)
+
+1. **Beauté et fidélité avant tout :** aucun modèle n'est validé s'il ne ressemble pas clairement à son image de référence. Zéro excuse « simplifié pour téléphone » ou « invisible à distance de jeu ».
+2. **Interdictions absolues (à bloquer automatiquement par script cadenas avant tout rendu) :**
+   - **INTERDIT :** fichiers `*_common.py` / `*_builder.py` partagés ou interrupteurs `stylized_b` / `variant` / `CFG` pour faire de faux candidats A et B.
+   - **INTERDIT :** `Voxel Remesh`, `Boolean`, `Decimate` et `QuadriFlow` sur les visages et corps organiques.
+   - **INTERDIT :** boudins anguleux de 10 côtés ou moins (`segs <= 10`) pour des paupières, lèvres, sourcils, yeux ou doigts.
+   - **INTERDIT :** rustines `if retouch` ou `build_retouch.py` sur un modèle raté (si la base est mauvaise, on reconstruit proprement).
+   - **INTERDIT :** lancer plus de **`2` personnages en même temps**.
+   - **INTERDIT :** fusionner le **Juge Beauté** et le **Vérificateur Technique** dans un seul agent.
+   - **INTERDIT :** mettre des rendus non vérifiés dans `docs/previews/`, sauvegarder Roblox Studio avant le feu vert visuel de Victoria, ou publier le jeu.
+3. **Organisation obligatoire :**
+   - **2 artistes séparés** écrivant **2 scripts 100 % indépendants** (`CandA` fidèle, `CandB` stylisé).
+   - **1 Juge Beauté** qui ne regarde **QUE les images** (zéro lecture de code ni JSON), avec **4 gros plans obligatoires** (visage, mains, torse, pieds) + **comparaison avec un des 7 Pilotes**, et **pouvoir de veto total**.
+   - **1 Vérificateur Technique séparé**.
+4. **Reprise après crash ou changement de chef d'équipe :** le nouveau chef **DOIT** relire [regles-3d-artisan.md](file:///c:/Users/steve/Desktop/Roblox/.agents/rules/regles-3d-artisan.md) et ouvrir les images des **7 Pilotes** avant de lancer quoi que ce soit.
+5. **Communication avec Victoria :** français simple (niveau étudiante de 22 ans en DAEU A, pas dev), phrases courtes, exemples concrets, zéro jargon sans explication, honnêteté totale sur ce qui est beau et ce qui est raté.
