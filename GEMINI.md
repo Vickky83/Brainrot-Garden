@@ -8,7 +8,8 @@ Lorsqu'une nouvelle conversation ou un **nouveau compte Google Antigravity** ouv
 4. **À la fin de chaque étape validée**, mettre à jour :
    - Le **sous-plan actif** concerné dans `docs/plans/` (statut `✅ FAIT` + preuves/IDs vérifiés) + son fichier Google Drive associé,
    - Le **Master Index** `PLAN_50_ETAPES_BRAINROT_GARDEN.md` + son fichier Google Drive (`ID: 16GiH1OUTnHxXBVU-Wp-m0vNGAiCD_uv8`) via `gdrive mutate update`,
-   - `SESSION_HANDOFF.md` (état courant, nouveaux IDs, version Studio, prochaine étape).
+   - `SESSION_HANDOFF.md` (état courant, nouveaux IDs, version Studio, prochaine étape),
+   - **Git local + GitHub (`origin/main`) :** faire automatiquement un `git add .` → `git commit -m "<étape / résumé>"` → `git push origin main` (après vérification `selene` / playtest / `save_place`). Des commits locaux intermédiaires peuvent aussi être faits pendant un gros chantier sans attendre le push final.
 
 ## 2. Langue, Style & Commentaires
 - Toujours répondre à l'utilisateur **en français**, de façon claire, structurée et avec des liens cliquables `file:///`.
@@ -52,4 +53,5 @@ Lorsqu'une nouvelle conversation ou un **nouveau compte Google Antigravity** ouv
 ## 6. Vérification Studio, Lint & Sauvegarde
 - Vérifier toute intégration dans `Jardin1212` (`placeId: 134785016459221`, `universeId: 10786076731`, `creatorUserId: 1707725392`, dernière sauvegarde vérifiée : **`version 177`**, non publiée) par `screen_capture` inspectée visuellement + playtest (`0` erreur Lua de gameplay) + `save_place`.
 - Linter tout nouveau fichier `.luau` avec `selene` (`0` erreur) et le formater proprement (`stylua`).
+- **Git & GitHub (`https://github.com/Vickky83/Brainrot-Garden.git`, branche `main`) :** dépôt local + distant configurés avec `.gitignore` (exclut les gros binaires `.blend`, `.glb`, `.png`, `.mp4`, `archive/`, `docs/previews/`). Sauvegarder en local (`git commit`) pendant les chantiers importants et **pousser automatiquement sur `origin/main` à la fin de chaque étape validée** (uniquement sur code propre/vérifié, jamais en cours de test).
 - Ne jamais prétendre qu'un test ou un upload a réussi sans sortie d'outil réussie.
