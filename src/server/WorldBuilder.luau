@@ -245,6 +245,7 @@ local function sanitizeWeedZoneInstances(weedZone: Instance)
 				desc.CanCollide = false
 				desc.CanQuery = false
 				desc.CanTouch = false
+				desc.CastShadow = false
 			elseif isParasiticDebugPart(desc) then
 				desc:Destroy()
 			end
@@ -315,6 +316,8 @@ local function createPart(props: {
 	material: Enum.Material?,
 	anchored: boolean?,
 	canCollide: boolean?,
+	canTouch: boolean?,
+	castShadow: boolean?,
 	transparency: number?,
 	shape: Enum.PartType?,
 	parent: Instance,
@@ -327,7 +330,13 @@ local function createPart(props: {
 	part.Material = props.material or Enum.Material.SmoothPlastic
 	part.Anchored = if props.anchored ~= nil then props.anchored else true
 	part.CanCollide = if props.canCollide ~= nil then props.canCollide else true
+	part.CanTouch = if props.canTouch ~= nil then props.canTouch else (part.CanCollide == true)
 	part.Transparency = props.transparency or 0
+	if props.castShadow ~= nil then
+		part.CastShadow = props.castShadow
+	elseif part.Transparency >= 0.99 or props.name == "CenterDash" or props.name == "DefenseLine" then
+		part.CastShadow = false
+	end
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
 	if props.shape then
@@ -348,6 +357,7 @@ local function createRootPart(model: Model): Part
 	root.CanCollide = false
 	root.CanQuery = false
 	root.CanTouch = false
+	root.CastShadow = false
 	root.TopSurface = Enum.SurfaceType.Smooth
 	root.BottomSurface = Enum.SurfaceType.Smooth
 	root.Parent = model
@@ -1071,6 +1081,8 @@ local function buildProps(propsFolder: Folder)
 			material = Enum.Material.Neon,
 			shape = Enum.PartType.Ball,
 			canCollide = false,
+			canTouch = false,
+			castShadow = false,
 			parent = propsFolder,
 		})
 		orb.CanQuery = false
@@ -1085,6 +1097,8 @@ local function buildProps(propsFolder: Folder)
 			material = Enum.Material.Neon,
 			shape = Enum.PartType.Ball,
 			canCollide = false,
+			canTouch = false,
+			castShadow = false,
 			parent = propsFolder,
 		})
 		proj.CanQuery = false
@@ -1304,6 +1318,8 @@ local function createOrganKitTemplates(
 			color = theme.hatColor,
 			material = Enum.Material.Neon,
 			canCollide = false,
+			canTouch = false,
+			castShadow = false,
 			parent = hatModel,
 		})
 		createAttachment(crownBase, "Attach_Bottom", Vector3.new(0, -0.17, 0))
@@ -1316,6 +1332,8 @@ local function createOrganKitTemplates(
 				color = theme.hatColor,
 				material = Enum.Material.Neon,
 				canCollide = false,
+				canTouch = false,
+				castShadow = false,
 				parent = hatModel,
 			})
 		end
@@ -1441,6 +1459,12 @@ end
 local function setupEnvironment()
 	Lighting.ClockTime = 10.5
 	Lighting.Brightness = 2.2
+	-- Streaming cible à 320 studs (optimisation FPS mobile / RAM)
+	pcall(function()
+		Workspace.StreamingEnabled = true
+		Workspace.StreamingMinRadius = 64
+		Workspace.StreamingTargetRadius = 320
+	end)
 	-- DefaultListenerLocation exige la capacité PluginOrOpenCloud en dehors du mode Édition/Plugin
 	pcall(function()
 		SoundService.DefaultListenerLocation = Enum.ListenerLocation.Character
@@ -1519,6 +1543,10 @@ local function buildHub(gameWorld: Folder)
 			if desc:IsA("BasePart") then
 				desc.Anchored = true
 				desc.CanCollide = false
+				desc.CanTouch = false
+				if desc.Transparency >= 0.99 or desc.Name == "Root" or desc.Name == "RootPart" then
+					desc.CastShadow = false
+				end
 			end
 		end
 		shell.Parent = weedZone
@@ -2321,6 +2349,10 @@ local function buildPlot(plotIndex: number, plotsFolder: Folder): Model
 			if desc:IsA("BasePart") then
 				desc.Anchored = true
 				desc.CanCollide = false
+				desc.CanTouch = false
+				if desc.Transparency >= 0.99 or desc.Name == "Root" or desc.Name == "RootPart" then
+					desc.CastShadow = false
+				end
 			end
 		end
 		shell.Parent = houseModel
@@ -2506,6 +2538,9 @@ local function buildPlot(plotIndex: number, plotsFolder: Folder): Model
 			if desc:IsA("BasePart") then
 				desc.Anchored = true
 				desc.CanCollide = true
+				if desc.Transparency >= 0.99 or desc.Name == "Root" or desc.Name == "RootPart" then
+					desc.CastShadow = false
+				end
 			end
 		end
 		shell.Parent = porchMachine
@@ -2573,6 +2608,10 @@ local function buildPlot(plotIndex: number, plotsFolder: Folder): Model
 				if desc:IsA("BasePart") then
 					desc.Anchored = true
 					desc.CanCollide = false
+					desc.CanTouch = false
+					if desc.Transparency >= 0.99 or desc.Name == "Root" or desc.Name == "RootPart" then
+						desc.CastShadow = false
+					end
 				end
 			end
 			strip.Parent = envFolder
@@ -2668,6 +2707,10 @@ local function buildPlot(plotIndex: number, plotsFolder: Folder): Model
 			if desc:IsA("BasePart") then
 				desc.Anchored = true
 				desc.CanCollide = false
+				desc.CanTouch = false
+				if desc.Transparency >= 0.99 or desc.Name == "Root" or desc.Name == "RootPart" then
+					desc.CastShadow = false
+				end
 			end
 		end
 		shell.Parent = graveyard

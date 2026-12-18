@@ -2863,10 +2863,13 @@ PlantAnimationClips.CLIPS = CLIPS
 -- Cache pré-converti en CFrame pour éviter toute allocation pendant la boucle 60 FPS
 local cframeCache: { [any]: { { [string]: CFrame } } } = {}
 
-local function ensureClipCFrames(clip: { [string]: any }): { { [string]: CFrame } }
+local function ensureClipCFrames(clip: { [string]: any }): { { [string]: CFrame } }?
 	local cached = cframeCache[clip]
 	if cached then
 		return cached
+	end
+	if type(clip.frames) ~= "table" then
+		return nil
 	end
 	local list: { { [string]: CFrame } } = {}
 	for _, fr in ipairs(clip.frames) do
@@ -2880,7 +2883,20 @@ local function ensureClipCFrames(clip: { [string]: any }): { { [string]: CFrame 
 		table.insert(list, boneCFs)
 	end
 	cframeCache[clip] = list
+	-- Libère les tableaux bruts de nombres en RAM une fois la conversion en CFrame effectuée
+	clip.frames = nil
 	return list
+end
+
+-- Pré-convertit tous les clips au chargement du module et libère immédiatement `clip.frames`
+for _, spClips in pairs(CLIPS) do
+	if type(spClips) == "table" then
+		for _, clip in pairs(spClips) do
+			if type(clip) == "table" then
+				ensureClipCFrames(clip)
+			end
+		end
+	end
 end
 
 -- Récupère un clip d'animation pour une espèce et une action données (avec repli propre)
@@ -2911,6 +2927,9 @@ function PlantAnimationClips.SampleBonePose(clip: { [string]: any }?, timeSec: n
 		return CFrame.identity
 	end
 	local cfFrames = ensureClipCFrames(clip)
+	if not cfFrames then
+		return CFrame.identity
+	end
 	local n = #cfFrames
 	if n == 0 then
 		return CFrame.identity

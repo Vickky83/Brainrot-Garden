@@ -263,6 +263,9 @@ function GeneticsService.GrantCustomSeedOrQueue(player: Player, profile: any, se
 
 	if #profile.customSeeds < maxCustomSeeds then
 		table.insert(profile.customSeeds, seed)
+		if type(QuestService.MarkDirty) == "function" then
+			QuestService.MarkDirty(player, "quests")
+		end
 		return "added"
 	elseif #profile.pendingSeedLoot < MAX_PENDING_LOOT then
 		table.insert(profile.pendingSeedLoot, seed)
@@ -655,6 +658,9 @@ function GeneticsService.Init(ctx: GeneticsContext)
 				if recipe and profile.discoveredRecipes[recipe.id] ~= true then
 					discoveredNewRecipe = true
 					profile.discoveredRecipes[recipe.id] = true
+					if type(QuestService.InvalidateCodexCache) == "function" then
+						QuestService.InvalidateCodexCache(profile)
+					end
 					local reward = math.max(0, math.floor(tonumber(recipe.discoveryReward) or 75))
 					profile.cash += reward
 					VisualFXRemote:FireClient(player, "Toast", {
@@ -879,6 +885,9 @@ function GeneticsService.Init(ctx: GeneticsContext)
 				if recipe and profile.discoveredRecipes[recipe.id] ~= true then
 					discoveredNewRecipe = true
 					profile.discoveredRecipes[recipe.id] = true
+					if type(QuestService.InvalidateCodexCache) == "function" then
+						QuestService.InvalidateCodexCache(profile)
+					end
 					local reward = math.max(0, math.floor(tonumber(recipe.discoveryReward) or 75))
 					profile.cash += reward
 					VisualFXRemote:FireClient(player, "Toast", {
@@ -953,6 +962,9 @@ function GeneticsService.Init(ctx: GeneticsContext)
 			local titleId = if type(seedUid) == "string" then seedUid else ""
 			if titleId == "" then
 				profile.codex.activeTitleId = nil
+				if type(QuestService.InvalidateCodexCache) == "function" then
+					QuestService.InvalidateCodexCache(profile)
+				end
 				ctx.UpdatePlayerPlotSign(player)
 				VisualFXRemote:FireClient(player, "Toast", {
 					message = "🏷️ Titre Codex retiré.",
@@ -969,6 +981,9 @@ function GeneticsService.Init(ctx: GeneticsContext)
 				return
 			end
 			profile.codex.activeTitleId = titleId
+			if type(QuestService.InvalidateCodexCache) == "function" then
+				QuestService.InvalidateCodexCache(profile)
+			end
 			ctx.UpdatePlayerPlotSign(player)
 			VisualFXRemote:FireClient(player, "Toast", {
 				message = "👑 Titre équipé : " .. tostring(CODEX_TITLE_LABELS[titleId]),

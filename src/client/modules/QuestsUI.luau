@@ -140,6 +140,10 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 	local activeTab: "daily" | "achievement" = "daily"
 	-- Horloge locale de référence pour décompter le temps restant jusqu'au reset UTC
 	local resetDeadlineClock: number? = nil
+	-- Dernière référence `st.quests` reçue du serveur (évite de réinitialiser le timer sur un delta partiel ou changement d'onglet)
+	local lastQuestsRef: any = nil
+	-- Indique que la liste doit être synchronisée dès la prochaine ouverture
+	local panelDirty: boolean = true
 
 	-- Ajoute un contour contextuel net autour d'un texte (jamais Border)
 	local function addTextStroke(label: TextLabel, color: Color3, thickness: number, transparency: number): UIStroke
@@ -480,36 +484,58 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 		end
 	end
 
-	-- Construit une ligne de quête ou de succès sur carte sombre GW2 (`Slot_GW2_Slate` / `Slot_GW2_Gold`).
-	local function renderQuestCard(entry: { [string]: any }, orderIndex: number, category: "daily" | "achievement")
-		local qId = tostring(entry.id or "")
-		local titleText = sanitizeText(tostring(entry.title or "Objectif"))
-		local descText = sanitizeText(tostring(entry.description or ""))
-		local iconText = sanitizeText(tostring(entry.icon or "🎯"))
-		local target = math.max(1, tonumber(entry.target) or 1)
-		local progress = math.clamp(math.floor(tonumber(entry.progress) or 0), 0, target)
-		local reward = math.max(0, math.floor(tonumber(entry.reward) or 0))
-		local organPartsReward =
-			math.max(0, math.floor(tonumber(entry.organPartsReward or entry.rewardOrganParts or entry.organParts) or 0))
-		local claimed = (entry.claimed == true)
-		local canClaim = (entry.canClaim == true)
-		local isReadyToClaim = canClaim and not claimed
-		local ratio = math.clamp(progress / target, 0, 1)
+	type QuestCardHandle = {
+		key: string,
+		category: "daily" | "achievement",
+		questId: string,
+		card: Frame,
+		titleLbl: TextLabel,
+		descLbl: TextLabel,
+		rewardPill: Frame,
+		rewardPillStroke: UIStroke,
+		cashIcon: GuiObject,
+		rewardLbl: TextLabel,
+		partsIcon: GuiObject,
+		partsLbl: TextLabel,
+		progressBg: Frame,
+		progressBgStroke: UIStroke,
+		progressFill: Frame,
+		progressText: TextLabel,
+		claimBtn: TextButton,
+		claimLbl: TextLabel,
+		claimStroke: UIStroke,
+		progress: number,
+		target: number,
+		claimed: boolean,
+		isReadyToClaim: boolean,
+		lastSkinReady: boolean?,
+		lastBtnMode: string?,
+	}
+
+	local cardHandles: { [string]: QuestCardHandle } = {}
+
+	local emptyQuestsLabel = Instance.new("TextLabel")
+	emptyQuestsLabel.Name = "EmptyQuestsLabel"
+	emptyQuestsLabel.BackgroundTransparency = 1
+	emptyQuestsLabel.Size = UDim2.new(1, 0, 0, 48)
+	emptyQuestsLabel.Font = Enum.Font.GothamBold
+	emptyQuestsLabel.TextSize = 13
+	emptyQuestsLabel.TextColor3 = GW2.TextMuted
+	emptyQuestsLabel.Text = "Synchronisation des quêtes avec le serveur..."
+	emptyQuestsLabel.Visible = false
+	emptyQuestsLabel.ZIndex = 23
+	emptyQuestsLabel.Parent = QuestsScroll
+
+	-- Crée une carte persistante de quête/succès (réutilisée en place sans Destroy/Instance.new à chaque mise à jour)
+	local function createQuestCardHandle(qId: string, category: "daily" | "achievement"): QuestCardHandle
+		local key = category .. ":" .. qId
 
 		local card = Instance.new("Frame")
 		card.Name = "QuestCard_" .. qId
-		card.LayoutOrder = orderIndex
 		card.Size = UDim2.new(1, -4, 0, 104)
-		card.BackgroundColor3 = if isReadyToClaim then GW2.GoldBg else GW2.SlateCard
+		card.BackgroundColor3 = GW2.SlateCard
 		card.ZIndex = 23
 		card.Parent = QuestsScroll
-
-		-- Fond ardoise sombre `Slot_GW2_Slate` en cours, `Slot_GW2_Gold` lorsqu'une prime est prête
-		UISkinHelper.ApplySlotSkin(
-			card,
-			isReadyToClaim,
-			if isReadyToClaim then nil else { imageColor3 = SLOT_SLATE_TINT }
-		)
 
 		-- Conteneur interne dédié aux marges (pour laisser `__UISkinBg` couvrir 100 % du cadre)
 		local content = Instance.new("Frame")
@@ -529,8 +555,7 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 		titleLbl.TextSize = 14
 		titleLbl.TextXAlignment = Enum.TextXAlignment.Left
 		titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
-		titleLbl.TextColor3 = if isReadyToClaim then GW2.TextOnGold else GW2.TextPrimary
-		titleLbl.Text = if iconText ~= "" then string.format("%s %s", iconText, titleText) else titleText
+		titleLbl.TextColor3 = GW2.TextPrimary
 		titleLbl.ZIndex = 25
 		titleLbl.Parent = content
 
@@ -546,7 +571,7 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 		rewardPill.ZIndex = 25
 		rewardPill.Parent = content
 		UIHelpers.addCorner(rewardPill, 999)
-		UIHelpers.addStroke(rewardPill, if isReadyToClaim then GW2.GoldStroke else GW2.SteelDark, 1.2, 0.15)
+		local rewardPillStroke = UIHelpers.addStroke(rewardPill, GW2.SteelDark, 1.2, 0.15)
 		UIHelpers.addPadding(rewardPill, 0, 8, 0, 8)
 
 		local rewardLayout = Instance.new("UIListLayout")
@@ -557,53 +582,49 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 		rewardLayout.Padding = UDim.new(0, 4)
 		rewardLayout.Parent = rewardPill
 
-		if reward > 0 or organPartsReward <= 0 then
-			UISkinHelper.CreateIcon("Hud", "BrainCash", {
-				name = "BrainCashIcon",
-				size = UDim2.fromOffset(16, 16),
-				layoutOrder = 1,
-				zIndex = 26,
-				parent = rewardPill,
-			})
+		local cashIcon = UISkinHelper.CreateIcon("Hud", "BrainCash", {
+			name = "BrainCashIcon",
+			size = UDim2.fromOffset(16, 16),
+			layoutOrder = 1,
+			zIndex = 26,
+			parent = rewardPill,
+		})
 
-			local rewardLbl = Instance.new("TextLabel")
-			rewardLbl.Name = "Reward"
-			rewardLbl.LayoutOrder = 2
-			rewardLbl.BackgroundTransparency = 1
-			rewardLbl.AutomaticSize = Enum.AutomaticSize.X
-			rewardLbl.Size = UDim2.fromOffset(0, 20)
-			rewardLbl.Font = Enum.Font.GothamBlack
-			rewardLbl.TextSize = 12
-			rewardLbl.TextXAlignment = Enum.TextXAlignment.Right
-			rewardLbl.TextColor3 = GW2.GoldText
-			rewardLbl.Text = string.format("+%s", UIHelpers.formatCash(reward))
-			rewardLbl.ZIndex = 26
-			rewardLbl.Parent = rewardPill
-		end
+		local rewardLbl = Instance.new("TextLabel")
+		rewardLbl.Name = "Reward"
+		rewardLbl.LayoutOrder = 2
+		rewardLbl.BackgroundTransparency = 1
+		rewardLbl.AutomaticSize = Enum.AutomaticSize.X
+		rewardLbl.Size = UDim2.fromOffset(0, 20)
+		rewardLbl.Font = Enum.Font.GothamBlack
+		rewardLbl.TextSize = 12
+		rewardLbl.TextXAlignment = Enum.TextXAlignment.Right
+		rewardLbl.TextColor3 = GW2.GoldText
+		rewardLbl.Text = "+0 $"
+		rewardLbl.ZIndex = 26
+		rewardLbl.Parent = rewardPill
 
-		if organPartsReward > 0 then
-			UISkinHelper.CreateIcon("Hud", "OrganParts", {
-				name = "OrganPartsIcon",
-				size = UDim2.fromOffset(16, 16),
-				layoutOrder = 3,
-				zIndex = 26,
-				parent = rewardPill,
-			})
+		local partsIcon = UISkinHelper.CreateIcon("Hud", "OrganParts", {
+			name = "OrganPartsIcon",
+			size = UDim2.fromOffset(16, 16),
+			layoutOrder = 3,
+			zIndex = 26,
+			parent = rewardPill,
+		})
 
-			local partsLbl = Instance.new("TextLabel")
-			partsLbl.Name = "OrganPartsReward"
-			partsLbl.LayoutOrder = 4
-			partsLbl.BackgroundTransparency = 1
-			partsLbl.AutomaticSize = Enum.AutomaticSize.X
-			partsLbl.Size = UDim2.fromOffset(0, 20)
-			partsLbl.Font = Enum.Font.GothamBlack
-			partsLbl.TextSize = 12
-			partsLbl.TextXAlignment = Enum.TextXAlignment.Right
-			partsLbl.TextColor3 = GW2.CyanText
-			partsLbl.Text = string.format("+%d", organPartsReward)
-			partsLbl.ZIndex = 26
-			partsLbl.Parent = rewardPill
-		end
+		local partsLbl = Instance.new("TextLabel")
+		partsLbl.Name = "OrganPartsReward"
+		partsLbl.LayoutOrder = 4
+		partsLbl.BackgroundTransparency = 1
+		partsLbl.AutomaticSize = Enum.AutomaticSize.X
+		partsLbl.Size = UDim2.fromOffset(0, 20)
+		partsLbl.Font = Enum.Font.GothamBlack
+		partsLbl.TextSize = 12
+		partsLbl.TextXAlignment = Enum.TextXAlignment.Right
+		partsLbl.TextColor3 = GW2.CyanText
+		partsLbl.Text = "+0"
+		partsLbl.ZIndex = 26
+		partsLbl.Parent = rewardPill
 
 		local descLbl = Instance.new("TextLabel")
 		descLbl.Name = "Description"
@@ -614,8 +635,7 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 		descLbl.TextSize = 11
 		descLbl.TextXAlignment = Enum.TextXAlignment.Left
 		descLbl.TextTruncate = Enum.TextTruncate.AtEnd
-		descLbl.TextColor3 = if isReadyToClaim then GOLD_CARD_BODY_INK else GW2.TextSecondary
-		descLbl.Text = descText
+		descLbl.TextColor3 = GW2.TextSecondary
 		descLbl.ZIndex = 25
 		descLbl.Parent = content
 
@@ -630,11 +650,11 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 		progressBg.ZIndex = 25
 		progressBg.Parent = content
 		UIHelpers.addCorner(progressBg, 8)
-		UIHelpers.addStroke(progressBg, if isReadyToClaim then GW2.GoldStroke else GW2.SteelDark, 1.2, 0.15)
+		local progressBgStroke = UIHelpers.addStroke(progressBg, GW2.SteelDark, 1.2, 0.15)
 
 		local progressFill = Instance.new("Frame")
 		progressFill.Name = "ProgressBarFill"
-		progressFill.Size = UDim2.fromScale(ratio, 1)
+		progressFill.Size = UDim2.fromScale(0, 1)
 		progressFill.BackgroundColor3 = GW2.GreenBg
 		progressFill.BorderSizePixel = 0
 		progressFill.ZIndex = 26
@@ -648,7 +668,7 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 		progressText.Font = Enum.Font.GothamBlack
 		progressText.TextSize = 11
 		progressText.TextColor3 = GW2.TextPrimary
-		progressText.Text = string.format("%d / %d", progress, target)
+		progressText.Text = "0 / 1"
 		progressText.ZIndex = 27
 		progressText.Parent = progressBg
 		addTextStroke(progressText, GW2.InkOutline, 1.6, 0.12)
@@ -664,90 +684,230 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 		claimBtn.Parent = content
 		local claimLbl, claimStroke = attachButtonLabel(claimBtn, "", 10, 14, 26)
 
-		if claimed then
-			claimLbl.Text = "✅ Réclamé"
-			claimLbl.TextColor3 = GW2.GreenText
-			claimLbl.Font = Enum.Font.GothamBlack
-			claimStroke.Enabled = false
-			claimBtn.Active = false
-			UISkinHelper.ApplyButtonSkin(claimBtn, "Muted", {
-				enableHoverFeedback = false,
-			})
-		elseif isReadyToClaim then
-			claimLbl.Text = "Réclamer"
-			claimLbl.TextColor3 = GW2.TextPrimary
-			claimLbl.Font = Enum.Font.GothamBlack
-			claimStroke.Color = COLOR_GREEN_STROKE
-			claimStroke.Enabled = true
-			claimBtn.Active = true
-			UISkinHelper.ApplyButtonSkin(claimBtn, "Green")
-			claimBtn.MouseButton1Click:Connect(function()
-				AudioManager.PlayUI("Click")
+		local handle: QuestCardHandle = {
+			key = key,
+			category = category,
+			questId = qId,
+			card = card,
+			titleLbl = titleLbl,
+			descLbl = descLbl,
+			rewardPill = rewardPill,
+			rewardPillStroke = rewardPillStroke,
+			cashIcon = cashIcon,
+			rewardLbl = rewardLbl,
+			partsIcon = partsIcon,
+			partsLbl = partsLbl,
+			progressBg = progressBg,
+			progressBgStroke = progressBgStroke,
+			progressFill = progressFill,
+			progressText = progressText,
+			claimBtn = claimBtn,
+			claimLbl = claimLbl,
+			claimStroke = claimStroke,
+			progress = 0,
+			target = 1,
+			claimed = false,
+			isReadyToClaim = false,
+			lastSkinReady = nil,
+			lastBtnMode = nil,
+		}
+
+		panelTrove:Connect(claimBtn.MouseButton1Click, function()
+			if handle.claimed then
+				return
+			end
+			AudioManager.PlayUI("Click")
+			if handle.isReadyToClaim then
 				if ClaimQuestRewardRemote then
-					ClaimQuestRewardRemote:FireServer(category, qId)
+					ClaimQuestRewardRemote:FireServer(handle.category, handle.questId)
 				end
-			end)
-		else
-			claimLbl.Text = "En cours"
-			claimLbl.TextColor3 = GW2.TextSecondary
-			claimLbl.Font = Enum.Font.GothamBold
-			claimStroke.Enabled = false
-			claimBtn.Active = true
-			UISkinHelper.ApplyButtonSkin(claimBtn, "Slate")
-			claimBtn.MouseButton1Click:Connect(function()
-				AudioManager.PlayUI("Click")
+			else
 				ctx.ShowToast(
-					string.format("⏳ Objectif en cours (%d / %d).", progress, target),
+					string.format("⏳ Objectif en cours (%d / %d).", handle.progress, handle.target),
 					COLORS.AccentBlue,
 					1.8
 				)
-			end)
-		end
+			end
+		end)
+
+		cardHandles[key] = handle
+		return handle
 	end
 
-	-- Reconstruit toute la liste selon l'onglet choisi ("daily" ou "achievement")
-	-- et synchronise aussi la pastille de notification sur le HUD.
+	-- Met à jour en place une carte de quête ou de succès sans destruction inutile
+	local function patchQuestCard(
+		entry: { [string]: any },
+		orderIndex: number,
+		category: "daily" | "achievement"
+	): string
+		local qId = tostring(entry.id or "")
+		local key = category .. ":" .. qId
+		local handle = cardHandles[key] or createQuestCardHandle(qId, category)
+
+		local titleText = sanitizeText(tostring(entry.title or "Objectif"))
+		local descText = sanitizeText(tostring(entry.description or ""))
+		local iconText = sanitizeText(tostring(entry.icon or "🎯"))
+		local target = math.max(1, tonumber(entry.target) or 1)
+		local progress = math.clamp(math.floor(tonumber(entry.progress) or 0), 0, target)
+		local reward = math.max(0, math.floor(tonumber(entry.reward) or 0))
+		local organPartsReward =
+			math.max(0, math.floor(tonumber(entry.organPartsReward or entry.rewardOrganParts or entry.organParts) or 0))
+		local claimed = (entry.claimed == true)
+		local canClaim = (entry.canClaim == true)
+		local isReadyToClaim = canClaim and not claimed
+		local ratio = math.clamp(progress / target, 0, 1)
+
+		handle.progress = progress
+		handle.target = target
+		handle.claimed = claimed
+		handle.isReadyToClaim = isReadyToClaim
+
+		handle.card.LayoutOrder = orderIndex
+		handle.card.Visible = true
+
+		if handle.lastSkinReady ~= isReadyToClaim then
+			handle.lastSkinReady = isReadyToClaim
+			handle.card.BackgroundColor3 = if isReadyToClaim then GW2.GoldBg else GW2.SlateCard
+			-- Fond ardoise sombre `Slot_GW2_Slate` en cours, `Slot_GW2_Gold` lorsqu'une prime est prête
+			UISkinHelper.ApplySlotSkin(
+				handle.card,
+				isReadyToClaim,
+				if isReadyToClaim then nil else { imageColor3 = SLOT_SLATE_TINT }
+			)
+			handle.titleLbl.TextColor3 = if isReadyToClaim then GW2.TextOnGold else GW2.TextPrimary
+			handle.descLbl.TextColor3 = if isReadyToClaim then GOLD_CARD_BODY_INK else GW2.TextSecondary
+			local strokeColor = if isReadyToClaim then GW2.GoldStroke else GW2.SteelDark
+			handle.rewardPillStroke.Color = strokeColor
+			handle.progressBgStroke.Color = strokeColor
+		end
+
+		local fullTitle = if iconText ~= "" then string.format("%s %s", iconText, titleText) else titleText
+		if handle.titleLbl.Text ~= fullTitle then
+			handle.titleLbl.Text = fullTitle
+		end
+		if handle.descLbl.Text ~= descText then
+			handle.descLbl.Text = descText
+		end
+
+		local showCash = (reward > 0 or organPartsReward <= 0)
+		handle.cashIcon.Visible = showCash
+		handle.rewardLbl.Visible = showCash
+		if showCash then
+			local cashText = string.format("+%s", UIHelpers.formatCash(reward))
+			if handle.rewardLbl.Text ~= cashText then
+				handle.rewardLbl.Text = cashText
+			end
+		end
+
+		local showParts = organPartsReward > 0
+		handle.partsIcon.Visible = showParts
+		handle.partsLbl.Visible = showParts
+		if showParts then
+			local partsText = string.format("+%d", organPartsReward)
+			if handle.partsLbl.Text ~= partsText then
+				handle.partsLbl.Text = partsText
+			end
+		end
+
+		handle.progressFill.Size = UDim2.fromScale(ratio, 1)
+		local progText = string.format("%d / %d", progress, target)
+		if handle.progressText.Text ~= progText then
+			handle.progressText.Text = progText
+		end
+
+		local nextBtnMode = if claimed then "claimed" elseif isReadyToClaim then "ready" else "progress"
+		if handle.lastBtnMode ~= nextBtnMode then
+			handle.lastBtnMode = nextBtnMode
+			if nextBtnMode == "claimed" then
+				handle.claimLbl.Text = "✅ Réclamé"
+				handle.claimLbl.TextColor3 = GW2.GreenText
+				handle.claimLbl.Font = Enum.Font.GothamBlack
+				handle.claimStroke.Enabled = false
+				handle.claimBtn.Active = false
+				UISkinHelper.ApplyButtonSkin(handle.claimBtn, "Muted", {
+					enableHoverFeedback = false,
+				})
+			elseif nextBtnMode == "ready" then
+				handle.claimLbl.Text = "Réclamer"
+				handle.claimLbl.TextColor3 = GW2.TextPrimary
+				handle.claimLbl.Font = Enum.Font.GothamBlack
+				handle.claimStroke.Color = COLOR_GREEN_STROKE
+				handle.claimStroke.Enabled = true
+				handle.claimBtn.Active = true
+				UISkinHelper.ApplyButtonSkin(handle.claimBtn, "Green")
+			else
+				handle.claimLbl.Text = "En cours"
+				handle.claimLbl.TextColor3 = GW2.TextSecondary
+				handle.claimLbl.Font = Enum.Font.GothamBold
+				handle.claimStroke.Enabled = false
+				handle.claimBtn.Active = true
+				UISkinHelper.ApplyButtonSkin(handle.claimBtn, "Slate")
+			end
+		end
+
+		return key
+	end
+
+	-- Rafraîchit la liste en place selon l'onglet choisi ("daily" ou "achievement")
+	-- et synchronise la pastille de notification sur le HUD sans reconstruire si fermé.
 	local function refreshQuestsPanel()
-		updateTabsVisuals()
 		local st = ctx.GetState() or {}
 		local questsState = if typeof(st) == "table" then st.quests else nil
 
 		if typeof(questsState) == "table" then
-			if typeof(questsState.secondsUntilReset) == "number" then
-				resetDeadlineClock = os.clock() + math.max(0, questsState.secondsUntilReset)
+			-- Ne réinitialise l'horloge UTC que si un nouveau payload serveur `quests` est arrivé
+			if questsState ~= lastQuestsRef then
+				lastQuestsRef = questsState
+				if typeof(questsState.secondsUntilReset) == "number" then
+					resetDeadlineClock = os.clock() + math.max(0, questsState.secondsUntilReset)
+				end
 			end
 			updateBadge(questsState.readyCount)
 		else
+			lastQuestsRef = nil
 			updateBadge(0)
 		end
-		updateResetLabelText()
 
-		for _, child in ipairs(QuestsScroll:GetChildren()) do
-			if child:IsA("GuiObject") then
-				child:Destroy()
-			end
+		if not QuestsPanel.Visible then
+			panelDirty = true
+			return
 		end
+
+		panelDirty = false
+		updateTabsVisuals()
+		updateResetLabelText()
 
 		local items = if typeof(questsState) == "table"
 			then (if activeTab == "daily" then questsState.daily else questsState.achievements)
 			else nil
 
 		if typeof(items) ~= "table" or #items == 0 then
-			local emptyLbl = Instance.new("TextLabel")
-			emptyLbl.BackgroundTransparency = 1
-			emptyLbl.Size = UDim2.new(1, 0, 0, 48)
-			emptyLbl.Font = Enum.Font.GothamBold
-			emptyLbl.TextSize = 13
-			emptyLbl.TextColor3 = GW2.TextMuted
-			emptyLbl.Text = "Synchronisation des quêtes avec le serveur..."
-			emptyLbl.ZIndex = 23
-			emptyLbl.Parent = QuestsScroll
+			emptyQuestsLabel.Visible = true
+			for _, handle in pairs(cardHandles) do
+				handle.card.Visible = false
+			end
 			return
 		end
 
+		emptyQuestsLabel.Visible = false
+		local visibleKeys: { [string]: boolean } = {}
+
 		for index, entry in ipairs(items) do
 			if typeof(entry) == "table" then
-				renderQuestCard(entry, index, activeTab)
+				local key = patchQuestCard(entry, index, activeTab)
+				visibleKeys[key] = true
+			end
+		end
+
+		-- Masque les cartes de l'autre onglet et supprime uniquement d'anciennes cartes du même onglet retirées au reset
+		for key, handle in pairs(cardHandles) do
+			if not visibleKeys[key] then
+				if handle.category == activeTab then
+					handle.card:Destroy()
+					cardHandles[key] = nil
+				else
+					handle.card.Visible = false
+				end
 			end
 		end
 	end
@@ -760,12 +920,18 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 
 	panelTrove:Connect(TabDailyQuestsBtn.MouseButton1Click, function()
 		AudioManager.PlayUI("Tab")
+		if activeTab == "daily" and not panelDirty then
+			return
+		end
 		activeTab = "daily"
 		refreshQuestsPanel()
 	end)
 
 	panelTrove:Connect(TabAchievementsBtn.MouseButton1Click, function()
 		AudioManager.PlayUI("Tab")
+		if activeTab == "achievement" and not panelDirty then
+			return
+		end
 		activeTab = "achievement"
 		refreshQuestsPanel()
 	end)
@@ -774,14 +940,14 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 	updateTabsVisuals()
 
 	-- Petite boucle légère rafraîchissant le timer UTC quand le panneau est affiché
-	task.spawn(function()
+	panelTrove:Add(task.spawn(function()
 		while isAlive and QuestsPanel.Parent do
 			task.wait(10)
 			if isAlive and QuestsPanel.Visible then
 				updateResetLabelText()
 			end
 		end
-	end)
+	end))
 
 	return {
 		Panel = QuestsPanel,

@@ -322,6 +322,19 @@ function PlotManager.TeleportPlayerTo(player: Player, destination: string): bool
 		return false
 	end
 
+	local dist = (rootPart.Position - targetCFrame.Position).Magnitude
+	if dist > 180 then
+		pcall(function()
+			player:RequestStreamAroundAsync(targetCFrame.Position, 5)
+		end)
+		if not player.Parent or player.Character ~= character or not character.Parent or not rootPart.Parent then
+			return false
+		end
+		if humanoid and humanoid.Health <= 0 then
+			return false
+		end
+	end
+
 	if humanoid and humanoid.Sit then
 		humanoid.Sit = false
 	end

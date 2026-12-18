@@ -12,9 +12,9 @@
 	               et lisible sur mobile sans saturation).
 	      * "L5" : Aperçu Niveau 5 (« chaos total », référence haute pour valider
 	               que le Niveau 4 reste optimal en jeu réel).
-	  - Compose proprement chaque profil avec le réglage de qualité VFX
-	    ("Eleve" | "Leger") via `JuiceConfig.GetEffectiveProfile(mode, quality)`,
-	    tout en conservant l'identité de la Version B même en mode "Leger".
+	  - Pré-construit et gèle (`table.freeze`) les 6 profils combinés
+	    `EFFECTIVE_PROFILES[mode][quality]` au chargement du module pour garantir
+	    0 allocation (`table.clone`) par frame / impact / notification.
 	  - Notifie les modules abonnés (`OnModeChanged`) lors d'un basculement à la volée.
 	================================================================================
 ]]
@@ -63,14 +63,30 @@ type ModeListener = (newMode: JuiceMode, profile: JuiceProfile) -> ()
 
 local JuiceConfig = {}
 
+-- Gèle récursivement une table et toutes ses sous-tables (0 mutation accidentelle côté client)
+local function deepFreeze<T>(tbl: T): T
+	if type(tbl) ~= "table" then
+		return tbl
+	end
+	for _, v in pairs(tbl :: any) do
+		if type(v) == "table" and not table.isfrozen(v) then
+			deepFreeze(v)
+		end
+	end
+	if not table.isfrozen(tbl :: any) then
+		table.freeze(tbl :: any)
+	end
+	return tbl
+end
+
 -- Mode initial par défaut verrouillé sur Niveau 4 (« abusé contrôlé » = Version B ★)
 -- Le basculeur comparatif A / B ★ / N5 (et F8) reste disponible pour comparaison si besoin
 JuiceConfig.DEFAULT_MODE = "B" :: JuiceMode
 
--- Ordre de cyclage du basculeur UI et du raccourci F8
-JuiceConfig.MODE_ORDER = { "A", "B", "L5" } :: { JuiceMode }
+-- Ordre de cyclage du basculeur UI et du raccourci F8 (table gelée)
+JuiceConfig.MODE_ORDER = table.freeze({ "A", "B", "L5" }) :: { JuiceMode }
 
-local PROFILES: { [JuiceMode]: JuiceProfile } = {
+local PROFILES: { [JuiceMode]: JuiceProfile } = deepFreeze({
 	A = {
 		mode = "A",
 		displayName = "Version A — Propre",
@@ -161,7 +177,40 @@ local PROFILES: { [JuiceMode]: JuiceProfile } = {
 		audioPitchJitter = 0.16,
 		audioJuiceGainMult = 1.15,
 	},
-}
+})
+
+-- Pré-construction des 6 profils combinés gelés (3 modes × 2 qualités) pour éviter tout table.clone à chaud
+local function buildEffectiveProfile(base: JuiceProfile, quality: VFXQualityMode): JuiceProfile
+	local combined = table.clone(base)
+	if quality == "Leger" then
+		combined.particleCountMult *= 0.48
+		combined.particleSizeMult *= 0.90
+		combined.bossShakeMult = 0
+		combined.allowBigExplosionShake = false
+		combined.bossVignettePeakAlpha = math.min(combined.bossVignettePeakAlpha, 0.14)
+		combined.maxConcurrentVFX = 60
+		combined.maxFloatingBillboards = 14
+	else
+		combined.maxConcurrentVFX = 120
+		combined.maxFloatingBillboards = 28
+	end
+	return deepFreeze(combined)
+end
+
+local EFFECTIVE_PROFILES: { [JuiceMode]: { [VFXQualityMode]: JuiceProfile } } = deepFreeze({
+	A = {
+		Eleve = buildEffectiveProfile(PROFILES.A, "Eleve"),
+		Leger = buildEffectiveProfile(PROFILES.A, "Leger"),
+	},
+	B = {
+		Eleve = buildEffectiveProfile(PROFILES.B, "Eleve"),
+		Leger = buildEffectiveProfile(PROFILES.B, "Leger"),
+	},
+	L5 = {
+		Eleve = buildEffectiveProfile(PROFILES.L5, "Eleve"),
+		Leger = buildEffectiveProfile(PROFILES.L5, "Leger"),
+	},
+})
 
 local _currentMode: JuiceMode = JuiceConfig.DEFAULT_MODE
 local _listeners: { ModeListener } = {}
@@ -188,9 +237,9 @@ function JuiceConfig.SetMode(mode: JuiceMode): ()
 		return
 	end
 	_currentMode = mode
-	local snapshot = JuiceConfig.GetProfile(mode)
+	local snapshot = PROFILES[mode]
 	for _, listener in ipairs(table.clone(_listeners)) do
-		pcall(listener, mode, table.clone(snapshot))
+		pcall(listener, mode, snapshot)
 	end
 end
 
@@ -208,30 +257,19 @@ function JuiceConfig.CycleMode(): JuiceMode
 	return nextMode
 end
 
---- Retourne une copie du profil brut demandé (ou du mode actif si `mode == nil`).
+--- Retourne la référence gelée du profil brut demandé (ou du mode actif si `mode == nil`).
 function JuiceConfig.GetProfile(mode: JuiceMode?): JuiceProfile
 	local resolved = normalizeMode(mode or _currentMode)
-	return table.clone(PROFILES[resolved])
+	return PROFILES[resolved]
 end
 
---- Compose le profil Juice demandé avec la qualité VFX ("Eleve" | "Leger") pour mobile.
+--- Retourne la référence gelée du profil combiné Juice × qualité VFX ("Eleve" | "Leger") pour mobile.
 --- En mode "Leger", l'identité B (anticipation, recul, sursaut, chiffres pop, anneau Boss,
 --- audio sync) est préservée tout en réduisant particules, billboards et en coupant le shake.
 function JuiceConfig.GetEffectiveProfile(mode: JuiceMode?, quality: VFXQualityMode?): JuiceProfile
-	local profile = JuiceConfig.GetProfile(mode)
-	if quality == "Leger" then
-		profile.particleCountMult *= 0.48
-		profile.particleSizeMult *= 0.90
-		profile.bossShakeMult = 0
-		profile.allowBigExplosionShake = false
-		profile.bossVignettePeakAlpha = math.min(profile.bossVignettePeakAlpha, 0.14)
-		profile.maxConcurrentVFX = 60
-		profile.maxFloatingBillboards = 14
-	else
-		profile.maxConcurrentVFX = 120
-		profile.maxFloatingBillboards = 28
-	end
-	return profile
+	local resolvedMode = normalizeMode(mode or _currentMode)
+	local resolvedQuality: VFXQualityMode = if quality == "Leger" then "Leger" else "Eleve"
+	return EFFECTIVE_PROFILES[resolvedMode][resolvedQuality]
 end
 
 --- Abonne un callback au changement de mode Juice. Retourne une fonction de désabonnement.

@@ -71,6 +71,13 @@ local midnightLoopStarted = false
 -- déjà débloqué mais pas encore réclamé durant la session courante.
 local notifiedAchievements: { [Player]: { [string]: boolean } } = {}
 
+-- Cache faible en mémoire (clé = table `profile`, jamais sérialisée en DataStore)
+-- du taux de bonus cash Codex afin d'éviter de recalculer le Codex en O(N) à chaque orbe/récolte.
+local codexCashBonusRateCache = setmetatable({}, { __mode = "k" }) :: { [any]: number }
+
+-- Drapeaux par joueur (table faible en clés) indiquant si `quests` ou `retention` ont changé depuis le dernier push.
+local dirtyStateByPlayer = setmetatable({}, { __mode = "k" }) :: { [Player]: { quests: boolean, retention: boolean } }
+
 local function getCtx(): QuestContext
 	assert(serviceCtx ~= nil, "[QuestService] Init(ctx) doit être appelé avant d'utiliser le service.")
 	return serviceCtx :: QuestContext
@@ -79,6 +86,66 @@ end
 -- ============================================================================
 -- SECTION 1 : CODEX BOTANIQUE (RÉSUMÉ, BONUS CASH & DÉCOUVERTES)
 -- ============================================================================
+
+--[[
+	Invalide le cache mémoire du taux de bonus cash Codex pour un profil donné.
+	À appeler dès qu'une découverte Codex, recette secrète ou titre est modifié.
+]]
+function QuestService.InvalidateCodexCache(profile: any)
+	if type(profile) == "table" then
+		codexCashBonusRateCache[profile] = nil
+	end
+end
+
+--[[
+	Marque les payloads `quests` et/ou `retention` d'un joueur comme modifiés
+	afin que le prochain `PushGameState("fast")` ne reconstruise que le nécessaire.
+]]
+function QuestService.MarkDirty(player: Player, kind: ("quests" | "retention" | "both")?)
+	if typeof(player) ~= "Instance" or not player:IsA("Player") or player.Parent ~= Players then
+		return
+	end
+	local entry = dirtyStateByPlayer[player]
+	if not entry then
+		entry = { quests = false, retention = false }
+		dirtyStateByPlayer[player] = entry
+	end
+	if kind == "quests" then
+		entry.quests = true
+	elseif kind == "retention" then
+		entry.retention = true
+	else
+		entry.quests = true
+		entry.retention = true
+	end
+end
+
+--[[
+	Lit et consomme les drapeaux dirty `quests` / `retention` d'un joueur pour
+	alimenter un `PushGameState("fast")` en micro-delta.
+]]
+function QuestService.ConsumeDirty(player: Player): (boolean, boolean)
+	local entry = dirtyStateByPlayer[player]
+	if not entry then
+		return false, false
+	end
+	local q = entry.quests
+	local r = entry.retention
+	entry.quests = false
+	entry.retention = false
+	return q, r
+end
+
+--[[
+	Réinitialise les drapeaux dirty d'un joueur (appelé lors d'un push `"full"`).
+]]
+function QuestService.ClearDirty(player: Player)
+	local entry = dirtyStateByPlayer[player]
+	if entry then
+		entry.quests = false
+		entry.retention = false
+	end
+end
 
 --[[
 	Calcule le résumé complet du Codex pour un profil donné :
@@ -170,6 +237,10 @@ function QuestService.ComputeCodexSummary(profile: any): { [string]: any }
 		else nil
 	local activeTitle = if activeTitleId then titleLabels[activeTitleId] else nil
 
+	if type(profile) == "table" then
+		codexCashBonusRateCache[profile] = cashBonusRate
+	end
+
 	return {
 		discoveredTotal = discoveredTotal,
 		totalEntries = totalEntries,
@@ -197,8 +268,17 @@ function QuestService.ApplyCodexCashBonus(profile: any, baseAmount: number): num
 		return baseAmount
 	end
 	local GameConfig = getCtx().GameConfig
-	local summary = QuestService.ComputeCodexSummary(profile)
-	local rate = tonumber(summary.cashBonusRate) or 0
+	local rate = 0
+	if type(profile) == "table" then
+		local cachedRate = codexCashBonusRateCache[profile]
+		if type(cachedRate) == "number" then
+			rate = cachedRate
+		else
+			local summary = QuestService.ComputeCodexSummary(profile)
+			rate = tonumber(summary.cashBonusRate) or 0
+			codexCashBonusRateCache[profile] = rate
+		end
+	end
 	local codexMult = 1 + math.max(0, rate)
 	local rebirthCount = if type(profile) == "table" then (tonumber(profile.rebirthCount) or 0) else 0
 	local rebirthMult = if type(GameConfig.GetRebirthCashMultiplier) == "function"
@@ -331,6 +411,9 @@ function QuestService.RecordCodexDiscovery(player: Player, profile: any, opts: C
 
 	if totalReward > 0 then
 		profile.cash += totalReward
+	end
+	if changed then
+		QuestService.InvalidateCodexCache(profile)
 	end
 	return changed
 end
@@ -490,6 +573,7 @@ function QuestService.RecordQuestProgress(player: Player, eventType: string, amo
 	end
 
 	QuestService.EnsureDailyQuestsForToday(profile)
+	QuestService.MarkDirty(player, "quests")
 	local dailyDefs = if type(GameConfig.GetDailyQuestsForDay) == "function"
 		then GameConfig.GetDailyQuestsForDay(profile.dailyQuests.dayKey)
 		else {}
@@ -719,6 +803,7 @@ function QuestService.ClaimDailyLoginReward(player: Player, profile: any, geneti
 	end
 
 	local msg = string.format("🎁 Jour %d/7 réclamé : %s !", dayIdx, table.concat(rewardSummary, " • "))
+	QuestService.MarkDirty(player, "retention")
 	return true, msg
 end
 
@@ -842,6 +927,7 @@ end
 ]]
 function QuestService.CleanupPlayer(player: Player)
 	notifiedAchievements[player] = nil
+	dirtyStateByPlayer[player] = nil
 end
 
 --[[
@@ -872,6 +958,7 @@ function QuestService.StartMidnightResetLoop()
 					local plot = ctx.GetPlayerPlot(p)
 					if p.Parent and profile and plot then
 						QuestService.EnsureDailyQuestsForToday(profile)
+						QuestService.MarkDirty(p, "both")
 						ctx.Remotes.VisualFX:FireClient(p, "Toast", {
 							message = "🌅 Nouvelles Quêtes Journalières disponibles !",
 						})
@@ -938,6 +1025,7 @@ function QuestService.Init(ctx: QuestContext)
 				local reward = math.max(0, math.floor(tonumber(matchedQuest.reward) or 0))
 				profile.dailyQuests.claimed[questId] = true
 				profile.cash += reward
+				QuestService.MarkDirty(player, "quests")
 				ctx.Remotes.VisualFX:FireClient(player, "Toast", {
 					message = string.format(
 						"🎁 Prime réclamée (%s) : +%d $ !",
@@ -966,6 +1054,7 @@ function QuestService.Init(ctx: QuestContext)
 				local reward = math.max(0, math.floor(tonumber(ach.reward) or 0))
 				profile.achievements[questId] = true
 				profile.cash += reward
+				QuestService.MarkDirty(player, "quests")
 				ctx.Remotes.VisualFX:FireClient(player, "Toast", {
 					message = string.format("🏆 Succès réclamé (%s) : +%d $ !", tostring(ach.title), reward),
 					color = Color3.fromRGB(255, 210, 60),

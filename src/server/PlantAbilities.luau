@@ -189,7 +189,7 @@ end
 	  et soigneurs (`ZombieInfirmier`) avant les autres zombies de sa ligne.
 ]]
 function PlantAbilities.SelectPriorityTarget(state: any, plant: any): any?
-	if not state or not state.zombies or not plant then
+	if not state or not state.zombies or #state.zombies == 0 or not plant then
 		return nil
 	end
 	local isSniper = plant.plantId == "BambouSniper"
@@ -201,6 +201,9 @@ function PlantAbilities.SelectPriorityTarget(state: any, plant: any): any?
 	local meleeRange = if isMelee then math.max(6, tonumber(plant.cfg and plant.cfg.meleeRange) or 11) else math.huge
 	local isSonic = plant.plantId == "AnanasBass" or (tonumber(plant.cfg and plant.cfg.sonicLaneRadius) or 0) > 0
 	local sonicLaneRadius = if isSonic then math.max(1, tonumber(plant.cfg and plant.cfg.sonicLaneRadius) or 1) else 0
+	if not isSonic and type(state.rowZombieCount) == "table" and (state.rowZombieCount[plant.row] or 0) <= 0 then
+		return nil
+	end
 
 	local bestPriority: any = nil
 	local bestPriorityX = math.huge
@@ -494,48 +497,56 @@ function PlantAbilities.TickPassive(
 		local cd = math.max(4.5, if kbCd > 0 then kbCd else 5.5)
 		local timer = (tonumber(plant.knockbackTimer) or 0) + dt
 		if timer >= cd then
-			local maxSpawnX = tonumber(helpers.PlotSpawnX) or 44
-			local pushStuds = tonumber(plant.cfg and plant.cfg.knockbackStuds) or 5.0
-			local pushedAny = false
-			for _, z in ipairs(state.zombies or {}) do
-				local isBossUnit = z.typeId == "ZombieBoss"
-					or z.typeId == "ZombieTitanChantier"
-					or z.isBoss == true
-					or z.isMiniBoss == true
-				if
-					z.row == plant.row
-					and (tonumber(z.hp) or 0) > 0
-					and not isBossUnit
-					and not z.isTreasure
-					and (tonumber(z.localX) or 0) >= (plant.localX - 1)
-					and ((tonumber(z.localX) or 0) - plant.localX) <= 15
-				then
-					z.localX = math.min(maxSpawnX, (tonumber(z.localX) or 0) + pushStuds)
-					pushedAny = true
-				end
-			end
-			if pushedAny then
-				timer = 0
-				if type(helpers.QueuePlantAnimAction) == "function" then
-					helpers.QueuePlantAnimAction(state, plant, "Special", 1)
-				end
-				if type(helpers.QueueCombatVFX) == "function" and plant.worldPos then
-					helpers.QueueCombatVFX(
-						state,
-						"PAB",
-						plant.worldPos + Vector3.new(3, 1.5, 0),
-						Color3.fromRGB(228, 174, 245),
-						nil,
-						{
-							ab = "TearWave",
-							e = "Neutre",
-							sp = plant.plantId,
-							r = 6,
-						}
-					)
-				end
+			local zombies = state.zombies
+			local hasRowZombies = zombies ~= nil
+				and #zombies > 0
+				and (type(state.rowZombieCount) ~= "table" or (state.rowZombieCount[plant.row] or 0) > 0)
+			if not hasRowZombies then
+				timer = math.max(0, cd - 0.15)
 			else
-				timer = cd
+				local maxSpawnX = tonumber(helpers.PlotSpawnX) or 44
+				local pushStuds = tonumber(plant.cfg and plant.cfg.knockbackStuds) or 5.0
+				local pushedAny = false
+				for _, z in ipairs(zombies) do
+					local isBossUnit = z.typeId == "ZombieBoss"
+						or z.typeId == "ZombieTitanChantier"
+						or z.isBoss == true
+						or z.isMiniBoss == true
+					if
+						z.row == plant.row
+						and (tonumber(z.hp) or 0) > 0
+						and not isBossUnit
+						and not z.isTreasure
+						and (tonumber(z.localX) or 0) >= (plant.localX - 1)
+						and ((tonumber(z.localX) or 0) - plant.localX) <= 15
+					then
+						z.localX = math.min(maxSpawnX, (tonumber(z.localX) or 0) + pushStuds)
+						pushedAny = true
+					end
+				end
+				if pushedAny then
+					timer = 0
+					if type(helpers.QueuePlantAnimAction) == "function" then
+						helpers.QueuePlantAnimAction(state, plant, "Special", 1)
+					end
+					if type(helpers.QueueCombatVFX) == "function" and plant.worldPos then
+						helpers.QueueCombatVFX(
+							state,
+							"PAB",
+							plant.worldPos + Vector3.new(3, 1.5, 0),
+							Color3.fromRGB(228, 174, 245),
+							nil,
+							{
+								ab = "TearWave",
+								e = "Neutre",
+								sp = plant.plantId,
+								r = 6,
+							}
+						)
+					end
+				else
+					timer = math.max(0, cd - 0.15)
+				end
 			end
 		end
 		plant.knockbackTimer = timer
@@ -571,10 +582,10 @@ function PlantAbilities.TickPassive(
 						)
 					end
 				else
-					timer = cd
+					timer = math.max(0, cd - 0.15)
 				end
 			else
-				timer = cd
+				timer = math.max(0, cd - 0.15)
 			end
 		end
 		plant.bunkerShieldTimer = timer
@@ -586,75 +597,80 @@ function PlantAbilities.TickPassive(
 		local cd = math.max(6.0, if stripCd > 0 then stripCd else 7.5)
 		local timer = (tonumber(plant.magnetStripTimer) or cd * 0.5) + dt
 		if timer >= cd then
-			local bestTarget: any = nil
-			local bestDistSq = 34 * 34
-			for _, z in ipairs(state.zombies or {}) do
-				if (tonumber(z.hp) or 0) > 0 then
-					local hasMetalOrShield = (tonumber(z.shieldHp) or 0) > 0
-						or z.potArmorActive == true
-						or z.mirrorActive == true
-						or ((z.typeId == "ZombieCone" or z.typeId == "ZombieConeTriple") and z.coneStripped ~= true)
-					if hasMetalOrShield then
-						local dx = (tonumber(z.localX) or 0) - plant.localX
-						local dz = (tonumber(z.localZ) or 0) - plant.localZ
-						local dSq = dx * dx + dz * dz
-						if dSq <= bestDistSq then
-							bestDistSq = dSq
-							bestTarget = z
-						end
-					end
-				end
-			end
-			if bestTarget then
-				timer = 0
-				bestTarget.shieldHp = math.max(0, (tonumber(bestTarget.shieldHp) or 0) - 140)
-				bestTarget.potArmorActive = false
-				bestTarget.mirrorActive = false
-				bestTarget.mirrorReflectsLeft = 0
-				local wasConeZombie = bestTarget.typeId == "ZombieCone" or bestTarget.typeId == "ZombieConeTriple"
-				if wasConeZombie then
-					bestTarget.coneStripped = true
-				end
-				if bestTarget.model and bestTarget.model.Parent then
-					bestTarget.model:SetAttribute("ShieldHp", math.round(bestTarget.shieldHp))
-					local shieldPart = bestTarget.model:FindFirstChild("FrontShield")
-					if shieldPart then
-						shieldPart:Destroy()
-					end
-					for _, eqName in ipairs({ "Equip_PotHat", "Equip_MirrorShield" }) do
-						local eq = bestTarget.model:FindFirstChild(eqName, true)
-						if eq then
-							eq:Destroy()
-						end
-					end
-					if wasConeZombie then
-						for _, coneName in ipairs({ "Cone", "Cone_1", "Cone_2", "Cone_3" }) do
-							local conePart = bestTarget.model:FindFirstChild(coneName, true)
-							if conePart then
-								conePart:Destroy()
+			local zombies = state.zombies
+			if not zombies or #zombies == 0 then
+				timer = math.max(0, cd - 0.15)
+			else
+				local bestTarget: any = nil
+				local bestDistSq = 34 * 34
+				for _, z in ipairs(zombies) do
+					if (tonumber(z.hp) or 0) > 0 then
+						local hasMetalOrShield = (tonumber(z.shieldHp) or 0) > 0
+							or z.potArmorActive == true
+							or z.mirrorActive == true
+							or ((z.typeId == "ZombieCone" or z.typeId == "ZombieConeTriple") and z.coneStripped ~= true)
+						if hasMetalOrShield then
+							local dx = (tonumber(z.localX) or 0) - plant.localX
+							local dz = (tonumber(z.localZ) or 0) - plant.localZ
+							local dSq = dx * dx + dz * dz
+							if dSq <= bestDistSq then
+								bestDistSq = dSq
+								bestTarget = z
 							end
 						end
 					end
 				end
-				if type(helpers.ApplyDirectZombieDamage) == "function" then
-					helpers.ApplyDirectZombieDamage(state, bestTarget, 22, "Neutre", true, plant.killBonus)
+				if bestTarget then
+					timer = 0
+					bestTarget.shieldHp = math.max(0, (tonumber(bestTarget.shieldHp) or 0) - 140)
+					bestTarget.potArmorActive = false
+					bestTarget.mirrorActive = false
+					bestTarget.mirrorReflectsLeft = 0
+					local wasConeZombie = bestTarget.typeId == "ZombieCone" or bestTarget.typeId == "ZombieConeTriple"
+					if wasConeZombie then
+						bestTarget.coneStripped = true
+					end
+					if bestTarget.model and bestTarget.model.Parent then
+						bestTarget.model:SetAttribute("ShieldHp", math.round(bestTarget.shieldHp))
+						local shieldPart = bestTarget.model:FindFirstChild("FrontShield")
+						if shieldPart then
+							shieldPart:Destroy()
+						end
+						for _, eqName in ipairs({ "Equip_PotHat", "Equip_MirrorShield" }) do
+							local eq = bestTarget.model:FindFirstChild(eqName, true)
+							if eq then
+								eq:Destroy()
+							end
+						end
+						if wasConeZombie then
+							for _, coneName in ipairs({ "Cone", "Cone_1", "Cone_2", "Cone_3" }) do
+								local conePart = bestTarget.model:FindFirstChild(coneName, true)
+								if conePart then
+									conePart:Destroy()
+								end
+							end
+						end
+					end
+					if type(helpers.ApplyDirectZombieDamage) == "function" then
+						helpers.ApplyDirectZombieDamage(state, bestTarget, 22, "Neutre", true, plant.killBonus)
+					end
+					if type(helpers.QueuePlantAnimAction) == "function" then
+						helpers.QueuePlantAnimAction(state, plant, "Special", 1)
+					end
+					if plant.worldPos then
+						local dstPos = (state.plot.originCFrame * CFrame.new(bestTarget.localX, 2.5, bestTarget.localZ)).Position
+						emitSynergyPulse(
+							helpers,
+							state,
+							"AimantCristal",
+							plant.worldPos + Vector3.new(0, 2.4, 0),
+							dstPos,
+							Color3.fromRGB(238, 72, 178)
+						)
+					end
+				else
+					timer = math.max(0, cd - 0.15)
 				end
-				if type(helpers.QueuePlantAnimAction) == "function" then
-					helpers.QueuePlantAnimAction(state, plant, "Special", 1)
-				end
-				if plant.worldPos then
-					local dstPos = (state.plot.originCFrame * CFrame.new(bestTarget.localX, 2.5, bestTarget.localZ)).Position
-					emitSynergyPulse(
-						helpers,
-						state,
-						"AimantCristal",
-						plant.worldPos + Vector3.new(0, 2.4, 0),
-						dstPos,
-						Color3.fromRGB(238, 72, 178)
-					)
-				end
-			else
-				timer = cd
 			end
 		end
 		plant.magnetStripTimer = timer
@@ -688,42 +704,53 @@ function PlantAbilities.TickPassive(
 			end
 		end
 		if plant.hasSlipPuddle then
-			local slipX = tonumber(plant.slipLocalX) or (plant.localX + 8)
-			local pushStuds = tonumber(plant.cfg and plant.cfg.slipPushStuds) or 4.0
-			local maxSpawnX = tonumber(helpers.PlotSpawnX) or 44
-			for _, z in ipairs(state.zombies or {}) do
-				if
-					z.row == plant.row
-					and (tonumber(z.hp) or 0) > 0
-					and not z.isTreasure
-					and math.abs((tonumber(z.localX) or 0) - slipX) <= 3.6
-				then
-					plant.hasSlipPuddle = false
-					local isBossUnit = z.typeId == "ZombieBoss"
-						or z.typeId == "ZombieTitanChantier"
-						or z.isBoss == true
-						or z.isMiniBoss == true
-					if not isBossUnit then
-						z.localX = math.min(maxSpawnX, (tonumber(z.localX) or 0) + pushStuds)
+			local zombies = state.zombies
+			local hasRowZombies = zombies ~= nil
+				and #zombies > 0
+				and (type(state.rowZombieCount) ~= "table" or (state.rowZombieCount[plant.row] or 0) > 0)
+			if hasRowZombies and nowClock >= (tonumber(plant.slipCheckAfter) or 0) then
+				local slipX = tonumber(plant.slipLocalX) or (plant.localX + 8)
+				local pushStuds = tonumber(plant.cfg and plant.cfg.slipPushStuds) or 4.0
+				local maxSpawnX = tonumber(helpers.PlotSpawnX) or 44
+				local triggeredSlip = false
+				for _, z in ipairs(zombies) do
+					if
+						z.row == plant.row
+						and (tonumber(z.hp) or 0) > 0
+						and not z.isTreasure
+						and math.abs((tonumber(z.localX) or 0) - slipX) <= 3.6
+					then
+						plant.hasSlipPuddle = false
+						triggeredSlip = true
+						local isBossUnit = z.typeId == "ZombieBoss"
+							or z.typeId == "ZombieTitanChantier"
+							or z.isBoss == true
+							or z.isMiniBoss == true
+						if not isBossUnit then
+							z.localX = math.min(maxSpawnX, (tonumber(z.localX) or 0) + pushStuds)
+						end
+						if not z.immuneSlow then
+							z.slowTimer = math.max(tonumber(z.slowTimer) or 0, 2.5)
+							z.slowFactor = math.min(tonumber(z.slowFactor) or 1.0, 0.45)
+						end
+						-- Interrompt la charge Bélier et le saut à la perche Parkour
+						z.isRamming = false
+						z.ramTimer = 0
+						if z.isVaulting then
+							z.isVaulting = false
+							z.vaultTimer = 0
+							z.hasVaulted = true
+							z.yOffset = z.vaultStartY or 0
+						end
+						if type(helpers.QueueCombatVFX) == "function" then
+							local slipPos = (state.plot.originCFrame * CFrame.new(slipX, 1.5, plant.localZ)).Position
+							helpers.QueueCombatVFX(state, "J", slipPos, Color3.fromRGB(255, 224, 62))
+						end
+						break
 					end
-					if not z.immuneSlow then
-						z.slowTimer = math.max(tonumber(z.slowTimer) or 0, 2.5)
-						z.slowFactor = math.min(tonumber(z.slowFactor) or 1.0, 0.45)
-					end
-					-- Interrompt la charge Bélier et le saut à la perche Parkour
-					z.isRamming = false
-					z.ramTimer = 0
-					if z.isVaulting then
-						z.isVaulting = false
-						z.vaultTimer = 0
-						z.hasVaulted = true
-						z.yOffset = z.vaultStartY or 0
-					end
-					if type(helpers.QueueCombatVFX) == "function" then
-						local slipPos = (state.plot.originCFrame * CFrame.new(slipX, 1.5, plant.localZ)).Position
-						helpers.QueueCombatVFX(state, "J", slipPos, Color3.fromRGB(255, 224, 62))
-					end
-					break
+				end
+				if not triggeredSlip then
+					plant.slipCheckAfter = nowClock + 0.12
 				end
 			end
 		end

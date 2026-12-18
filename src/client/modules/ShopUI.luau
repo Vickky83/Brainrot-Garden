@@ -488,12 +488,26 @@ local function createGW2Button(
 	end
 
 	local stroke = addTextOutline(label, GW2.InkOutline, 1.5, 0.25)
+	local lastVariant: GW2ButtonVariant? = nil
+	local lastText: string? = nil
+	local lastShowCoin: boolean? = nil
+	local lastColor: Color3? = nil
 
 	local function setStyle(variant: GW2ButtonVariant, text: string, showCoin: boolean?, textColorOverride: Color3?): ()
-		label.Text = text
-		if coinIcon then
-			coinIcon.Visible = (showCoin == true)
+		if lastText ~= text then
+			lastText = text
+			label.Text = text
 		end
+		local coinFlag = (showCoin == true)
+		if coinIcon and lastShowCoin ~= coinFlag then
+			lastShowCoin = coinFlag
+			coinIcon.Visible = coinFlag
+		end
+		if lastVariant == variant and lastColor == textColorOverride then
+			return
+		end
+		lastVariant = variant
+		lastColor = textColorOverride
 
 		if variant == "Gold" then
 			skinHelper.ApplyButtonSkin(btn, "Gold", {
@@ -752,8 +766,16 @@ function ShopUI.Init(ctx: ShopUIContext)
 	)
 
 	local activeShopTab: "Rotating" | "Permanent" = "Rotating"
+	local dirtyTabs: { Rotating: boolean, Permanent: boolean } = {
+		Rotating = true,
+		Permanent = true,
+	}
 	local shopLocalRestockDeadline: number? = nil
 	local nextTierToBuy: number? = nil
+	local cachedParcelPrice: number? = nil
+	local cachedWaterPrice: number = 120
+	local cachedFertPrice: number = 60
+	local cachedOwnsWateringCan: boolean = false
 
 	local ShopTabBar = Instance.new("Frame")
 	ShopTabBar.Name = "ShopTabBar"
@@ -1513,42 +1535,494 @@ function ShopUI.Init(ctx: ShopUIContext)
 		return "Hud", "BrainCash"
 	end
 
-	local function refreshShopPanel()
-		local currentState = ctx.GetState() or {}
-		updateShopTabUI()
-		updateRestockTimerText()
+	type OfferCardHandle = {
+		key: string,
+		offerId: string,
+		structSig: string,
+		card: Frame,
+		stockLbl: TextLabel,
+		titleLbl: TextLabel,
+		buyHandle: GW2ButtonHandle,
+		isMythic: boolean,
+		price: number,
+		remainingStock: number,
+		isSoldOutPreview: boolean,
+	}
 
-		local cashAmount = math.floor(tonumber(currentState.cash) or 0)
-		local organPartsAmount = math.max(0, math.floor(tonumber(currentState.organParts) or 0))
-		updateHeaderResources(cashAmount, organPartsAmount)
+	type SeedCardHandle = {
+		plantId: string,
+		card: Frame,
+		rebirthPill: TextLabel,
+		themeOrTag: GuiObject,
+		poseLbl: TextLabel,
+		portraitStroke: UIStroke,
+		titleLbl: TextLabel,
+		actionHandle: GW2ButtonHandle,
+		displayName: string,
+		unlocked: boolean,
+		missingRebirth: boolean,
+		reqRebirth: number,
+		unlockCost: number,
+		lastGoldRebirthCard: boolean?,
+	}
+
+	local offerCardHandles: { [string]: OfferCardHandle } = {}
+	local seedCardHandles: { [string]: SeedCardHandle } = {}
+	local searchDebounceThread: thread? = nil
+
+	-- Crée une carte persistante d'offre tournante (réutilisée tant que sa structure ne change pas)
+	local function createOfferCardHandle(offerKey: string, offer: { [string]: any }, structSig: string): OfferCardHandle
+		local offerId = tostring(offer.id or "")
+		local offerKind = tostring(offer.kind or "")
+		local rarityStr = tostring(offer.rarity or "Commun")
+		local isMythic = (rarityStr == "Mythique") or (offer.isMythicShowcase == true and rarityStr == "Mythique")
+		local catId = tostring(offer.category or "")
+		local quantity = math.max(1, math.floor(tonumber(offer.quantity) or 1))
+
+		-- Carte sombre ardoise (`Slot_GW2_Slate`) ou dorée (`Slot_GW2_Gold`) pour Mythique
+		local card = Instance.new("Frame")
+		card.Name = "OfferCard_" .. offerId
+		card.BackgroundColor3 = if isMythic then GW2.GoldBg else GW2.SlateCard
+		card.BorderSizePixel = 0
+		card.ZIndex = 24
+		card.Parent = RotatingShopScroll
+
+		UISkinHelper.ApplySlotSkin(card, isMythic, {
+			sliceScale = 0.36,
+		})
+
+		-- Conteneur interne paddé (protège `__UISkinBg` plein cadre)
+		local cardContent = Instance.new("Frame")
+		cardContent.Name = "Content"
+		cardContent.Size = UDim2.fromScale(1, 1)
+		cardContent.BackgroundTransparency = 1
+		cardContent.ZIndex = 25
+		cardContent.Parent = card
+		UIHelpers.addPadding(cardContent, 8, 9, 8, 9)
+
+		-- HAUT : mini-bannière Thème Lot 4 (ou badge ardoise/or discret) + stock court (`2/2`)
+		local topRow = Instance.new("Frame")
+		topRow.Name = "TopRow"
+		topRow.Size = UDim2.new(1, 0, 0, 20)
+		topRow.BackgroundTransparency = 1
+		topRow.ZIndex = 26
+		topRow.Parent = cardContent
+
+		if isValidThemeCategory(ThemeAssets, catId) then
+			local themeBanner = Instance.new("Frame")
+			themeBanner.Name = "ThemeBanner"
+			themeBanner.Size = UDim2.fromOffset(88, 20)
+			themeBanner.BackgroundTransparency = 1
+			themeBanner.BorderSizePixel = 0
+			themeBanner.ZIndex = 27
+			themeBanner.Parent = topRow
+			UISkinHelper.ApplyThemeBanner(themeBanner, catId, {
+				useNineSlice = false,
+				textSize = 9,
+			})
+		else
+			local badgePill = Instance.new("TextLabel")
+			badgePill.Name = "RarityPill"
+			badgePill.AutomaticSize = Enum.AutomaticSize.X
+			badgePill.Size = UDim2.fromOffset(0, 18)
+			badgePill.BackgroundColor3 = GW2.SlateDeep
+			badgePill.Font = Enum.Font.GothamBlack
+			badgePill.TextSize = 9
+			badgePill.TextColor3 = if isMythic
+				then GW2.GoldText
+				elseif offerKind == "OrganParts" then GW2.CyanText
+				else GW2.TextSecondary
+			badgePill.Text = if isMythic
+				then "MYTHIQUE"
+				elseif offerKind == "OrganParts" then string.format("ORGANES x%d", quantity)
+				else string.upper(rarityStr)
+			badgePill.ZIndex = 27
+			badgePill.Parent = topRow
+			UIHelpers.addCorner(badgePill, 6)
+			UIHelpers.addStroke(badgePill, if isMythic then GW2.GoldStroke else GW2.SteelDark, 1.1)
+			UIHelpers.addPadding(badgePill, 0, 6, 0, 6)
+		end
+
+		local stockLbl = Instance.new("TextLabel")
+		stockLbl.Name = "Stock"
+		stockLbl.BackgroundTransparency = 1
+		stockLbl.AnchorPoint = Vector2.new(1, 0.5)
+		stockLbl.Position = UDim2.fromScale(1, 0.5)
+		stockLbl.AutomaticSize = Enum.AutomaticSize.X
+		stockLbl.Size = UDim2.fromScale(0, 1)
+		stockLbl.Font = Enum.Font.GothamBold
+		stockLbl.TextSize = 11
+		stockLbl.TextTruncate = Enum.TextTruncate.None
+		stockLbl.TextXAlignment = Enum.TextXAlignment.Right
+		stockLbl.ZIndex = 27
+		stockLbl.Parent = topRow
+
+		-- CENTRE : fenêtre sombre encastrée (`SlateDeep`, coins 8) + portrait 3D `68×68` + badges coins
+		local iconFrame = Instance.new("Frame")
+		iconFrame.Name = "IconBox"
+		iconFrame.AnchorPoint = Vector2.new(0.5, 0)
+		iconFrame.Position = UDim2.new(0.5, 0, 0, 24)
+		iconFrame.Size = UDim2.fromOffset(78, 78)
+		iconFrame.BackgroundColor3 = GW2.SlateDeep
+		iconFrame.BorderSizePixel = 0
+		iconFrame.ZIndex = 26
+		iconFrame.Parent = cardContent
+		UIHelpers.addCorner(iconFrame, 8)
+		UIHelpers.addStroke(iconFrame, if isMythic then GW2.GoldStroke else GW2.SteelDark, 1.5)
+
+		local iconCat, iconKey = resolveOfferIconSpec(offer)
+		UISkinHelper.CreateIcon(iconCat, iconKey, {
+			name = "OfferIcon",
+			size = UDim2.fromOffset(68, 68),
+			position = UDim2.fromScale(0.5, 0.5),
+			anchorPoint = Vector2.new(0.5, 0.5),
+			zIndex = 27,
+			parent = iconFrame,
+		})
+
+		if rarityStr ~= "" then
+			createRarityDiamondSafe(UISkinHelper, rarityStr, {
+				name = "RarityDiamond",
+				size = UDim2.fromOffset(16, 16),
+				position = UDim2.new(0, 7, 1, -7),
+				anchorPoint = Vector2.new(0.5, 0.5),
+				zIndex = 29,
+				parent = iconFrame,
+			})
+		end
+
+		local offerElem: string? = if typeof(offer.dna) == "table" and type(offer.dna.Element) == "string"
+			then offer.dna.Element
+			else nil
+		if offerElem and offerElem ~= "Neutre" then
+			createElementCircleSafe(UISkinHelper, ThemeAssets, offerElem, {
+				name = "ElementBadge",
+				size = UDim2.fromOffset(20, 20),
+				position = UDim2.new(1, -7, 0, 7),
+				anchorPoint = Vector2.new(0.5, 0.5),
+				zIndex = 29,
+				parent = iconFrame,
+			})
+		end
+
+		-- TITRE COURT (2 lignes max bien centré, haute lisibilité sur ardoise ou or)
+		local titleLbl = Instance.new("TextLabel")
+		titleLbl.Name = "Title"
+		titleLbl.BackgroundTransparency = 1
+		titleLbl.Position = UDim2.fromOffset(0, 105)
+		titleLbl.Size = UDim2.new(1, 0, 0, 32)
+		titleLbl.Font = Enum.Font.GothamBlack
+		titleLbl.TextSize = 12
+		titleLbl.TextWrapped = true
+		titleLbl.TextXAlignment = Enum.TextXAlignment.Center
+		titleLbl.TextYAlignment = Enum.TextYAlignment.Center
+		titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
+		titleLbl.TextColor3 = if isMythic then GW2.TextOnGold else GW2.TextPrimary
+		titleLbl.ZIndex = 27
+		titleLbl.Parent = cardContent
+
+		-- BAS : bouton prix aligné (`"Green"` si achetable, `"Muted"` sinon) + icône pièce
+		local buyOfferHandle = createGW2Button(UISkinHelper, GW2, {
+			name = "BuyOfferBtn",
+			parent = cardContent,
+			anchorPoint = Vector2.new(0.5, 1),
+			position = UDim2.fromScale(0.5, 1),
+			size = UDim2.new(1, 0, 0, 36),
+			zIndex = 27,
+			textSize = 13,
+			withCoinIcon = true,
+		})
+
+		local handle: OfferCardHandle = {
+			key = offerKey,
+			offerId = offerId,
+			structSig = structSig,
+			card = card,
+			stockLbl = stockLbl,
+			titleLbl = titleLbl,
+			buyHandle = buyOfferHandle,
+			isMythic = isMythic,
+			price = 0,
+			remainingStock = 0,
+			isSoldOutPreview = false,
+		}
+
+		-- Connexion unique par carte : lit dynamiquement l'état de `handle` au clic
+		trove:Connect(buyOfferHandle.button.MouseButton1Click, function()
+			if handle.isSoldOutPreview or handle.remainingStock <= 0 then
+				return
+			end
+			local latestState = ctx.GetState() or {}
+			local latestCash = tonumber(latestState.cash) or 0
+			if latestCash < handle.price then
+				AudioManager.PlayUI("Error")
+				ctx.ShowToast("Pas assez de BrainCash !", COLORS.AccentRed, 1.8)
+				return
+			end
+			AudioManager.PlayUI("Click")
+			if BuyShopOfferRemote then
+				BuyShopOfferRemote:FireServer(handle.offerId)
+			end
+		end)
+
+		offerCardHandles[offerKey] = handle
+		return handle
+	end
+
+	-- Crée une carte persistante d'espèce permanente (max 21 cartes créées une seule fois)
+	local function createSeedCardHandle(
+		plantId: string,
+		shortTag: string,
+		effectiveCategory: string?,
+		effectiveRarity: string,
+		defaultElement: string
+	): SeedCardHandle
+		local card = Instance.new("Frame")
+		card.Name = "SeedRow_" .. plantId
+		card.BackgroundColor3 = GW2.SlateCard
+		card.BorderSizePixel = 0
+		card.ZIndex = 24
+		card.Parent = SeedsShopScroll
+
+		local cardContent = Instance.new("Frame")
+		cardContent.Name = "Content"
+		cardContent.Size = UDim2.fromScale(1, 1)
+		cardContent.BackgroundTransparency = 1
+		cardContent.ZIndex = 25
+		cardContent.Parent = card
+		UIHelpers.addPadding(cardContent, 8, 9, 8, 9)
+
+		-- HAUT : mini-bannière Thème Lot 4 (ou tag rôle / Rebirth) + coût de pose court
+		local topRow = Instance.new("Frame")
+		topRow.Name = "TopRow"
+		topRow.Size = UDim2.new(1, 0, 0, 20)
+		topRow.BackgroundTransparency = 1
+		topRow.ClipsDescendants = true
+		topRow.ZIndex = 26
+		topRow.Parent = cardContent
+
+		local rebirthPill = Instance.new("TextLabel")
+		rebirthPill.Name = "RebirthPill"
+		rebirthPill.AutomaticSize = Enum.AutomaticSize.X
+		rebirthPill.Size = UDim2.fromOffset(0, 18)
+		rebirthPill.BackgroundColor3 = Color3.fromRGB(92, 34, 58)
+		rebirthPill.Font = Enum.Font.GothamBlack
+		rebirthPill.TextSize = 9
+		rebirthPill.TextColor3 = GW2.GoldText
+		rebirthPill.Text = "🔒 REBIRTH 1"
+		rebirthPill.Visible = false
+		rebirthPill.ZIndex = 27
+		rebirthPill.Parent = topRow
+		UIHelpers.addCorner(rebirthPill, 6)
+		UIHelpers.addStroke(rebirthPill, GW2.GoldStroke, 1.1)
+		UIHelpers.addPadding(rebirthPill, 0, 6, 0, 6)
+
+		local themeOrTag: GuiObject
+		if isValidThemeCategory(ThemeAssets, effectiveCategory) and effectiveCategory then
+			local seedThemeBanner = Instance.new("Frame")
+			seedThemeBanner.Name = "ThemeBanner"
+			seedThemeBanner.Size = UDim2.fromOffset(86, 20)
+			seedThemeBanner.BackgroundTransparency = 1
+			seedThemeBanner.BorderSizePixel = 0
+			seedThemeBanner.ZIndex = 27
+			seedThemeBanner.Parent = topRow
+			UISkinHelper.ApplyThemeBanner(seedThemeBanner, effectiveCategory, {
+				useNineSlice = false,
+				textSize = 9,
+			})
+			themeOrTag = seedThemeBanner
+		else
+			local tagPill = Instance.new("TextLabel")
+			tagPill.Name = "RoleTag"
+			tagPill.AutomaticSize = Enum.AutomaticSize.X
+			tagPill.Size = UDim2.fromOffset(0, 18)
+			tagPill.BackgroundColor3 = GW2.SlateDeep
+			tagPill.Font = Enum.Font.GothamBlack
+			tagPill.TextSize = 9
+			tagPill.TextColor3 = GW2.TextSecondary
+			tagPill.Text = string.upper(shortTag)
+			tagPill.ZIndex = 27
+			tagPill.Parent = topRow
+			UIHelpers.addCorner(tagPill, 6)
+			UIHelpers.addStroke(tagPill, GW2.SteelDark, 1)
+			UIHelpers.addPadding(tagPill, 0, 6, 0, 6)
+			themeOrTag = tagPill
+		end
+
+		local poseLbl = Instance.new("TextLabel")
+		poseLbl.Name = "PoseCost"
+		poseLbl.BackgroundTransparency = 1
+		poseLbl.AnchorPoint = Vector2.new(1, 0.5)
+		poseLbl.Position = UDim2.fromScale(1, 0.5)
+		poseLbl.AutomaticSize = Enum.AutomaticSize.X
+		poseLbl.Size = UDim2.fromScale(0, 1)
+		poseLbl.Font = Enum.Font.GothamBold
+		poseLbl.TextSize = 10
+		poseLbl.TextTruncate = Enum.TextTruncate.None
+		poseLbl.TextXAlignment = Enum.TextXAlignment.Right
+		poseLbl.TextColor3 = GW2.TextSecondary
+		poseLbl.ZIndex = 27
+		poseLbl.Parent = topRow
+
+		-- CENTRE : fenêtre sombre `SlateDeep` (coins 8) + portrait 3D `68×68` + Élément & Rareté
+		local portraitBox = Instance.new("Frame")
+		portraitBox.Name = "PortraitBox"
+		portraitBox.AnchorPoint = Vector2.new(0.5, 0)
+		portraitBox.Position = UDim2.new(0.5, 0, 0, 24)
+		portraitBox.Size = UDim2.fromOffset(78, 78)
+		portraitBox.BackgroundColor3 = GW2.SlateDeep
+		portraitBox.BorderSizePixel = 0
+		portraitBox.ZIndex = 26
+		portraitBox.Parent = cardContent
+		UIHelpers.addCorner(portraitBox, 8)
+		local portraitStroke = UIHelpers.addStroke(portraitBox, GW2.SteelDark, 1.5)
+
+		UISkinHelper.CreateIcon("Portraits", plantId, {
+			name = "PlantPortrait",
+			size = UDim2.fromOffset(68, 68),
+			position = UDim2.fromScale(0.5, 0.5),
+			anchorPoint = Vector2.new(0.5, 0.5),
+			zIndex = 27,
+			parent = portraitBox,
+		})
+
+		if effectiveRarity ~= "" then
+			createRarityDiamondSafe(UISkinHelper, effectiveRarity, {
+				name = "RarityDiamond",
+				size = UDim2.fromOffset(16, 16),
+				position = UDim2.new(0, 7, 1, -7),
+				anchorPoint = Vector2.new(0.5, 0.5),
+				zIndex = 29,
+				parent = portraitBox,
+			})
+		end
+
+		if defaultElement ~= "" and defaultElement ~= "Neutre" then
+			createElementCircleSafe(UISkinHelper, ThemeAssets, defaultElement, {
+				name = "ElementBadge",
+				size = UDim2.fromOffset(20, 20),
+				position = UDim2.new(1, -7, 0, 7),
+				anchorPoint = Vector2.new(0.5, 0.5),
+				zIndex = 29,
+				parent = portraitBox,
+			})
+		end
+
+		-- TITRE COURT (2 lignes max bien centré, haute lisibilité sur ardoise ou or)
+		local titleLbl = Instance.new("TextLabel")
+		titleLbl.Name = "Title"
+		titleLbl.BackgroundTransparency = 1
+		titleLbl.Position = UDim2.fromOffset(0, 105)
+		titleLbl.Size = UDim2.new(1, 0, 0, 34)
+		titleLbl.Font = Enum.Font.GothamBlack
+		titleLbl.TextSize = 12
+		titleLbl.TextWrapped = true
+		titleLbl.TextXAlignment = Enum.TextXAlignment.Center
+		titleLbl.TextYAlignment = Enum.TextYAlignment.Center
+		titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
+		titleLbl.TextColor3 = GW2.TextPrimary
+		titleLbl.ZIndex = 27
+		titleLbl.Parent = cardContent
+
+		-- BAS : bouton prix aligné (`"Green"` si achetable, `"Muted"` si bloqué / Rebirth / déjà débloqué)
+		local actionHandle = createGW2Button(UISkinHelper, GW2, {
+			name = "UnlockBtn",
+			parent = cardContent,
+			anchorPoint = Vector2.new(0.5, 1),
+			position = UDim2.fromScale(0.5, 1),
+			size = UDim2.new(1, 0, 0, 36),
+			zIndex = 27,
+			textSize = 12,
+			withCoinIcon = true,
+		})
+
+		local handle: SeedCardHandle = {
+			plantId = plantId,
+			card = card,
+			rebirthPill = rebirthPill,
+			themeOrTag = themeOrTag,
+			poseLbl = poseLbl,
+			portraitStroke = portraitStroke,
+			titleLbl = titleLbl,
+			actionHandle = actionHandle,
+			displayName = plantId,
+			unlocked = false,
+			missingRebirth = false,
+			reqRebirth = 0,
+			unlockCost = 0,
+			lastGoldRebirthCard = nil,
+		}
+
+		-- Connexion unique par espèce : lit dynamiquement `handle` au clic
+		trove:Connect(actionHandle.button.MouseButton1Click, function()
+			if handle.unlocked then
+				return
+			end
+			if handle.missingRebirth then
+				AudioManager.PlayUI("Error")
+				ctx.ShowToast(
+					string.format(
+						"Rebirth %d requis pour débloquer %s (%s) !",
+						handle.reqRebirth,
+						handle.displayName,
+						UIHelpers.formatCash(handle.unlockCost)
+					),
+					COLORS.AccentGold,
+					2.4
+				)
+				return
+			end
+			local stNow = ctx.GetState() or {}
+			local nowCash = tonumber(stNow.cash) or 0
+			if nowCash < handle.unlockCost then
+				AudioManager.PlayUI("Error")
+				ctx.ShowToast(
+					string.format(
+						"%s requis pour débloquer %s !",
+						UIHelpers.formatCash(handle.unlockCost),
+						handle.displayName
+					),
+					COLORS.AccentRed,
+					1.8
+				)
+				return
+			end
+			AudioManager.PlayUI("Click")
+			if UnlockPlantRemote then
+				UnlockPlantRemote:FireServer(handle.plantId)
+			end
+		end)
+
+		seedCardHandles[plantId] = handle
+		return handle
+	end
+
+	-- Rafraîchit uniquement l'onglet « Stock Tournant » en réutilisant les cartes existantes
+	local function refreshRotatingTab(currentState: { [string]: any }, cashAmount: number)
+		updateRestockTimerText()
 
 		local fertCount = if typeof(currentState.inventory) == "table"
 			then tonumber(currentState.inventory.fertilizer) or 0
 			else 0
 		ShopFertilizerLabel.Text = string.format("Engrais : %d", fertCount)
 
-		-- ====================================================================
-		-- SECTION 1 : GRILLE DE CARTES D'OFFRES TOURNANTES
-		-- ====================================================================
-		for _, child in ipairs(RotatingShopScroll:GetChildren()) do
-			if child:IsA("GuiObject") then
-				child:Destroy()
-			end
-		end
-
 		local offers = if typeof(currentState.shopOffers) == "table" then currentState.shopOffers else {}
 		RotatingEmptyLabel.Visible = (#offers == 0)
 
+		local activeKeys: { [string]: boolean } = {}
 		for idx, offer in ipairs(offers) do
 			if typeof(offer) == "table" then
 				local offerId = tostring(offer.id or "")
+				local offerKey = if offerId ~= "" then offerId else ("idx_" .. tostring(idx))
 				local offerKind = tostring(offer.kind or "")
+				local plantIdStr = tostring(offer.plantId or "")
 				local rawTitle = tostring(offer.title or "Offre Limitée")
 				local titleStr = stripLeadingEmojiPrefix(rawTitle)
 				local rarityStr = tostring(offer.rarity or "Commun")
-				local isMythic = (rarityStr == "Mythique")
-					or (offer.isMythicShowcase == true and rarityStr == "Mythique")
 				local catId = tostring(offer.category or "")
+				local offerElem = if typeof(offer.dna) == "table" and type(offer.dna.Element) == "string"
+					then offer.dna.Element
+					else ""
 				local price = tonumber(offer.price) or 0
 				local quantity = math.max(1, math.floor(tonumber(offer.quantity) or 1))
 				local maxStock = if offer.maxStock ~= nil
@@ -1558,209 +2032,75 @@ function ShopUI.Init(ctx: ShopUIContext)
 				local remainingStock: number = if remainingNum ~= nil then remainingNum else maxStock
 				local isSoldOutPreview = (maxStock == 0) or (offer.soldOutPreview == true)
 
-				-- Carte sombre ardoise (`Slot_GW2_Slate`) ou dorée (`Slot_GW2_Gold`) pour Mythique
-				local card = Instance.new("Frame")
-				card.Name = "OfferCard_" .. offerId
-				card.LayoutOrder = idx
-				card.BackgroundColor3 = if isMythic then GW2.GoldBg else GW2.SlateCard
-				card.BorderSizePixel = 0
-				card.ZIndex = 24
-				card.Parent = RotatingShopScroll
+				local structSig = table.concat({
+					offerKind,
+					plantIdStr,
+					rarityStr,
+					catId,
+					offerElem,
+					tostring(quantity),
+				}, "|")
 
-				UISkinHelper.ApplySlotSkin(card, isMythic, {
-					sliceScale = 0.36,
-				})
-
-				-- Conteneur interne paddé (protège `__UISkinBg` plein cadre)
-				local cardContent = Instance.new("Frame")
-				cardContent.Name = "Content"
-				cardContent.Size = UDim2.fromScale(1, 1)
-				cardContent.BackgroundTransparency = 1
-				cardContent.ZIndex = 25
-				cardContent.Parent = card
-				UIHelpers.addPadding(cardContent, 8, 9, 8, 9)
-
-				-- HAUT : mini-bannière Thème Lot 4 (ou badge ardoise/or discret) + stock court (`2/2`)
-				local topRow = Instance.new("Frame")
-				topRow.Name = "TopRow"
-				topRow.Size = UDim2.new(1, 0, 0, 20)
-				topRow.BackgroundTransparency = 1
-				topRow.ZIndex = 26
-				topRow.Parent = cardContent
-
-				if isValidThemeCategory(ThemeAssets, catId) then
-					local themeBanner = Instance.new("Frame")
-					themeBanner.Name = "ThemeBanner"
-					themeBanner.Size = UDim2.fromOffset(88, 20)
-					themeBanner.BackgroundTransparency = 1
-					themeBanner.BorderSizePixel = 0
-					themeBanner.ZIndex = 27
-					themeBanner.Parent = topRow
-					UISkinHelper.ApplyThemeBanner(themeBanner, catId, {
-						useNineSlice = false,
-						textSize = 9,
-					})
-				else
-					local badgePill = Instance.new("TextLabel")
-					badgePill.Name = "RarityPill"
-					badgePill.AutomaticSize = Enum.AutomaticSize.X
-					badgePill.Size = UDim2.fromOffset(0, 18)
-					badgePill.BackgroundColor3 = GW2.SlateDeep
-					badgePill.Font = Enum.Font.GothamBlack
-					badgePill.TextSize = 9
-					badgePill.TextColor3 = if isMythic
-						then GW2.GoldText
-						elseif offerKind == "OrganParts" then GW2.CyanText
-						else GW2.TextSecondary
-					badgePill.Text = if isMythic
-						then "MYTHIQUE"
-						elseif offerKind == "OrganParts" then string.format("ORGANES x%d", quantity)
-						else string.upper(rarityStr)
-					badgePill.ZIndex = 27
-					badgePill.Parent = topRow
-					UIHelpers.addCorner(badgePill, 6)
-					UIHelpers.addStroke(badgePill, if isMythic then GW2.GoldStroke else GW2.SteelDark, 1.1)
-					UIHelpers.addPadding(badgePill, 0, 6, 0, 6)
+				local existing = offerCardHandles[offerKey]
+				if existing and existing.structSig ~= structSig then
+					existing.card:Destroy()
+					offerCardHandles[offerKey] = nil
+					existing = nil
 				end
 
-				local stockLbl = Instance.new("TextLabel")
-				stockLbl.Name = "Stock"
-				stockLbl.BackgroundTransparency = 1
-				stockLbl.AnchorPoint = Vector2.new(1, 0.5)
-				stockLbl.Position = UDim2.fromScale(1, 0.5)
-				stockLbl.AutomaticSize = Enum.AutomaticSize.X
-				stockLbl.Size = UDim2.fromScale(0, 1)
-				stockLbl.Font = Enum.Font.GothamBold
-				stockLbl.TextSize = 11
-				stockLbl.TextTruncate = Enum.TextTruncate.None
-				stockLbl.TextXAlignment = Enum.TextXAlignment.Right
+				local handle = existing or createOfferCardHandle(offerKey, offer, structSig)
+				activeKeys[offerKey] = true
+
+				handle.card.LayoutOrder = idx
+				handle.card.Visible = true
+				handle.offerId = offerId
+				handle.price = price
+				handle.remainingStock = remainingStock
+				handle.isSoldOutPreview = isSoldOutPreview
+				handle.titleLbl.Text = titleStr
+
 				if isSoldOutPreview then
-					stockLbl.TextColor3 = if isMythic then GW2.TextOnGold else GW2.GoldText
-					stockLbl.Text = "VITRINE"
+					handle.stockLbl.TextColor3 = if handle.isMythic then GW2.TextOnGold else GW2.GoldText
+					handle.stockLbl.Text = "VITRINE"
 				else
-					if isMythic then
-						stockLbl.TextColor3 = GW2.TextOnGold
+					if handle.isMythic then
+						handle.stockLbl.TextColor3 = GW2.TextOnGold
 					else
-						stockLbl.TextColor3 = if remainingStock > 0 then GW2.TextSecondary else GW2.RedText
+						handle.stockLbl.TextColor3 = if remainingStock > 0 then GW2.TextSecondary else GW2.RedText
 					end
-					stockLbl.Text = string.format("%d/%d", remainingStock, maxStock)
+					handle.stockLbl.Text = string.format("%d/%d", remainingStock, maxStock)
 				end
-				stockLbl.ZIndex = 27
-				stockLbl.Parent = topRow
-
-				-- CENTRE : fenêtre sombre encastrée (`SlateDeep`, coins 8) + portrait 3D `68×68` + badges coins
-				local iconFrame = Instance.new("Frame")
-				iconFrame.Name = "IconBox"
-				iconFrame.AnchorPoint = Vector2.new(0.5, 0)
-				iconFrame.Position = UDim2.new(0.5, 0, 0, 24)
-				iconFrame.Size = UDim2.fromOffset(78, 78)
-				iconFrame.BackgroundColor3 = GW2.SlateDeep
-				iconFrame.BorderSizePixel = 0
-				iconFrame.ZIndex = 26
-				iconFrame.Parent = cardContent
-				UIHelpers.addCorner(iconFrame, 8)
-				UIHelpers.addStroke(iconFrame, if isMythic then GW2.GoldStroke else GW2.SteelDark, 1.5)
-
-				local iconCat, iconKey = resolveOfferIconSpec(offer)
-				UISkinHelper.CreateIcon(iconCat, iconKey, {
-					name = "OfferIcon",
-					size = UDim2.fromOffset(68, 68),
-					position = UDim2.fromScale(0.5, 0.5),
-					anchorPoint = Vector2.new(0.5, 0.5),
-					zIndex = 27,
-					parent = iconFrame,
-				})
-
-				if rarityStr ~= "" then
-					createRarityDiamondSafe(UISkinHelper, rarityStr, {
-						name = "RarityDiamond",
-						size = UDim2.fromOffset(16, 16),
-						position = UDim2.new(0, 7, 1, -7),
-						anchorPoint = Vector2.new(0.5, 0.5),
-						zIndex = 29,
-						parent = iconFrame,
-					})
-				end
-
-				local offerElem: string? = if typeof(offer.dna) == "table"
-						and type(offer.dna.Element) == "string"
-					then offer.dna.Element
-					else nil
-				if offerElem and offerElem ~= "Neutre" then
-					createElementCircleSafe(UISkinHelper, ThemeAssets, offerElem, {
-						name = "ElementBadge",
-						size = UDim2.fromOffset(20, 20),
-						position = UDim2.new(1, -7, 0, 7),
-						anchorPoint = Vector2.new(0.5, 0.5),
-						zIndex = 29,
-						parent = iconFrame,
-					})
-				end
-
-				-- TITRE COURT (2 lignes max bien centré, haute lisibilité sur ardoise ou or)
-				local titleLbl = Instance.new("TextLabel")
-				titleLbl.Name = "Title"
-				titleLbl.BackgroundTransparency = 1
-				titleLbl.Position = UDim2.fromOffset(0, 105)
-				titleLbl.Size = UDim2.new(1, 0, 0, 32)
-				titleLbl.Font = Enum.Font.GothamBlack
-				titleLbl.TextSize = 12
-				titleLbl.TextWrapped = true
-				titleLbl.TextXAlignment = Enum.TextXAlignment.Center
-				titleLbl.TextYAlignment = Enum.TextYAlignment.Center
-				titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
-				titleLbl.TextColor3 = if isMythic then GW2.TextOnGold else GW2.TextPrimary
-				titleLbl.Text = titleStr
-				titleLbl.ZIndex = 27
-				titleLbl.Parent = cardContent
-
-				-- BAS : bouton prix aligné (`"Green"` si achetable, `"Muted"` sinon) + icône pièce
-				local buyOfferHandle = createGW2Button(UISkinHelper, GW2, {
-					name = "BuyOfferBtn",
-					parent = cardContent,
-					anchorPoint = Vector2.new(0.5, 1),
-					position = UDim2.fromScale(0.5, 1),
-					size = UDim2.new(1, 0, 0, 36),
-					zIndex = 27,
-					textSize = 13,
-					withCoinIcon = true,
-				})
 
 				if isSoldOutPreview then
-					buyOfferHandle.button.Active = false
-					buyOfferHandle.setStyle("Muted", "RUPTURE", false, GW2.TextMuted)
+					handle.buyHandle.button.Active = false
+					handle.buyHandle.setStyle("Muted", "RUPTURE", false, GW2.TextMuted)
 				elseif remainingStock <= 0 then
-					buyOfferHandle.button.Active = false
-					buyOfferHandle.setStyle("Muted", "ÉPUISÉ", false, GW2.TextMuted)
+					handle.buyHandle.button.Active = false
+					handle.buyHandle.setStyle("Muted", "ÉPUISÉ", false, GW2.TextMuted)
 				else
-					local stNow = ctx.GetState() or {}
-					local nowCash = tonumber(stNow.cash) or 0
 					local priceText = UIHelpers.formatCash(price)
-					local canAfford = nowCash >= price
-					buyOfferHandle.setStyle(if canAfford then "Green" else "Muted", priceText, true)
-					buyOfferHandle.button.Active = true
-
-					-- Vérification dynamique du solde au moment du clic (patch v57 préservé)
-					buyOfferHandle.button.MouseButton1Click:Connect(function()
-						local latestState = ctx.GetState() or {}
-						local latestCash = tonumber(latestState.cash) or 0
-						if latestCash < price then
-							AudioManager.PlayUI("Error")
-							ctx.ShowToast("Pas assez de BrainCash !", COLORS.AccentRed, 1.8)
-							return
-						end
-						AudioManager.PlayUI("Click")
-						if BuyShopOfferRemote then
-							BuyShopOfferRemote:FireServer(offerId)
-						end
-					end)
+					local canAfford = cashAmount >= price
+					handle.buyHandle.setStyle(if canAfford then "Green" else "Muted", priceText, true)
+					handle.buyHandle.button.Active = true
 				end
 			end
 		end
 
-		-- ====================================================================
-		-- SECTION 2 : EXTENSIONS DE PARCELLE
-		-- ====================================================================
+		for key, handle in pairs(offerCardHandles) do
+			if not activeKeys[key] then
+				handle.card:Destroy()
+				offerCardHandles[key] = nil
+			end
+		end
+	end
+
+	-- Rafraîchit uniquement l'onglet « Permanent » en réutilisant les cartes des 21 espèces
+	local function refreshPermanentTab(currentState: { [string]: any }, cashAmount: number)
+		local fertCount = if typeof(currentState.inventory) == "table"
+			then tonumber(currentState.inventory.fertilizer) or 0
+			else 0
+
+		-- SECTION 1 : EXTENSIONS DE PARCELLE
 		local currentTier = currentState.parcelTier or currentState.unlockedTier or 1
 		local maxTiers = UIHelpers.getParcelTierCount(GameConfig)
 		local candidateTier = currentTier + 1
@@ -1770,6 +2110,7 @@ function ShopUI.Init(ctx: ShopUIContext)
 			nextTierToBuy = candidateTier
 			local tierName = tostring(tierDef.name or tierDef.label or ("Extension Palier " .. tostring(candidateTier)))
 			local price = UIHelpers.getTierPrice(GameConfig, candidateTier) or 0
+			cachedParcelPrice = price
 			ParcelInfoLabel.Text = string.format("Palier %d / %d • Prochain : %s", currentTier, maxTiers, tierName)
 			BuyParcelHandle.button.Active = true
 			BuyParcelHandle.setStyle(
@@ -1779,20 +2120,22 @@ function ShopUI.Init(ctx: ShopUIContext)
 			)
 		else
 			nextTierToBuy = nil
+			cachedParcelPrice = nil
 			ParcelInfoLabel.Text = string.format("Palier %d / %d • Parcelle complète !", currentTier, maxTiers)
 			BuyParcelHandle.button.Active = false
 			BuyParcelHandle.setStyle("Muted", "Niveau Max", false, GW2.GreenText)
 		end
 
-		-- ====================================================================
-		-- SECTION 3 : OUTILS & ENGRAIS PERMANENTS
-		-- ====================================================================
+		-- SECTION 2 : OUTILS & ENGRAIS PERMANENTS
 		local toolsCfg = (GameConfig :: any).GARDEN_TOOLS
 		local waterCfg = if type(toolsCfg) == "table" then toolsCfg.WateringCan else nil
 		local fertCfg = if type(toolsCfg) == "table" then toolsCfg.Fertilizer else nil
 		local waterPrice = tonumber(waterCfg and waterCfg.price) or 120
 		local fertPrice = tonumber(fertCfg and fertCfg.price) or 60
 		local ownsWateringCan = typeof(currentState.tools) == "table" and currentState.tools.WateringCan == true
+		cachedWaterPrice = waterPrice
+		cachedFertPrice = fertPrice
+		cachedOwnsWateringCan = ownsWateringCan
 
 		if ownsWateringCan then
 			BuyWateringCanHandle.button.Active = false
@@ -1814,15 +2157,7 @@ function ShopUI.Init(ctx: ShopUIContext)
 			true
 		)
 
-		-- ====================================================================
-		-- SECTION 4 : GRILLE DES 21 PLANTES PERMANENTES (FILTRÉE, TRIÉE & RECHERCHABLE)
-		-- ====================================================================
-		for _, child in ipairs(SeedsShopScroll:GetChildren()) do
-			if child:IsA("GuiObject") then
-				child:Destroy()
-			end
-		end
-
+		-- SECTION 3 : GRILLE DES 21 PLANTES PERMANENTES (FILTRÉE, TRIÉE & RECHERCHABLE)
 		local allOrder = UIHelpers.getPlantOrder(GameConfig)
 		local totalSpeciesCount = #allOrder
 		local currentRebirth = math.max(0, math.floor(tonumber(currentState.rebirthCount) or 0))
@@ -1967,231 +2302,191 @@ function ShopUI.Init(ctx: ShopUIContext)
 		)
 		SeedsEmptyLabel.Visible = (#matchedItems == 0)
 
+		for _, handle in pairs(seedCardHandles) do
+			handle.card.Visible = false
+		end
+
 		for idx, item in ipairs(matchedItems) do
 			local plantId = item.plantId
 			local unlocked = item.unlocked
 			local displayName = item.displayName
-			local shortTag = item.shortTag
 			local unlockCost = item.unlockCost
 			local plantCost = item.plantCost
-			local effectiveCategory = item.effectiveCategory
-			local effectiveRarity = item.effectiveRarity
-			local defaultElement = item.defaultElement
 			local reqRebirth = item.reqRebirth
 			local missingRebirth = (not unlocked) and (reqRebirth > currentRebirth)
-
-			local card = Instance.new("Frame")
-			card.Name = "SeedRow_" .. plantId
-			card.LayoutOrder = idx
-			card.BackgroundColor3 = GW2.SlateCard
-			card.BorderSizePixel = 0
-			card.ZIndex = 24
-			card.Parent = SeedsShopScroll
 			local isGoldRebirthCard = reqRebirth > 0 and not unlocked
-			UISkinHelper.ApplySlotSkin(card, isGoldRebirthCard, {
-				sliceScale = 0.36,
-			})
 
-			local cardContent = Instance.new("Frame")
-			cardContent.Name = "Content"
-			cardContent.Size = UDim2.fromScale(1, 1)
-			cardContent.BackgroundTransparency = 1
-			cardContent.ZIndex = 25
-			cardContent.Parent = card
-			UIHelpers.addPadding(cardContent, 8, 9, 8, 9)
+			local handle = seedCardHandles[plantId]
+				or createSeedCardHandle(
+					plantId,
+					item.shortTag,
+					item.effectiveCategory,
+					item.effectiveRarity,
+					item.defaultElement
+				)
 
-			-- HAUT : mini-bannière Thème Lot 4 (ou tag rôle / Rebirth 1) + coût de pose court
-			local topRow = Instance.new("Frame")
-			topRow.Name = "TopRow"
-			topRow.Size = UDim2.new(1, 0, 0, 20)
-			topRow.BackgroundTransparency = 1
-			topRow.ClipsDescendants = true
-			topRow.ZIndex = 26
-			topRow.Parent = cardContent
+			handle.unlocked = unlocked
+			handle.missingRebirth = missingRebirth
+			handle.reqRebirth = reqRebirth
+			handle.unlockCost = unlockCost
+			handle.displayName = displayName
+
+			handle.card.LayoutOrder = idx
+			handle.card.Visible = true
+
+			if handle.lastGoldRebirthCard ~= isGoldRebirthCard then
+				handle.lastGoldRebirthCard = isGoldRebirthCard
+				UISkinHelper.ApplySlotSkin(handle.card, isGoldRebirthCard, {
+					sliceScale = 0.36,
+				})
+				handle.portraitStroke.Color = if isGoldRebirthCard then GW2.GoldStroke else GW2.SteelDark
+				handle.poseLbl.TextColor3 = if isGoldRebirthCard then GW2.TextOnGold else GW2.TextSecondary
+				handle.titleLbl.TextColor3 = if isGoldRebirthCard then GW2.TextOnGold else GW2.TextPrimary
+			end
 
 			if missingRebirth then
-				local rebirthPill = Instance.new("TextLabel")
-				rebirthPill.Name = "RebirthPill"
-				rebirthPill.AutomaticSize = Enum.AutomaticSize.X
-				rebirthPill.Size = UDim2.fromOffset(0, 18)
-				rebirthPill.BackgroundColor3 = Color3.fromRGB(92, 34, 58)
-				rebirthPill.Font = Enum.Font.GothamBlack
-				rebirthPill.TextSize = 9
-				rebirthPill.TextColor3 = GW2.GoldText
-				rebirthPill.Text = string.format("🔒 REBIRTH %d", reqRebirth)
-				rebirthPill.ZIndex = 27
-				rebirthPill.Parent = topRow
-				UIHelpers.addCorner(rebirthPill, 6)
-				UIHelpers.addStroke(rebirthPill, GW2.GoldStroke, 1.1)
-				UIHelpers.addPadding(rebirthPill, 0, 6, 0, 6)
-			elseif isValidThemeCategory(ThemeAssets, effectiveCategory) and effectiveCategory then
-				local seedThemeBanner = Instance.new("Frame")
-				seedThemeBanner.Name = "ThemeBanner"
-				seedThemeBanner.Size = UDim2.fromOffset(86, 20)
-				seedThemeBanner.BackgroundTransparency = 1
-				seedThemeBanner.BorderSizePixel = 0
-				seedThemeBanner.ZIndex = 27
-				seedThemeBanner.Parent = topRow
-				UISkinHelper.ApplyThemeBanner(seedThemeBanner, effectiveCategory, {
-					useNineSlice = false,
-					textSize = 9,
-				})
+				handle.rebirthPill.Text = string.format("🔒 REBIRTH %d", reqRebirth)
+				handle.rebirthPill.Visible = true
+				handle.themeOrTag.Visible = false
 			else
-				local tagPill = Instance.new("TextLabel")
-				tagPill.Name = "RoleTag"
-				tagPill.AutomaticSize = Enum.AutomaticSize.X
-				tagPill.Size = UDim2.fromOffset(0, 18)
-				tagPill.BackgroundColor3 = GW2.SlateDeep
-				tagPill.Font = Enum.Font.GothamBlack
-				tagPill.TextSize = 9
-				tagPill.TextColor3 = GW2.TextSecondary
-				tagPill.Text = string.upper(shortTag)
-				tagPill.ZIndex = 27
-				tagPill.Parent = topRow
-				UIHelpers.addCorner(tagPill, 6)
-				UIHelpers.addStroke(tagPill, GW2.SteelDark, 1)
-				UIHelpers.addPadding(tagPill, 0, 6, 0, 6)
+				handle.rebirthPill.Visible = false
+				handle.themeOrTag.Visible = true
 			end
 
-			local poseLbl = Instance.new("TextLabel")
-			poseLbl.Name = "PoseCost"
-			poseLbl.BackgroundTransparency = 1
-			poseLbl.AnchorPoint = Vector2.new(1, 0.5)
-			poseLbl.Position = UDim2.fromScale(1, 0.5)
-			poseLbl.AutomaticSize = Enum.AutomaticSize.X
-			poseLbl.Size = UDim2.fromScale(0, 1)
-			poseLbl.Font = Enum.Font.GothamBold
-			poseLbl.TextSize = 10
-			poseLbl.TextTruncate = Enum.TextTruncate.None
-			poseLbl.TextXAlignment = Enum.TextXAlignment.Right
-			poseLbl.TextColor3 = if isGoldRebirthCard then GW2.TextOnGold else GW2.TextSecondary
-			poseLbl.Text = string.format("Pose %s", UIHelpers.formatCash(plantCost))
-			poseLbl.ZIndex = 27
-			poseLbl.Parent = topRow
-
-			-- CENTRE : fenêtre sombre `SlateDeep` (coins 8) + portrait 3D `68×68` + Élément & Rareté
-			local portraitBox = Instance.new("Frame")
-			portraitBox.Name = "PortraitBox"
-			portraitBox.AnchorPoint = Vector2.new(0.5, 0)
-			portraitBox.Position = UDim2.new(0.5, 0, 0, 24)
-			portraitBox.Size = UDim2.fromOffset(78, 78)
-			portraitBox.BackgroundColor3 = GW2.SlateDeep
-			portraitBox.BorderSizePixel = 0
-			portraitBox.ZIndex = 26
-			portraitBox.Parent = cardContent
-			UIHelpers.addCorner(portraitBox, 8)
-			UIHelpers.addStroke(portraitBox, if isGoldRebirthCard then GW2.GoldStroke else GW2.SteelDark, 1.5)
-
-			UISkinHelper.CreateIcon("Portraits", plantId, {
-				name = "PlantPortrait",
-				size = UDim2.fromOffset(68, 68),
-				position = UDim2.fromScale(0.5, 0.5),
-				anchorPoint = Vector2.new(0.5, 0.5),
-				zIndex = 27,
-				parent = portraitBox,
-			})
-
-			if effectiveRarity ~= "" then
-				createRarityDiamondSafe(UISkinHelper, effectiveRarity, {
-					name = "RarityDiamond",
-					size = UDim2.fromOffset(16, 16),
-					position = UDim2.new(0, 7, 1, -7),
-					anchorPoint = Vector2.new(0.5, 0.5),
-					zIndex = 29,
-					parent = portraitBox,
-				})
-			end
-
-			if defaultElement ~= "" and defaultElement ~= "Neutre" then
-				createElementCircleSafe(UISkinHelper, ThemeAssets, defaultElement, {
-					name = "ElementBadge",
-					size = UDim2.fromOffset(20, 20),
-					position = UDim2.new(1, -7, 0, 7),
-					anchorPoint = Vector2.new(0.5, 0.5),
-					zIndex = 29,
-					parent = portraitBox,
-				})
-			end
-
-			-- TITRE COURT (2 lignes max bien centré, haute lisibilité sur ardoise ou or)
-			local title = Instance.new("TextLabel")
-			title.Name = "Title"
-			title.BackgroundTransparency = 1
-			title.Position = UDim2.fromOffset(0, 105)
-			title.Size = UDim2.new(1, 0, 0, 34)
-			title.Font = Enum.Font.GothamBlack
-			title.TextSize = 12
-			title.TextWrapped = true
-			title.TextXAlignment = Enum.TextXAlignment.Center
-			title.TextYAlignment = Enum.TextYAlignment.Center
-			title.TextTruncate = Enum.TextTruncate.AtEnd
-			title.TextColor3 = if isGoldRebirthCard then GW2.TextOnGold else GW2.TextPrimary
-			title.Text = displayName
-			title.ZIndex = 27
-			title.Parent = cardContent
-
-			-- BAS : bouton prix aligné (`"Green"` si achetable, `"Muted"` si bloqué / Rebirth 1 / déjà débloqué)
-			local actionHandle = createGW2Button(UISkinHelper, GW2, {
-				name = "UnlockBtn",
-				parent = cardContent,
-				anchorPoint = Vector2.new(0.5, 1),
-				position = UDim2.fromScale(0.5, 1),
-				size = UDim2.new(1, 0, 0, 36),
-				zIndex = 27,
-				textSize = 12,
-				withCoinIcon = true,
-			})
+			handle.poseLbl.Text = string.format("Pose %s", UIHelpers.formatCash(plantCost))
+			handle.titleLbl.Text = displayName
 
 			if unlocked then
-				actionHandle.button.Active = false
-				actionHandle.setStyle("Muted", "Débloqué", false, GW2.GreenText)
+				handle.actionHandle.button.Active = false
+				handle.actionHandle.setStyle("Muted", "Débloqué", false, GW2.GreenText)
 			elseif missingRebirth then
-				actionHandle.button.Active = true
-				actionHandle.setStyle("Muted", string.format("Rebirth %d requis", reqRebirth), false, GW2.GoldText)
-				actionHandle.button.MouseButton1Click:Connect(function()
-					AudioManager.PlayUI("Error")
-					ctx.ShowToast(
-						string.format(
-							"Rebirth %d requis pour débloquer %s (%s) !",
-							reqRebirth,
-							displayName,
-							UIHelpers.formatCash(unlockCost)
-						),
-						COLORS.AccentGold,
-						2.4
-					)
-				end)
+				handle.actionHandle.button.Active = true
+				handle.actionHandle.setStyle(
+					"Muted",
+					string.format("Rebirth %d requis", reqRebirth),
+					false,
+					GW2.GoldText
+				)
 			else
-				actionHandle.button.Active = true
-				actionHandle.setStyle(
+				handle.actionHandle.button.Active = true
+				handle.actionHandle.setStyle(
 					if cashAmount >= unlockCost then "Green" else "Muted",
 					UIHelpers.formatCash(unlockCost),
 					true
 				)
-				actionHandle.button.MouseButton1Click:Connect(function()
-					local stNow = ctx.GetState() or {}
-					local nowCash = tonumber(stNow.cash) or 0
-					if nowCash < unlockCost then
-						AudioManager.PlayUI("Error")
-						ctx.ShowToast(
-							string.format(
-								"%s requis pour débloquer %s !",
-								UIHelpers.formatCash(unlockCost),
-								displayName
-							),
-							COLORS.AccentRed,
-							1.8
-						)
-						return
-					end
-					AudioManager.PlayUI("Click")
-					if UnlockPlantRemote then
-						UnlockPlantRemote:FireServer(plantId)
-					end
-				end)
 			end
 		end
 	end
+
+	-- Rafraîchit uniquement l'onglet actif ; marque l'onglet caché dirty (lazy refresh au switch)
+	local function refreshShopPanel()
+		local currentState = ctx.GetState() or {}
+		local cashAmount = math.floor(tonumber(currentState.cash) or 0)
+		local organPartsAmount = math.max(0, math.floor(tonumber(currentState.organParts) or 0))
+		updateHeaderResources(cashAmount, organPartsAmount)
+
+		dirtyTabs.Rotating = true
+		dirtyTabs.Permanent = true
+
+		if not ShopPanel.Visible then
+			return
+		end
+
+		updateShopTabUI()
+		if activeShopTab == "Rotating" then
+			refreshRotatingTab(currentState, cashAmount)
+			dirtyTabs.Rotating = false
+		else
+			refreshPermanentTab(currentState, cashAmount)
+			dirtyTabs.Permanent = false
+		end
+	end
+
+	-- Mise à jour rapide des soldes et couleurs d'abordabilité (0 Destroy, 0 Instance.new)
+	local function updateAffordabilityOnly(cash: number, organParts: number?)
+		local st = ctx.GetState() or {}
+		local cashVal = math.floor(tonumber(cash) or tonumber(st.cash) or 0)
+		local partsVal = math.max(0, math.floor(tonumber(if organParts ~= nil then organParts else st.organParts) or 0))
+		updateHeaderResources(cashVal, partsVal)
+
+		if not ShopPanel.Visible then
+			dirtyTabs.Rotating = true
+			dirtyTabs.Permanent = true
+			return
+		end
+
+		if activeShopTab == "Rotating" then
+			dirtyTabs.Permanent = true
+			for _, handle in pairs(offerCardHandles) do
+				if handle.card.Visible and not handle.isSoldOutPreview and handle.remainingStock > 0 then
+					local canAfford = cashVal >= handle.price
+					handle.buyHandle.setStyle(
+						if canAfford then "Green" else "Muted",
+						UIHelpers.formatCash(handle.price),
+						true
+					)
+				end
+			end
+		else
+			dirtyTabs.Rotating = true
+			if nextTierToBuy ~= nil and cachedParcelPrice ~= nil then
+				BuyParcelHandle.setStyle(
+					if cashVal >= cachedParcelPrice then "Green" else "Muted",
+					UIHelpers.formatCash(cachedParcelPrice),
+					true
+				)
+			end
+			if not cachedOwnsWateringCan then
+				BuyWateringCanHandle.setStyle(
+					if cashVal >= cachedWaterPrice then "Green" else "Muted",
+					UIHelpers.formatCash(cachedWaterPrice),
+					true
+				)
+			end
+			BuyFertilizerHandle.setStyle(
+				if cashVal >= cachedFertPrice then "Green" else "Muted",
+				UIHelpers.formatCash(cachedFertPrice),
+				true
+			)
+			for _, handle in pairs(seedCardHandles) do
+				if handle.card.Visible and not handle.unlocked and not handle.missingRebirth then
+					handle.actionHandle.setStyle(
+						if cashVal >= handle.unlockCost then "Green" else "Muted",
+						UIHelpers.formatCash(handle.unlockCost),
+						true
+					)
+				end
+			end
+		end
+	end
+
+	-- Applique le filtre de recherche sur l'onglet Permanent uniquement (ou marque dirty)
+	local function applySearchFilter(nextText: string)
+		if searchDebounceThread then
+			pcall(task.cancel, searchDebounceThread)
+			searchDebounceThread = nil
+		end
+		ClearSearchBtn.Visible = (nextText ~= "")
+		if searchQuery == nextText then
+			return
+		end
+		searchQuery = nextText
+		if ShopPanel.Visible and activeShopTab == "Permanent" then
+			local st = ctx.GetState() or {}
+			local cashVal = math.floor(tonumber(st.cash) or 0)
+			refreshPermanentTab(st, cashVal)
+			dirtyTabs.Permanent = false
+		else
+			dirtyTabs.Permanent = true
+		end
+	end
+
+	trove:Add(function()
+		if searchDebounceThread then
+			pcall(task.cancel, searchDebounceThread)
+			searchDebounceThread = nil
+		end
+	end)
 
 	-- Création des pilules de filtres du catalogue Permanent (connectées une seule fois via Trove)
 	for fIdx, fDef in ipairs(SHOP_FILTERS) do
@@ -2221,7 +2516,13 @@ function ShopUI.Init(ctx: ShopUIContext)
 			AudioManager.PlayUI("Tab")
 			activeFilterId = fDef.id
 			refreshFilterPillStyles()
-			refreshShopPanel()
+			if ShopPanel.Visible and activeShopTab == "Permanent" then
+				local st = ctx.GetState() or {}
+				refreshPermanentTab(st, math.floor(tonumber(st.cash) or 0))
+				dirtyTabs.Permanent = false
+			else
+				dirtyTabs.Permanent = true
+			end
 		end)
 	end
 	refreshFilterPillStyles()
@@ -2230,21 +2531,40 @@ function ShopUI.Init(ctx: ShopUIContext)
 		AudioManager.PlayUI("Tab")
 		activeSortIndex = (activeSortIndex % #SORT_CYCLE) + 1
 		SortToggleHandle.setStyle("Slate", SORT_CYCLE[activeSortIndex].label, false)
-		refreshShopPanel()
+		if ShopPanel.Visible and activeShopTab == "Permanent" then
+			local st = ctx.GetState() or {}
+			refreshPermanentTab(st, math.floor(tonumber(st.cash) or 0))
+			dirtyTabs.Permanent = false
+		else
+			dirtyTabs.Permanent = true
+		end
 	end)
 
 	trove:Connect(SearchBox:GetPropertyChangedSignal("Text"), function()
 		local nextText = SearchBox.Text
 		ClearSearchBtn.Visible = (nextText ~= "")
-		if searchQuery ~= nextText then
-			searchQuery = nextText
-			refreshShopPanel()
+		if searchDebounceThread then
+			pcall(task.cancel, searchDebounceThread)
+			searchDebounceThread = nil
 		end
+		if nextText == "" then
+			applySearchFilter("")
+		else
+			searchDebounceThread = task.delay(0.15, function()
+				searchDebounceThread = nil
+				applySearchFilter(SearchBox.Text)
+			end)
+		end
+	end)
+
+	trove:Connect(SearchBox.FocusLost, function()
+		applySearchFilter(SearchBox.Text)
 	end)
 
 	trove:Connect(ClearSearchBtn.MouseButton1Click, function()
 		AudioManager.PlayUI("Click")
 		SearchBox.Text = ""
+		applySearchFilter("")
 	end)
 
 	-- Initialisation visuelle des onglets
@@ -2263,12 +2583,22 @@ function ShopUI.Init(ctx: ShopUIContext)
 		AudioManager.PlayUI("Tab")
 		activeShopTab = "Rotating"
 		updateShopTabUI()
+		if ShopPanel.Visible and dirtyTabs.Rotating then
+			local st = ctx.GetState() or {}
+			refreshRotatingTab(st, math.floor(tonumber(st.cash) or 0))
+			dirtyTabs.Rotating = false
+		end
 	end)
 
 	trove:Connect(TabShopPermanentHandle.button.MouseButton1Click, function()
 		AudioManager.PlayUI("Tab")
 		activeShopTab = "Permanent"
 		updateShopTabUI()
+		if ShopPanel.Visible and dirtyTabs.Permanent then
+			local st = ctx.GetState() or {}
+			refreshPermanentTab(st, math.floor(tonumber(st.cash) or 0))
+			dirtyTabs.Permanent = false
+		end
 	end)
 
 	trove:Connect(BuyParcelHandle.button.MouseButton1Click, function()
@@ -2355,16 +2685,7 @@ function ShopUI.Init(ctx: ShopUIContext)
 	return {
 		Panel = ShopPanel,
 		Refresh = refreshShopPanel,
-		UpdateCash = function(cash: number, organParts: number?)
-			local st = ctx.GetState() or {}
-			local cashVal = math.floor(tonumber(cash) or tonumber(st.cash) or 0)
-			local partsVal =
-				math.max(0, math.floor(tonumber(if organParts ~= nil then organParts else st.organParts) or 0))
-			updateHeaderResources(cashVal, partsVal)
-			if ShopPanel.Visible then
-				refreshShopPanel()
-			end
-		end,
+		UpdateCash = updateAffordabilityOnly,
 		SetRestockRemaining = setRestockRemaining,
 	}
 end

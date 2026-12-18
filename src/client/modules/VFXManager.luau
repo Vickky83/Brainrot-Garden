@@ -32,7 +32,6 @@ local Trove = (require :: any)(SharedFolder:WaitForChild("Trove"))
 local VFXAssets = (require :: any)(SharedFolder:WaitForChild("VFXAssets"))
 local VFXConfig = (require :: any)(SharedFolder:WaitForChild("VFXConfig"))
 local JuiceConfig = (require :: any)(SharedFolder:WaitForChild("JuiceConfig"))
-local AssetRegistry = (require :: any)(SharedFolder:WaitForChild("AssetRegistry"))
 local AudioConfig = (require :: any)(SharedFolder:WaitForChild("AudioConfig"))
 local AudioManager = (require :: any)(script.Parent:WaitForChild("AudioManager"))
 
@@ -98,17 +97,47 @@ local VFXManager = {}
 
 local VFX_ROOT_NAME = "__ClientVFX"
 
+type ZombieFlashTarget = {
+	inst: SurfaceAppearance | BasePart,
+	orig: Color3,
+}
+
 type ZombieFlashState = {
 	token: number,
-	originals: { [Instance]: Color3 },
+	targets: { ZombieFlashTarget },
 	timerThread: thread?,
+}
+
+type CachedSocketTarget = Attachment | BasePart | false
+
+type CameraShakeState = {
+	token: number,
+	hum: Humanoid,
+	startClock: number,
+	durationSec: number,
+	intensity: number,
+}
+
+type RenderJob = {
+	step: (dt: number, nowClock: number) -> boolean,
+	onCleanup: (() -> ())?,
+}
+
+type WeedClonePartEntry = {
+	part: BasePart,
+	baseSize: Vector3,
+	baseRelPos: Vector3,
+	baseRelRot: CFrame,
+	fileMesh: SpecialMesh?,
+	baseMeshScale: Vector3?,
 }
 
 type ActiveWeedHoldState = {
 	prompt: ProximityPrompt,
 	target: Instance,
 	savedPivot: CFrame,
-	conn: RBXScriptConnection?,
+	holdStart: number,
+	holdDuration: number,
 	promptAncestryConn: RBXScriptConnection?,
 	targetAncestryConn: RBXScriptConnection?,
 	hiddenByPull: boolean,
@@ -136,7 +165,8 @@ local lastHealAudioClock = 0
 local lastZombieAbilityAudioClock = 0
 local lastWeedScreamAudioClock = 0
 local activeShakeToken = 0
-local activeShakeConn: RBXScriptConnection? = nil
+local activeShakeState: CameraShakeState? = nil
+local activeRenderJobs: { RenderJob } = {}
 local graveyardEntries: { { plot: Instance, emitter: ParticleEmitter, pos: Vector3 } } = {}
 local harvestGlowEntries: { { plant: Model, emitter: ParticleEmitter, light: PointLight, pos: Vector3 } } = {}
 local reactiveWeedEntries: { [Instance]: ReactiveWeedEntry } = {}
@@ -146,8 +176,125 @@ local watchedZombieModels: { [Model]: boolean } = {}
 local announcedBossModels: { [Model]: boolean } = {}
 local announcedBossArrivalVFX: { [Model]: boolean } = {}
 local zombieFlashStates: { [Model]: ZombieFlashState } = {}
+local zombieFlashTargetsCache: { [Model]: { ZombieFlashTarget } } = {}
+local zombieVisiblePartsCache: { [Model]: { BasePart } } = {}
+local socketCache: { [Model]: { [string]: CachedSocketTarget } } = {}
+local socketCleanupConns: { [Model]: RBXScriptConnection } = {}
+local sanitizedWeedTemplates: { [string]: Instance } = {}
 local activeWeedHold: ActiveWeedHoldState? = nil
 local graveyardRefreshAcc = 0
+
+local MUZZLE_ATTACHMENT_NAMES = { "Muzzle", "MuzzleAttachment", "Canon", "ShootPoint", "Mouth" }
+local MUZZLE_PART_NAMES = { "Muzzle", "Canon", "Barrel", "Head" }
+
+local function clearModelCaches(model: Model)
+	socketCache[model] = nil
+	local sConn = socketCleanupConns[model]
+	if sConn then
+		socketCleanupConns[model] = nil
+		sConn:Disconnect()
+	end
+	zombieFlashTargetsCache[model] = nil
+	zombieVisiblePartsCache[model] = nil
+end
+
+local function ensureModelSocketCache(model: Model): { [string]: CachedSocketTarget }
+	local perModel = socketCache[model]
+	if not perModel then
+		perModel = {}
+		socketCache[model] = perModel
+		if not socketCleanupConns[model] then
+			socketCleanupConns[model] = model.Destroying:Connect(function()
+				clearModelCaches(model)
+			end)
+		end
+	end
+	return perModel
+end
+
+local function getCachedFireSocketPosition(model: Model, socketTag: string?): Vector3
+	local cacheKey = if type(socketTag) == "string" and socketTag ~= "" then socketTag else "__DEFAULT_MUZZLE__"
+	local perModel = ensureModelSocketCache(model)
+	local cached = perModel[cacheKey]
+	if cached ~= nil then
+		if cached == false then
+			return model:GetPivot():PointToWorldSpace(Vector3.new(2, 2.5, 0))
+		elseif cached.Parent then
+			if cached:IsA("Attachment") then
+				return cached.WorldPosition
+			elseif cached:IsA("BasePart") then
+				return cached.Position
+			end
+		end
+		perModel[cacheKey] = nil
+	end
+
+	local resolved: CachedSocketTarget = false
+	if type(socketTag) == "string" and socketTag ~= "" then
+		local exactAtt = model:FindFirstChild(socketTag, true)
+		if exactAtt and exactAtt:IsA("Attachment") then
+			resolved = exactAtt
+		end
+	end
+	if not resolved then
+		for _, name in ipairs(MUZZLE_ATTACHMENT_NAMES) do
+			local att = model:FindFirstChild(name, true)
+			if att and att:IsA("Attachment") then
+				resolved = att
+				break
+			end
+		end
+	end
+	if not resolved then
+		for _, name in ipairs(MUZZLE_PART_NAMES) do
+			local part = model:FindFirstChild(name, true)
+			if part and part:IsA("BasePart") then
+				resolved = part
+				break
+			end
+		end
+	end
+
+	perModel[cacheKey] = resolved
+	if resolved == false then
+		return model:GetPivot():PointToWorldSpace(Vector3.new(2, 2.5, 0))
+	elseif resolved:IsA("Attachment") then
+		return resolved.WorldPosition
+	else
+		return resolved.Position
+	end
+end
+
+local function getCachedNamedSocketPosition(model: Model, socketTag: string, fallbackPos: Vector3): Vector3
+	local cacheKey = "__NAMED_" .. socketTag
+	local perModel = ensureModelSocketCache(model)
+	local cached = perModel[cacheKey]
+	if cached ~= nil then
+		if cached == false then
+			return fallbackPos
+		elseif cached.Parent then
+			if cached:IsA("Attachment") then
+				return cached.WorldPosition
+			elseif cached:IsA("BasePart") then
+				return cached.Position
+			end
+		end
+		perModel[cacheKey] = nil
+	end
+
+	local found = model:FindFirstChild(socketTag, true)
+	local resolved: CachedSocketTarget = if found and (found:IsA("Attachment") or found:IsA("BasePart"))
+		then found
+		else false
+	perModel[cacheKey] = resolved
+	if resolved == false then
+		return fallbackPos
+	elseif resolved:IsA("Attachment") then
+		return resolved.WorldPosition
+	else
+		return resolved.Position
+	end
+end
 
 local MENTHE_MINT_FROST = Color3.fromRGB(106, 230, 255) -- #6AE6FF
 local MENTHE_ICE_CORE = Color3.fromRGB(232, 253, 255)
@@ -506,37 +653,16 @@ local function triggerCameraMicroShake(worldPos: Vector3, durationSec: number, i
 	end
 
 	activeShakeToken += 1
-	local myToken = activeShakeToken
-	if activeShakeConn then
-		activeShakeConn:Disconnect()
-		activeShakeConn = nil
+	if activeShakeState and activeShakeState.hum ~= hum and activeShakeState.hum.Parent then
+		activeShakeState.hum.CameraOffset = Vector3.zero
 	end
-
-	local startClock = os.clock()
-	activeShakeConn = RunService.RenderStepped:Connect(function()
-		if activeShakeToken ~= myToken or not hum.Parent then
-			if activeShakeConn then
-				activeShakeConn:Disconnect()
-				activeShakeConn = nil
-			end
-			if hum.Parent then
-				hum.CameraOffset = Vector3.zero
-			end
-			return
-		end
-		local elapsed = os.clock() - startClock
-		if elapsed >= durationSec then
-			hum.CameraOffset = Vector3.zero
-			if activeShakeConn then
-				activeShakeConn:Disconnect()
-				activeShakeConn = nil
-			end
-			return
-		end
-		local decay = 1 - (elapsed / durationSec)
-		local amp = intensity * decay
-		hum.CameraOffset = Vector3.new((math.random() * 2 - 1) * amp, (math.random() * 2 - 1) * amp * 0.75, 0)
-	end)
+	activeShakeState = {
+		token = activeShakeToken,
+		hum = hum,
+		startClock = os.clock(),
+		durationSec = durationSec,
+		intensity = intensity,
+	}
 end
 
 -- Étoile d'impact 3D low-poly (`VFXMesh_ImpactBurst` pour Explosions & Crits)
@@ -1065,6 +1191,35 @@ local function syncZombieElementStateFX(zombieModel: Model)
 	end
 end
 
+-- Collecte une seule fois les cibles tintables (SurfaceAppearance / BasePart) d'un zombie
+local function getOrBuildZombieFlashTargets(zModel: Model): { ZombieFlashTarget }
+	local cached = zombieFlashTargetsCache[zModel]
+	if cached then
+		return cached
+	end
+	local targets: { ZombieFlashTarget } = {}
+	for _, desc in ipairs(zModel:GetDescendants()) do
+		if desc:IsA("BasePart") and desc.Transparency < 0.9 then
+			local n = desc.Name
+			if n ~= "Root" and n ~= "RootPart" and n ~= "FrontShield" and string.sub(n, 1, 9) ~= "_Mutation" then
+				local sa = desc:FindFirstChildWhichIsA("SurfaceAppearance")
+				if sa then
+					table.insert(targets, { inst = sa, orig = sa.Color })
+				else
+					table.insert(targets, { inst = desc, orig = desc.Color })
+				end
+			end
+		end
+	end
+	zombieFlashTargetsCache[zModel] = targets
+	if not socketCleanupConns[zModel] then
+		socketCleanupConns[zModel] = zModel.Destroying:Connect(function()
+			clearModelCaches(zModel)
+		end)
+	end
+	return targets
+end
+
 -- Restaure instantanément les couleurs d'origine (SurfaceAppearance.Color / BasePart.Color) d'un zombie
 local function restoreZombieFlashColors(zombieModel: Model)
 	local state = zombieFlashStates[zombieModel]
@@ -1076,9 +1231,10 @@ local function restoreZombieFlashColors(zombieModel: Model)
 		pcall(task.cancel, state.timerThread)
 	end
 	state.timerThread = nil
-	for inst, origColor in pairs(state.originals) do
+	for _, target in ipairs(state.targets) do
+		local inst = target.inst
 		if inst.Parent and (inst:IsA("SurfaceAppearance") or inst:IsA("BasePart")) then
-			(inst :: any).Color = origColor
+			(inst :: any).Color = target.orig
 		end
 	end
 	zombieFlashStates[zombieModel] = nil
@@ -1104,7 +1260,7 @@ local function findNearestZombieModel(worldPos: Vector3, maxDist: number, includ
 	return bestModel
 end
 
--- Flash teinté court sur SurfaceAppearance.Color (0 Highlight, jamais lerp vers blanc (1,1,1))
+-- Flash teinté court sur SurfaceAppearance.Color (0 Highlight, 0 GetDescendants après le 1er hit)
 local function flashZombieNearPos(worldPos: Vector3, tintKind: "Normal" | "Crit" | "Shield")
 	local profile = getJuiceProfile()
 	local alpha = tonumber(profile.zombieHitFlashAlpha) or 0
@@ -1123,7 +1279,7 @@ local function flashZombieNearPos(worldPos: Vector3, tintKind: "Normal" | "Crit"
 	if not state then
 		state = {
 			token = 0,
-			originals = {},
+			targets = getOrBuildZombieFlashTargets(zModel),
 			timerThread = nil,
 		}
 		zombieFlashStates[zModel] = state
@@ -1138,25 +1294,10 @@ local function flashZombieNearPos(worldPos: Vector3, tintKind: "Normal" | "Crit"
 	state.timerThread = nil
 
 	local clampedAlpha = math.clamp(alpha, 0, 1)
-	for _, desc in ipairs(zModel:GetDescendants()) do
-		if desc:IsA("BasePart") and desc.Transparency < 0.9 then
-			local n = desc.Name
-			if n ~= "Root" and n ~= "RootPart" and n ~= "FrontShield" and string.sub(n, 1, 9) ~= "_Mutation" then
-				local sa = desc:FindFirstChildWhichIsA("SurfaceAppearance")
-				if sa then
-					if state.originals[sa] == nil then
-						state.originals[sa] = sa.Color
-					end
-					local orig = state.originals[sa]
-					sa.Color = orig:Lerp(tintColor, clampedAlpha)
-				else
-					if state.originals[desc] == nil then
-						state.originals[desc] = desc.Color
-					end
-					local orig = state.originals[desc]
-					desc.Color = orig:Lerp(tintColor, clampedAlpha)
-				end
-			end
+	for _, target in ipairs(state.targets) do
+		local inst = target.inst
+		if inst.Parent then
+			(inst :: any).Color = target.orig:Lerp(tintColor, clampedAlpha)
 		end
 	end
 
@@ -1255,6 +1396,7 @@ local function watchZombieModel(zombieInst: Instance, isNewSpawn: boolean?, plot
 	end)
 	zombieTrove:Connect(zombieInst.Destroying, function()
 		restoreZombieFlashColors(zombieInst)
+		clearModelCaches(zombieInst)
 		watchedZombieModels[zombieInst] = nil
 		announcedBossModels[zombieInst] = nil
 		announcedBossArrivalVFX[zombieInst] = nil
@@ -1302,16 +1444,24 @@ local function launchOrbFlightToPlayer(
 	visualPart.CanTouch = false
 	visualPart.CastShadow = false
 	visualPart.LocalTransparencyModifier = 0
-	for _, desc in ipairs(visualPart:GetDescendants()) do
-		if desc:IsA("BasePart") then
-			desc.Anchored = true
-			desc.CanCollide = false
-			desc.CanQuery = false
-			desc.CanTouch = false
-			desc.CastShadow = false
-			desc.LocalTransparencyModifier = 0
-		elseif desc:IsA("ProximityPrompt") or desc:IsA("Script") or desc:IsA("LocalScript") then
-			desc:Destroy()
+	local function sanitizeOrbChild(inst: Instance)
+		if inst:IsA("BasePart") then
+			inst.Anchored = true
+			inst.CanCollide = false
+			inst.CanQuery = false
+			inst.CanTouch = false
+			inst.CastShadow = false
+			inst.LocalTransparencyModifier = 0
+		elseif inst:IsA("ProximityPrompt") or inst:IsA("Script") or inst:IsA("LocalScript") then
+			inst:Destroy()
+		end
+	end
+	for _, child in ipairs(visualPart:GetChildren()) do
+		sanitizeOrbChild(child)
+		if child.Parent and child:IsA("Attachment") then
+			for _, sub in ipairs(child:GetChildren()) do
+				sanitizeOrbChild(sub)
+			end
 		end
 	end
 	visualPart.CFrame = CFrame.new(startPos)
@@ -1414,61 +1564,60 @@ local function launchOrbFlightToPlayer(
 	end
 
 	local elapsed = 0
-	local finished = false
-	flightTrove:Connect(RunService.RenderStepped, function(dt: number)
-		if finished then
-			return
+	local function cleanupFlight()
+		if moduleTrove == ownerModuleTrove and moduleTrove ~= nil then
+			moduleTrove:Pop(flightTrove)
 		end
-		if not visualPart.Parent then
-			finished = true
-			if moduleTrove == ownerModuleTrove and moduleTrove ~= nil then
-				moduleTrove:Pop(flightTrove)
+		flightTrove:Destroy()
+	end
+	table.insert(activeRenderJobs, {
+		step = function(dt: number): boolean
+			if not visualPart.Parent or moduleTrove ~= ownerModuleTrove then
+				cleanupFlight()
+				return false
 			end
-			flightTrove:Destroy()
-			return
-		end
-		elapsed += math.min(dt, 0.05)
-		local u = math.clamp(elapsed / duration, 0, 1)
+			elapsed += dt
+			local u = math.clamp(elapsed / duration, 0, 1)
 
-		local liveRoot = getPlayerTargetRoot(targetPlayer)
-		if liveRoot then
-			lastTargetPos = liveRoot.Position + Vector3.new(0, 0.6, 0)
-		end
-
-		-- Pop initial vers le haut avec squash & stretch (u < 0.24) puis courbe aimantée accélérée
-		local eased = u * u * (2.2 - 1.2 * u)
-		local bell = math.sin(u * math.pi)
-		local popImpulse = if u < 0.24 then math.sin((u / 0.24) * math.pi) * (popArcMin * 0.45) else 0
-		local pos = startPos:Lerp(lastTargetPos, eased)
-			+ Vector3.new(0, bell * arcHeight + popImpulse, 0)
-			+ perp * (bell * sideOffset)
-
-		local stretchY = if u < 0.24 and profile.mode ~= "A" then 1 + 0.38 * math.sin((u / 0.24) * math.pi) else 1
-		local squashXZ = if stretchY > 1 then 1 / math.sqrt(stretchY) else 1
-		local shrink = if u > 0.82 then 1 - ((u - 0.82) / 0.18) * 0.45 else 1
-		visualPart.Size = Vector3.new(baseSize.X * squashXZ, baseSize.Y * stretchY, baseSize.Z * squashXZ) * shrink
-		visualPart.CFrame = CFrame.new(pos) * CFrame.Angles(elapsed * 2.5, elapsed * 7.5, 0)
-
-		if organRing and organRing.Parent then
-			organRing.CFrame = CFrame.new(pos) * CFrame.Angles(elapsed * 6.0, elapsed * 8.5, math.rad(90))
-			organRing.Transparency = if u > 0.82 then 0.22 + ((u - 0.82) / 0.18) * 0.78 else 0.22
-		end
-
-		if u >= 1 then
-			finished = true
-			if tryAcquireBudget(false) then
-				spawnCoreFlash(pos, coreColor, scaleSize(0.32), scaleSize(1.05), 0.14)
+			local liveRoot = getPlayerTargetRoot(targetPlayer)
+			if liveRoot then
+				lastTargetPos = liveRoot.Position + Vector3.new(0, 0.6, 0)
 			end
-			-- STRICTEMENT réservé au propriétaire local (jamais de pulse HUD sur l'orbe d'un voisin)
-			if isOwner == true and currentContext.OnOrbHudCollect then
-				currentContext.OnOrbHudCollect(orbKind, amount, pos)
+
+			-- Pop initial vers le haut avec squash & stretch (u < 0.24) puis courbe aimantée accélérée
+			local eased = u * u * (2.2 - 1.2 * u)
+			local bell = math.sin(u * math.pi)
+			local popImpulse = if u < 0.24 then math.sin((u / 0.24) * math.pi) * (popArcMin * 0.45) else 0
+			local pos = startPos:Lerp(lastTargetPos, eased)
+				+ Vector3.new(0, bell * arcHeight + popImpulse, 0)
+				+ perp * (bell * sideOffset)
+
+			local stretchY = if u < 0.24 and profile.mode ~= "A" then 1 + 0.38 * math.sin((u / 0.24) * math.pi) else 1
+			local squashXZ = if stretchY > 1 then 1 / math.sqrt(stretchY) else 1
+			local shrink = if u > 0.82 then 1 - ((u - 0.82) / 0.18) * 0.45 else 1
+			visualPart.Size = Vector3.new(baseSize.X * squashXZ, baseSize.Y * stretchY, baseSize.Z * squashXZ) * shrink
+			visualPart.CFrame = CFrame.new(pos) * CFrame.Angles(elapsed * 2.5, elapsed * 7.5, 0)
+
+			if organRing and organRing.Parent then
+				organRing.CFrame = CFrame.new(pos) * CFrame.Angles(elapsed * 6.0, elapsed * 8.5, math.rad(90))
+				organRing.Transparency = if u > 0.82 then 0.22 + ((u - 0.82) / 0.18) * 0.78 else 0.22
 			end
-			if moduleTrove == ownerModuleTrove and moduleTrove ~= nil then
-				moduleTrove:Pop(flightTrove)
+
+			if u >= 1 then
+				if tryAcquireBudget(false) then
+					spawnCoreFlash(pos, coreColor, scaleSize(0.32), scaleSize(1.05), 0.14)
+				end
+				-- STRICTEMENT réservé au propriétaire local (jamais de pulse HUD sur l'orbe d'un voisin)
+				if isOwner == true and currentContext.OnOrbHudCollect then
+					currentContext.OnOrbHudCollect(orbKind, amount, pos)
+				end
+				cleanupFlight()
+				return false
 			end
-			flightTrove:Destroy()
-		end
-	end)
+			return true
+		end,
+		onCleanup = cleanupFlight,
+	})
 end
 
 -- Observe le portail du cimetière (`Environment/Graveyard`) et synchronise `_GraveyardSparksFX`
@@ -1623,19 +1772,27 @@ local function bindPlotWatchers(plotModel: Instance)
 				visualClone = fallback
 			end
 
-			-- Masque localement l'orbe serveur et tous ses descendants BasePart
+			-- Masque localement l'orbe serveur et ses enfants (0 GetDescendants par collecte)
 			orbInst.LocalTransparencyModifier = 1
-			for _, desc in ipairs(orbInst:GetDescendants()) do
-				if desc:IsA("BasePart") then
-					desc.LocalTransparencyModifier = 1
+			local function hideOrbChild(inst: Instance)
+				if inst:IsA("BasePart") then
+					inst.LocalTransparencyModifier = 1
 				elseif
-					desc:IsA("ParticleEmitter")
-					or desc:IsA("BillboardGui")
-					or desc:IsA("Light")
-					or desc:IsA("Trail")
-					or desc:IsA("Beam")
+					inst:IsA("ParticleEmitter")
+					or inst:IsA("BillboardGui")
+					or inst:IsA("Light")
+					or inst:IsA("Trail")
+					or inst:IsA("Beam")
 				then
-					desc.Enabled = false
+					inst.Enabled = false
+				end
+			end
+			for _, child in ipairs(orbInst:GetChildren()) do
+				hideOrbChild(child)
+				if child:IsA("Attachment") then
+					for _, sub in ipairs(child:GetChildren()) do
+						hideOrbChild(sub)
+					end
 				end
 			end
 
@@ -1966,8 +2123,7 @@ function VFXManager.PlayMuzzleFlash(model: Model, socketTag: string?, element: s
 	if not model or not model.Parent then
 		return
 	end
-	local fallbackCF = model:GetPivot()
-	local worldPos = AssetRegistry.GetFireSocketWorldPosition(model, socketTag, fallbackCF)
+	local worldPos = getCachedFireSocketPosition(model, socketTag)
 	if not isWithinDistance(worldPos) or not tryAcquireBudget(false) then
 		return
 	end
@@ -2054,7 +2210,31 @@ local function playShieldBlockOrShatter(worldPos: Vector3, broken: boolean)
 	sparks:Emit(scaleCount(if broken then 12 else 5))
 end
 
--- Shrink-pop progressif (~0.18 s) en fin de chute de mort zombie pour éviter une disparition brutale
+-- Collecte une seule fois les BaseParts visibles d'un zombie (hors Root / RootPart)
+local function getZombieVisibleParts(zModel: Model): { BasePart }
+	local cached = zombieVisiblePartsCache[zModel]
+	if cached then
+		return cached
+	end
+	local parts: { BasePart } = {}
+	for _, desc in ipairs(zModel:GetDescendants()) do
+		if desc:IsA("BasePart") then
+			local n = desc.Name
+			if n ~= "Root" and n ~= "RootPart" and desc.Transparency < 1 then
+				table.insert(parts, desc)
+			end
+		end
+	end
+	zombieVisiblePartsCache[zModel] = parts
+	if not socketCleanupConns[zModel] then
+		socketCleanupConns[zModel] = zModel.Destroying:Connect(function()
+			clearModelCaches(zModel)
+		end)
+	end
+	return parts
+end
+
+-- Fondu progressif (~0.20 s) via LocalTransparencyModifier + léger enfoncement + micro burst en fin de mort (0 ScaleTo)
 local function scheduleZombieDeathShrinkPop(worldPos: Vector3)
 	local profile = getJuiceProfile()
 	if (tonumber(profile.zombieDeathPopScale) or 0) < 0.8 then
@@ -2065,44 +2245,58 @@ local function scheduleZombieDeathShrinkPop(worldPos: Vector3)
 		return
 	end
 	restoreZombieFlashColors(zModel)
+	local parts = getZombieVisibleParts(zModel)
 
 	local ownerTrove = moduleTrove
 	task.delay(0.62, function()
 		if not zModel.Parent or moduleTrove ~= ownerTrove or not ownerTrove then
 			return
 		end
-		local baseScale = zModel:GetScale()
-		local shrinkTrove = ownerTrove:Extend()
+		local startPivot = zModel:GetPivot()
 		local elapsed = 0
-		local dur = 0.18
-		shrinkTrove:Connect(RunService.RenderStepped, function(dt: number)
-			if not zModel.Parent then
-				if moduleTrove == ownerTrove and ownerTrove then
-					ownerTrove:Pop(shrinkTrove)
+		local dur = 0.20
+		table.insert(activeRenderJobs, {
+			step = function(dt: number): boolean
+				if not zModel.Parent or moduleTrove ~= ownerTrove then
+					return false
 				end
-				shrinkTrove:Destroy()
-				return
-			end
-			elapsed += math.min(dt, 0.05)
-			local u = math.clamp(elapsed / dur, 0, 1)
-			local factor: number
-			if u < 0.28 then
-				-- Micro-rebond rapide avant rétrécissement
-				factor = 1.0 + 0.12 * math.sin((u / 0.28) * math.pi)
-			else
-				local k = (u - 0.28) / 0.72
-				factor = math.max(0.05, 1.0 - k * 0.95)
-			end
-			pcall(function()
-				zModel:ScaleTo(math.max(0.04, baseScale * factor))
-			end)
-			if u >= 1 then
-				if moduleTrove == ownerTrove and ownerTrove then
-					ownerTrove:Pop(shrinkTrove)
+				elapsed += dt
+				local u = math.clamp(elapsed / dur, 0, 1)
+				if u >= 0.28 then
+					local k = (u - 0.28) / 0.72
+					for _, part in ipairs(parts) do
+						if part.Parent then
+							part.LocalTransparencyModifier = k
+						end
+					end
+					pcall(function()
+						zModel:PivotTo(startPivot * CFrame.new(0, -0.55 * k, 0))
+					end)
 				end
-				shrinkTrove:Destroy()
-			end
-		end)
+				if u >= 1 then
+					local burstPos = startPivot.Position + Vector3.new(0, 0.5, 0)
+					if isWithinDistance(burstPos) and tryAcquireBudget(false) then
+						local _, popAtt = createVFXAnchor("VFXZombieFadePop", burstPos, 0.30)
+						local burst = Instance.new("ParticleEmitter")
+						burst.Name = "DeathFadeSparkles"
+						burst.Color = ColorSequence.new(Color3.fromRGB(220, 255, 200), Color3.fromRGB(145, 235, 130))
+						burst.Size = NumberSequence.new(scaleSize(0.34), 0.04)
+						burst.Transparency = NumberSequence.new(0.08, 1)
+						burst.Lifetime = NumberRange.new(0.16, 0.28)
+						burst.Speed = NumberRange.new(2.5, 6.0)
+						burst.SpreadAngle = Vector2.new(140, 140)
+						burst.LightEmission = 0.75
+						burst.Enabled = false
+						applyFlipbookIfAvailable(burst, "SparkleBubble")
+						burst.Parent = popAtt
+						burst:Emit(scaleCount(4))
+					end
+					return false
+				end
+				return true
+			end,
+			onCleanup = nil,
+		})
 	end)
 end
 
@@ -2431,46 +2625,43 @@ local function playBossShockwaveAndStun(bossPos: Vector3, targetPos: Vector3?, s
 
 	local centerPos = stunAnchor.Position
 	local startClock = os.clock()
-	local spinConn: RBXScriptConnection? = nil
-	local function stopSpinConn()
-		local conn = spinConn
-		spinConn = nil
-		if conn then
-			if moduleTrove then
-				moduleTrove:Pop(conn)
+	local ownerTrove = moduleTrove
+	table.insert(activeRenderJobs, {
+		step = function(_dt: number, nowClock: number): boolean
+			if not stunAnchor.Parent or moduleTrove ~= ownerTrove then
+				return false
 			end
-			conn:Disconnect()
-		end
-	end
-	spinConn = RunService.RenderStepped:Connect(function()
-		if not stunAnchor.Parent then
-			stopSpinConn()
-			return
-		end
-		local elapsed = os.clock() - startClock
-		if elapsed >= dur then
-			stopSpinConn()
+			local elapsed = nowClock - startClock
+			if elapsed >= dur then
+				if stunAnchor.Parent then
+					stunAnchor:Destroy()
+				end
+				return false
+			end
+			local baseAngle = elapsed * 4.8
+			local fade = if elapsed > (dur - 0.25) then (dur - elapsed) / 0.25 else 1
+			local radius = 1.15
+			for idx, star in ipairs(starParts) do
+				if star.Parent then
+					local ang = baseAngle + ((idx - 1) * (math.pi * 2 / starCount))
+					local pos = centerPos
+						+ Vector3.new(
+							math.cos(ang) * radius,
+							math.sin(elapsed * 6 + idx) * 0.14,
+							math.sin(ang) * radius
+						)
+					star.CFrame = CFrame.new(pos) * CFrame.Angles(math.rad(45), ang * 1.5, math.rad(45))
+					star.Transparency = 1 - math.clamp(fade, 0, 1)
+				end
+			end
+			return true
+		end,
+		onCleanup = function()
 			if stunAnchor.Parent then
 				stunAnchor:Destroy()
 			end
-			return
-		end
-		local baseAngle = elapsed * 4.8
-		local fade = if elapsed > (dur - 0.25) then (dur - elapsed) / 0.25 else 1
-		local radius = 1.15
-		for idx, star in ipairs(starParts) do
-			if star.Parent then
-				local ang = baseAngle + ((idx - 1) * (math.pi * 2 / starCount))
-				local pos = centerPos
-					+ Vector3.new(math.cos(ang) * radius, math.sin(elapsed * 6 + idx) * 0.14, math.sin(ang) * radius)
-				star.CFrame = CFrame.new(pos) * CFrame.Angles(math.rad(45), ang * 1.5, math.rad(45))
-				star.Transparency = 1 - math.clamp(fade, 0, 1)
-			end
-		end
-	end)
-	if spinConn and moduleTrove then
-		moduleTrove:Add(spinConn)
-	end
+		end,
+	})
 end
 
 -- Effet de soin du ZombieInfirmier : anneau vert translucide, Beam Muzzle_Heal -> allié et <= 5 particules "+"
@@ -2606,57 +2797,52 @@ local function playCatapultLobProjectileFX(sourcePos: Vector3, targetPos: Vector
 	if lobTrove then
 		lobTrove:Add(box)
 	end
-	local conn: RBXScriptConnection? = nil
-	conn = RunService.RenderStepped:Connect(function()
-		if not box.Parent then
-			if conn then
-				conn:Disconnect()
-				conn = nil
+	local function cleanupLob()
+		if lobTrove then
+			if moduleTrove == ownerTrove and ownerTrove then
+				ownerTrove:Pop(lobTrove)
 			end
-			if lobTrove then
-				if moduleTrove == ownerTrove and ownerTrove then
-					ownerTrove:Pop(lobTrove)
-				end
-				lobTrove:Destroy()
-			end
-			return
+			lobTrove:Destroy()
+			lobTrove = nil
 		end
-		local u = math.clamp((os.clock() - startClock) / dur, 0, 1)
-		local p = sourcePos:Lerp(targetPos, u) + Vector3.new(0, math.sin(u * math.pi) * 5.2, 0)
-		box.CFrame = CFrame.new(p) * CFrame.Angles(u * 4.5, u * 6.0, u * 2.5)
-		if u >= 1 then
-			if conn then
-				conn:Disconnect()
-				conn = nil
+	end
+	table.insert(activeRenderJobs, {
+		step = function(_dt: number, nowClock: number): boolean
+			if not box.Parent or moduleTrove ~= ownerTrove then
+				cleanupLob()
+				return false
 			end
-			box:Destroy()
-			if lobTrove then
-				if moduleTrove == ownerTrove and ownerTrove then
-					ownerTrove:Pop(lobTrove)
+			local u = math.clamp((nowClock - startClock) / dur, 0, 1)
+			local p = sourcePos:Lerp(targetPos, u) + Vector3.new(0, math.sin(u * math.pi) * 5.2, 0)
+			box.CFrame = CFrame.new(p) * CFrame.Angles(u * 4.5, u * 6.0, u * 2.5)
+			if u >= 1 then
+				box:Destroy()
+				cleanupLob()
+				if isWithinDistance(targetPos) and tryAcquireBudget(false) then
+					local landGround = Vector3.new(targetPos.X, math.max(1.12, targetPos.Y - 0.8), targetPos.Z)
+					spawnShockRingMesh(landGround, pizzaOrange, 0.60, 3.0, 0.28)
+					spawnCoreFlash(targetPos, pizzaCore, scaleSize(0.38), scaleSize(1.30), 0.16)
+					local _, popAtt = createVFXAnchor("VFXCatapultLand", targetPos, 0.36)
+					local pop = Instance.new("ParticleEmitter")
+					pop.Name = "CatapultPizzaSparks"
+					pop.Color = ColorSequence.new(pizzaCore, pizzaOrange)
+					pop.Size = NumberSequence.new(scaleSize(0.42), 0.05)
+					pop.Transparency = NumberSequence.new(0.08, 1)
+					pop.Lifetime = NumberRange.new(0.18, 0.30)
+					pop.Speed = NumberRange.new(3.5, 7.5)
+					pop.SpreadAngle = Vector2.new(90, 90)
+					pop.LightEmission = 0.82
+					pop.Enabled = false
+					applyFlipbookIfAvailable(pop, "CartoonFireBlast")
+					pop.Parent = popAtt
+					pop:Emit(math.min(4, scaleCount(4)))
 				end
-				lobTrove:Destroy()
+				return false
 			end
-			if isWithinDistance(targetPos) and tryAcquireBudget(false) then
-				local landGround = Vector3.new(targetPos.X, math.max(1.12, targetPos.Y - 0.8), targetPos.Z)
-				spawnShockRingMesh(landGround, pizzaOrange, 0.60, 3.0, 0.28)
-				spawnCoreFlash(targetPos, pizzaCore, scaleSize(0.38), scaleSize(1.30), 0.16)
-				local _, popAtt = createVFXAnchor("VFXCatapultLand", targetPos, 0.36)
-				local pop = Instance.new("ParticleEmitter")
-				pop.Name = "CatapultPizzaSparks"
-				pop.Color = ColorSequence.new(pizzaCore, pizzaOrange)
-				pop.Size = NumberSequence.new(scaleSize(0.42), 0.05)
-				pop.Transparency = NumberSequence.new(0.08, 1)
-				pop.Lifetime = NumberRange.new(0.18, 0.30)
-				pop.Speed = NumberRange.new(3.5, 7.5)
-				pop.SpreadAngle = Vector2.new(90, 90)
-				pop.LightEmission = 0.82
-				pop.Enabled = false
-				applyFlipbookIfAvailable(pop, "CartoonFireBlast")
-				pop.Parent = popAtt
-				pop:Emit(math.min(4, scaleCount(4)))
-			end
-		end
-	end)
+			return true
+		end,
+		onCleanup = cleanupLob,
+	})
 end
 
 -- Traînée de saut cyan/jaune du ZombieParkour ("ZAB" ab == "Vault") + masquage Equip_VaultPole
@@ -3585,12 +3771,7 @@ function VFXManager.PlayCombatEvent(ev: CombatVFXEvent)
 
 			local sourcePos = pos
 			if zModel and zModel.Parent then
-				local muzzleHeal = zModel:FindFirstChild("Muzzle_Heal", true)
-				if muzzleHeal and muzzleHeal:IsA("Attachment") then
-					sourcePos = muzzleHeal.WorldPosition
-				elseif muzzleHeal and muzzleHeal:IsA("BasePart") then
-					sourcePos = muzzleHeal.Position
-				end
+				sourcePos = getCachedNamedSocketPosition(zModel, "Muzzle_Heal", pos)
 			end
 
 			local targetPos = if type(ev.tx) == "number"
@@ -3614,12 +3795,7 @@ function VFXManager.PlayCombatEvent(ev: CombatVFXEvent)
 			triggerZombieAnimSafe(zModel, "ZLobThrow")
 			local sourcePos = pos
 			if zModel and zModel.Parent then
-				local muzzleLob = zModel:FindFirstChild("Muzzle_Lob", true)
-				if muzzleLob and muzzleLob:IsA("Attachment") then
-					sourcePos = muzzleLob.WorldPosition
-				elseif muzzleLob and muzzleLob:IsA("BasePart") then
-					sourcePos = muzzleLob.Position
-				end
+				sourcePos = getCachedNamedSocketPosition(zModel, "Muzzle_Lob", pos)
 			end
 			local targetPos = if type(ev.tx) == "number"
 					and type(ev.ty) == "number"
@@ -3908,40 +4084,33 @@ local function playLabFusionFX(worldPos: Vector3, data: { [string]: any })
 
 	local baseHelixSize = helixPart.Size
 	local startClock = os.clock()
-	local spinConn: RBXScriptConnection? = nil
-	local function stopLabSpinConn()
-		local conn = spinConn
-		spinConn = nil
-		if conn then
-			if moduleTrove then
-				moduleTrove:Pop(conn)
+	local ownerTrove = moduleTrove
+	table.insert(activeRenderJobs, {
+		step = function(_dt: number, nowClock: number): boolean
+			if not helixPart.Parent or moduleTrove ~= ownerTrove then
+				return false
 			end
-			conn:Disconnect()
-		end
-	end
-	spinConn = RunService.RenderStepped:Connect(function()
-		if not helixPart.Parent then
-			stopLabSpinConn()
-			return
-		end
-		local elapsed = os.clock() - startClock
-		if elapsed >= duration then
-			stopLabSpinConn()
+			local elapsed = nowClock - startClock
+			if elapsed >= duration then
+				if helixPart.Parent then
+					helixPart:Destroy()
+				end
+				return false
+			end
+			local u = elapsed / duration
+			local rise = u * 1.4
+			local sc = 0.75 + 0.45 * math.sin(u * math.pi)
+			helixPart.Size = baseHelixSize * sc
+			helixPart.CFrame = CFrame.new(centerPos + Vector3.new(0, rise, 0)) * CFrame.Angles(0, elapsed * 6.2, 0)
+			helixPart.Transparency = if u > 0.65 then (u - 0.65) / 0.35 else 0.08
+			return true
+		end,
+		onCleanup = function()
 			if helixPart.Parent then
 				helixPart:Destroy()
 			end
-			return
-		end
-		local u = elapsed / duration
-		local rise = u * 1.4
-		local sc = 0.75 + 0.45 * math.sin(u * math.pi)
-		helixPart.Size = baseHelixSize * sc
-		helixPart.CFrame = CFrame.new(centerPos + Vector3.new(0, rise, 0)) * CFrame.Angles(0, elapsed * 6.2, 0)
-		helixPart.Transparency = if u > 0.65 then (u - 0.65) / 0.35 else 0.08
-	end)
-	if spinConn and moduleTrove then
-		moduleTrove:Add(spinConn)
-	end
+		end,
+	})
 
 	-- Double spirale d'étincelles cyan (#27D7FF) & magenta (#FF3AA8)
 	local _, att = createVFXAnchor("VFXLabFusionSparkles", centerPos, duration + 0.1)
@@ -4016,15 +4185,18 @@ local function setWeedWorldPivot(inst: Instance, cf: CFrame)
 	end
 end
 
-local function hasWeldForPart(rootInst: Instance, part: BasePart): boolean
-	for _, desc in ipairs(rootInst:GetDescendants()) do
-		if desc:IsA("WeldConstraint") or desc:IsA("Weld") or desc:IsA("Motor6D") then
-			if (desc :: any).Part0 == part or (desc :: any).Part1 == part then
-				return true
+-- Parcours itératif via GetChildren() (évite l'allocation de GetDescendants() sur les hot paths)
+local function visitChildrenIterative(rootInst: Instance, visitor: (inst: Instance) -> boolean?)
+	local stack: { Instance } = { rootInst }
+	while #stack > 0 do
+		local cur = table.remove(stack) :: Instance
+		for _, child in ipairs(cur:GetChildren()) do
+			local enter = visitor(child)
+			if enter ~= false then
+				table.insert(stack, child)
 			end
 		end
 	end
-	return false
 end
 
 local function restoreReactiveWeedPose(entry: ReactiveWeedEntry)
@@ -4049,10 +4221,6 @@ local function stopActiveWeedHold(restoreIfNotPulled: boolean)
 		return
 	end
 	activeWeedHold = nil
-	if hold.conn then
-		hold.conn:Disconnect()
-		hold.conn = nil
-	end
 	if hold.promptAncestryConn then
 		hold.promptAncestryConn:Disconnect()
 		hold.promptAncestryConn = nil
@@ -4119,41 +4287,19 @@ local function hideServerWeedLocally(weedInst: Instance)
 	if weedInst:IsA("BasePart") then
 		weedInst.LocalTransparencyModifier = 1
 	end
-	for _, desc in ipairs(weedInst:GetDescendants()) do
+	visitChildrenIterative(weedInst, function(desc: Instance): boolean?
 		if desc:IsA("BasePart") then
 			desc.LocalTransparencyModifier = 1
 		elseif desc:IsA("ProximityPrompt") or desc:IsA("ParticleEmitter") or desc:IsA("BillboardGui") then
 			(desc :: any).Enabled = false
 		end
-	end
+		return true
+	end)
 end
 
-local function createClientWeedVisualClone(weedId: string, fallbackColor: Color3, weedScale: number): Instance
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	local weedsFolder = if assets then assets:FindFirstChild("Weeds") else nil
-	local tpl = if weedsFolder and weedId ~= "" then weedsFolder:FindFirstChild(weedId) else nil
-
-	local visual: Instance
-	if tpl and (tpl:IsA("Model") or tpl:IsA("BasePart")) then
-		visual = tpl:Clone()
-	else
-		local tuft = Instance.new("Model")
-		tuft.Name = "ClientWeedTuftFallback"
-		for i = 1, 3 do
-			local blade = Instance.new("Part")
-			blade.Name = "Blade_" .. tostring(i)
-			blade.Size = Vector3.new(0.45, 1.6, 0.45)
-			blade.Material = Enum.Material.Grass
-			blade.Color = fallbackColor
-			local ang = math.rad((i - 1) * 120)
-			blade.CFrame = CFrame.new(math.cos(ang) * 0.35, 0.8, math.sin(ang) * 0.35)
-				* CFrame.Angles(0, ang, math.rad(14))
-			blade.Parent = tuft
-		end
-		visual = tuft
-	end
-
-	for _, desc in ipairs(visual:GetDescendants()) do
+local function sanitizeWeedVisualInstance(root: Instance)
+	local toDestroy: { Instance } = {}
+	visitChildrenIterative(root, function(desc: Instance): boolean?
 		if
 			desc:IsA("ProximityPrompt")
 			or desc:IsA("ClickDetector")
@@ -4161,8 +4307,11 @@ local function createClientWeedVisualClone(weedId: string, fallbackColor: Color3
 			or desc:IsA("LocalScript")
 			or desc:IsA("Highlight")
 			or desc:IsA("SelectionBox")
+			or desc:IsA("Constraint")
+			or desc:IsA("JointInstance")
 		then
-			desc:Destroy()
+			table.insert(toDestroy, desc)
+			return false
 		elseif desc:IsA("BasePart") then
 			desc.Anchored = true
 			desc.CanCollide = false
@@ -4170,20 +4319,103 @@ local function createClientWeedVisualClone(weedId: string, fallbackColor: Color3
 			desc.CanTouch = false
 			desc.CastShadow = false
 		end
+		return true
+	end)
+	for _, inst in ipairs(toDestroy) do
+		inst:Destroy()
 	end
+	if root:IsA("BasePart") then
+		root.Anchored = true
+		root.CanCollide = false
+		root.CanQuery = false
+		root.CanTouch = false
+		root.CastShadow = false
+	end
+end
+
+local function createClientWeedVisualClone(
+	weedId: string,
+	fallbackColor: Color3,
+	weedScale: number,
+	startPivot: CFrame
+): (Instance, { WeedClonePartEntry })
+	local visual: Instance
+	local cachedSanitized = if weedId ~= "" then sanitizedWeedTemplates[weedId] else nil
+	if cachedSanitized then
+		visual = cachedSanitized:Clone()
+	else
+		local assets = ReplicatedStorage:FindFirstChild("Assets")
+		local weedsFolder = if assets then assets:FindFirstChild("Weeds") else nil
+		local tpl = if weedsFolder and weedId ~= "" then weedsFolder:FindFirstChild(weedId) else nil
+		if tpl and (tpl:IsA("Model") or tpl:IsA("BasePart")) then
+			local baseClean = tpl:Clone()
+			sanitizeWeedVisualInstance(baseClean)
+			if weedId ~= "" then
+				sanitizedWeedTemplates[weedId] = baseClean
+				visual = baseClean:Clone()
+			else
+				visual = baseClean
+			end
+		else
+			local tuft = Instance.new("Model")
+			tuft.Name = "ClientWeedTuftFallback"
+			for i = 1, 3 do
+				local blade = Instance.new("Part")
+				blade.Name = "Blade_" .. tostring(i)
+				blade.Size = Vector3.new(0.45, 1.6, 0.45)
+				blade.Material = Enum.Material.Grass
+				blade.Color = fallbackColor
+				blade.Anchored = true
+				blade.CanCollide = false
+				blade.CanQuery = false
+				blade.CanTouch = false
+				blade.CastShadow = false
+				local ang = math.rad((i - 1) * 120)
+				blade.CFrame = CFrame.new(math.cos(ang) * 0.35, 0.8, math.sin(ang) * 0.35)
+					* CFrame.Angles(0, ang, math.rad(14))
+				blade.Parent = tuft
+			end
+			visual = tuft
+		end
+	end
+
+	-- Applique l'échelle initiale et le pivot UNE seule fois avant capture des BaseParts (0 ScaleTo en RenderStepped)
 	if visual:IsA("BasePart") then
-		visual.Anchored = true
-		visual.CanCollide = false
-		visual.CanQuery = false
-		visual.CanTouch = false
-		visual.CastShadow = false
 		visual.Size = visual.Size * weedScale
+		visual.CFrame = startPivot
 	elseif visual:IsA("Model") then
 		pcall(function()
 			visual:ScaleTo(math.max(0.2, weedScale))
 		end)
+		visual:PivotTo(startPivot)
 	end
-	return visual
+
+	local capturedParts: { WeedClonePartEntry } = {}
+	local function capturePart(part: BasePart)
+		local rel = startPivot:ToObjectSpace(part.CFrame)
+		local sm = part:FindFirstChildOfClass("SpecialMesh")
+		local fileMesh = if sm and sm.MeshType == Enum.MeshType.FileMesh then sm else nil
+		table.insert(capturedParts, {
+			part = part,
+			baseSize = part.Size,
+			baseRelPos = rel.Position,
+			baseRelRot = rel.Rotation,
+			fileMesh = fileMesh,
+			baseMeshScale = if fileMesh then fileMesh.Scale else nil,
+		})
+	end
+
+	if visual:IsA("BasePart") then
+		capturePart(visual)
+	end
+	visitChildrenIterative(visual, function(desc: Instance): boolean?
+		if desc:IsA("BasePart") then
+			capturePart(desc)
+		end
+		return true
+	end)
+
+	return visual, capturedParts
 end
 
 -- Effet arrachage d'herbe qui crie (compatible Hold & ClickDetector) : masque l'instance serveur + clone client en vrille
@@ -4320,13 +4552,8 @@ local function playWeedScreamFX(worldPos: Vector3, data: { [string]: any })
 		return
 	end
 
-	local visualClone = createClientWeedVisualClone(resolvedWeedId, col, weedScale)
 	local startPivot = CFrame.new(worldPos)
-	if visualClone:IsA("Model") then
-		visualClone:PivotTo(startPivot)
-	elseif visualClone:IsA("BasePart") then
-		visualClone.CFrame = startPivot
-	end
+	local visualClone, cloneParts = createClientWeedVisualClone(resolvedWeedId, col, weedScale, startPivot)
 	visualClone.Parent = ensureVFXRoot()
 
 	local flightDur = 0.38
@@ -4335,68 +4562,71 @@ local function playWeedScreamFX(worldPos: Vector3, data: { [string]: any })
 	local ejectTrove = ownerTrove:Extend()
 	ejectTrove:Add(visualClone)
 
+	local function cleanupEject()
+		if moduleTrove == ownerTrove and ownerTrove then
+			ownerTrove:Pop(ejectTrove)
+		end
+		ejectTrove:Destroy()
+	end
+
 	local elapsed = 0
-	local finished = false
-	ejectTrove:Connect(RunService.RenderStepped, function(dt: number)
-		if finished then
-			return
-		end
-		if not visualClone.Parent then
-			finished = true
-			if moduleTrove == ownerTrove and ownerTrove then
-				ownerTrove:Pop(ejectTrove)
+	table.insert(activeRenderJobs, {
+		step = function(dt: number): boolean
+			if not visualClone.Parent or moduleTrove ~= ownerTrove then
+				cleanupEject()
+				return false
 			end
-			ejectTrove:Destroy()
-			return
-		end
-		elapsed += math.min(dt, 0.05)
-		local u = math.clamp(elapsed / flightDur, 0, 1)
-		local riseY = (u * (6.2 + 2.2 * spinMult)) + math.sin(u * math.pi) * 1.4
-		local spinAngle = u * (13.0 * spinMult)
-		local stretch = if u < 0.25
-			then 1 + 0.32 * math.sin((u / 0.25) * math.pi)
-			elseif u > 0.72 then math.max(0.12, 1 - ((u - 0.72) / 0.28) * 0.88)
-			else 1.0
-		local cf = startPivot
-			* CFrame.new(0, riseY, 0)
-			* CFrame.Angles(u * 2.2 * spinMult, spinAngle, math.sin(u * 9) * 0.35)
+			elapsed += dt
+			local u = math.clamp(elapsed / flightDur, 0, 1)
+			local riseY = (u * (6.2 + 2.2 * spinMult)) + math.sin(u * math.pi) * 1.4
+			local spinAngle = u * (13.0 * spinMult)
+			local stretch = if u < 0.25
+				then 1 + 0.32 * math.sin((u / 0.25) * math.pi)
+				elseif u > 0.72 then math.max(0.12, 1 - ((u - 0.72) / 0.28) * 0.88)
+				else 1.0
+			local cf = startPivot
+				* CFrame.new(0, riseY, 0)
+				* CFrame.Angles(u * 2.2 * spinMult, spinAngle, math.sin(u * 9) * 0.35)
 
-		if visualClone:IsA("Model") then
-			pcall(function()
-				visualClone:ScaleTo(math.max(0.10, weedScale * stretch))
-			end)
-			visualClone:PivotTo(cf)
-		elseif visualClone:IsA("BasePart") then
-			visualClone.CFrame = cf
-		end
+			-- Mise à jour directe des BaseParts pré-capturées (0 Model:ScaleTo() en RenderStepped)
+			for _, pEntry in ipairs(cloneParts) do
+				local part = pEntry.part
+				if part.Parent then
+					part.Size = pEntry.baseSize * stretch
+					part.CFrame = cf * CFrame.new(pEntry.baseRelPos * stretch) * pEntry.baseRelRot
+					if pEntry.fileMesh and pEntry.baseMeshScale then
+						pEntry.fileMesh.Scale = pEntry.baseMeshScale * stretch
+					end
+				end
+			end
 
-		if u >= 1 then
-			finished = true
-			local popPos = cf.Position
-			if tryAcquireBudget(false) then
-				spawnCoreFlash(popPos, col, scaleSize(0.45), scaleSize(1.55), 0.16)
-				local _, popAtt = createVFXAnchor("VFXWeedAirPop", popPos, 0.36)
-				local airBurst = Instance.new("ParticleEmitter")
-				airBurst.Name = "WeedAirPopSparkles"
-				airBurst.Color = ColorSequence.new(Color3.new(1, 1, 1), col)
-				airBurst.Size = NumberSequence.new(scaleSize(0.46), 0.04)
-				airBurst.Transparency = NumberSequence.new(0.04, 1)
-				airBurst.Lifetime = NumberRange.new(0.18, 0.32)
-				airBurst.Speed = NumberRange.new(4, 10)
-				airBurst.SpreadAngle = Vector2.new(180, 180)
-				airBurst.Drag = 4
-				airBurst.LightEmission = 0.88
-				airBurst.Enabled = false
-				applyFlipbookIfAvailable(airBurst, "SparkleBubble")
-				airBurst.Parent = popAtt
-				airBurst:Emit(scaleCount(7))
+			if u >= 1 then
+				local popPos = cf.Position
+				if tryAcquireBudget(false) then
+					spawnCoreFlash(popPos, col, scaleSize(0.45), scaleSize(1.55), 0.16)
+					local _, popAtt = createVFXAnchor("VFXWeedAirPop", popPos, 0.36)
+					local airBurst = Instance.new("ParticleEmitter")
+					airBurst.Name = "WeedAirPopSparkles"
+					airBurst.Color = ColorSequence.new(Color3.new(1, 1, 1), col)
+					airBurst.Size = NumberSequence.new(scaleSize(0.46), 0.04)
+					airBurst.Transparency = NumberSequence.new(0.04, 1)
+					airBurst.Lifetime = NumberRange.new(0.18, 0.32)
+					airBurst.Speed = NumberRange.new(4, 10)
+					airBurst.SpreadAngle = Vector2.new(180, 180)
+					airBurst.Drag = 4
+					airBurst.LightEmission = 0.88
+					airBurst.Enabled = false
+					applyFlipbookIfAvailable(airBurst, "SparkleBubble")
+					airBurst.Parent = popAtt
+					airBurst:Emit(scaleCount(7))
+				end
+				cleanupEject()
+				return false
 			end
-			if moduleTrove == ownerTrove and ownerTrove then
-				ownerTrove:Pop(ejectTrove)
-			end
-			ejectTrove:Destroy()
-		end
-	end)
+			return true
+		end,
+		onCleanup = cleanupEject,
+	})
 end
 
 -- API Publique : délégation centralisée des effets 3D issus du canal `VisualFX`
@@ -4798,6 +5028,218 @@ function VFXManager.PlayJumpDust(worldPos: Vector3)
 	dust:Emit(4)
 end
 
+-- Pas de animations RenderStepped des herbes réactives (<= 14 st, <= 90 st, coupé en Léger)
+local function stepReactiveWeeds(nowClock: number)
+	local disableReaction = (currentQuality == "Leger") or (getJuiceProfile().weedHoldAnticipation == false)
+	local refPos = getReferencePosition()
+	if not refPos then
+		return
+	end
+	for inst, entry in pairs(reactiveWeedEntries) do
+		if not inst.Parent then
+			reactiveWeedEntries[inst] = nil
+			continue
+		end
+		if inst:GetAttribute("_HiddenLocally") == true then
+			continue
+		end
+		if activeWeedHold and activeWeedHold.target == inst then
+			continue
+		end
+		local dist = (entry.basePivot.Position - refPos).Magnitude
+		if disableReaction or dist > VFXConfig.CULL_DISTANCE_STUDS then
+			if entry.isReacting then
+				restoreReactiveWeedPose(entry)
+			end
+			continue
+		end
+		if dist > 14 then
+			-- État Idle (<= 90 st, coupé en mode Léger) : respiration et léger balancement
+			entry.isReacting = true
+			local idleSway = math.sin(nowClock * 1.9 + entry.seed) * 0.045
+			local idleBob = (0.5 + 0.5 * math.sin(nowClock * 1.9 + entry.seed)) * 0.025
+			local idleCF = entry.basePivot * CFrame.new(0, idleBob, 0) * CFrame.Angles(0, idleSway * 0.5, idleSway)
+			setWeedWorldPivot(inst, idleCF)
+			if entry.partA and entry.partA.Parent and entry.partARel then
+				entry.partA.CFrame = idleCF * entry.partARel
+			end
+			if entry.partB and entry.partB.Parent and entry.partBRel then
+				entry.partB.CFrame = idleCF * entry.partBRel
+			end
+			continue
+		end
+		entry.isReacting = true
+		local intensity = math.clamp(1 - (dist / 14), 0.35, 1.0)
+		local t = nowClock
+		local nextPivot = entry.basePivot
+		if entry.weedType == "Paniquille" then
+			local trembleX = math.sin(t * 36 + entry.seed) * 0.06 * intensity
+			local trembleZ = math.cos(t * 29 + entry.seed) * 0.06 * intensity
+			local hopY = math.abs(math.sin(t * 14 + entry.seed)) * 0.14 * intensity
+			local tiltZ = math.sin(t * 32 + entry.seed) * 0.11 * intensity
+			local yawOsc = math.sin(t * 18 + entry.seed) * 0.16 * intensity
+			nextPivot = entry.basePivot * CFrame.new(trembleX, hopY, trembleZ) * CFrame.Angles(0, yawOsc, tiltZ)
+			setWeedWorldPivot(inst, nextPivot)
+			if entry.partA and entry.partA.Parent and entry.partARel then
+				local armWave = math.sin(t * 28 + entry.seed) * 0.25 * intensity
+				entry.partA.CFrame = nextPivot * entry.partARel * CFrame.Angles(0, 0, -0.65 * intensity + armWave)
+			end
+			if entry.partB and entry.partB.Parent and entry.partBRel then
+				local armWave = math.sin(t * 28 + entry.seed) * 0.25 * intensity
+				entry.partB.CFrame = nextPivot * entry.partBRel * CFrame.Angles(0, 0, 0.65 * intensity - armWave)
+			end
+		elseif entry.weedType == "PitiePousse" then
+			-- Inclinaison suppliante douce + petit rebond timide <= 14 st
+			local pleadBounce = math.abs(math.sin(t * 7.2 + entry.seed)) * 0.07 * intensity
+			local headTiltX = math.sin(t * 3.6 + entry.seed) * 0.08 * intensity
+			local pleadLeanZ = -0.10 * intensity + math.sin(t * 5.0 + entry.seed) * 0.06 * intensity
+			nextPivot = entry.basePivot * CFrame.new(0, pleadBounce, 0) * CFrame.Angles(headTiltX, 0, pleadLeanZ)
+			setWeedWorldPivot(inst, nextPivot)
+			if entry.partA and entry.partA.Parent and entry.partARel then
+				local droop = 0.22 * intensity + math.sin(t * 5.5 + entry.seed) * 0.08
+				entry.partA.CFrame = nextPivot * entry.partARel * CFrame.Angles(0, 0, droop)
+			end
+			if entry.partB and entry.partB.Parent and entry.partBRel then
+				local droop = -0.22 * intensity - math.sin(t * 5.5 + entry.seed) * 0.08
+				entry.partB.CFrame = nextPivot * entry.partBRel * CFrame.Angles(0, 0, droop)
+			end
+		elseif entry.weedType == "RonflHerbe" then
+			-- RonflHerbe : respiration lente et profonde pendant son sommeil <= 14 st
+			local breathe = math.sin(t * 2.2 + entry.seed)
+			local breatheY = math.max(0, breathe) * 0.055 * intensity
+			local snoreRoll = breathe * 0.045 * intensity
+			nextPivot = entry.basePivot * CFrame.new(0, breatheY, 0) * CFrame.Angles(snoreRoll * 0.6, 0, snoreRoll)
+			setWeedWorldPivot(inst, nextPivot)
+			if entry.partA and entry.partA.Parent and entry.partARel then
+				entry.partA.CFrame = nextPivot * entry.partARel * CFrame.Angles(0, 0, breathe * 0.10 * intensity)
+			end
+			if entry.partB and entry.partB.Parent and entry.partBRel then
+				local bob = (0.5 + 0.5 * breathe) * 0.08 * intensity
+				entry.partB.CFrame = nextPivot * entry.partBRel * CFrame.new(0, bob, 0)
+			end
+		elseif entry.weedType == "RougiPousse" then
+			-- RougiPousse : s'enfonce timidement et rougit <= 14 st
+			local sinkY = -0.08 * intensity
+			local shySway = math.sin(t * 4.5 + entry.seed) * 0.07 * intensity
+			nextPivot = entry.basePivot * CFrame.new(0, sinkY, 0) * CFrame.Angles(0.06 * intensity, shySway, 0)
+			setWeedWorldPivot(inst, nextPivot)
+			if entry.partA and entry.partA.Parent and entry.partARel then
+				entry.partA.CFrame = nextPivot * entry.partARel * CFrame.Angles(0, 0, 0.25 * intensity)
+			end
+			if entry.partB and entry.partB.Parent and entry.partBRel then
+				entry.partB.CFrame = nextPivot * entry.partBRel * CFrame.Angles(0, 0, -0.25 * intensity)
+			end
+		elseif entry.weedType == "RigolHerbe" then
+			-- RigolHerbe : rebond ressort joyeux <= 14 st
+			local springY = math.abs(math.sin(t * 11.0 + entry.seed)) * 0.14 * intensity
+			local giggle = math.sin(t * 22.0 + entry.seed) * 0.10 * intensity
+			nextPivot = entry.basePivot * CFrame.new(0, springY, 0) * CFrame.Angles(0, giggle, giggle * 0.6)
+			setWeedWorldPivot(inst, nextPivot)
+		elseif entry.weedType == "RonceRage" then
+			-- RonceRage : tremblement furieux et poings serrés <= 14 st
+			local shakeX = math.sin(t * 42.0 + entry.seed) * 0.07 * intensity
+			local shakeZ = math.cos(t * 38.0 + entry.seed) * 0.07 * intensity
+			local rageRoll = math.sin(t * 34.0 + entry.seed) * 0.12 * intensity
+			nextPivot = entry.basePivot * CFrame.new(shakeX, 0.03 * intensity, shakeZ) * CFrame.Angles(0, 0, rageRoll)
+			setWeedWorldPivot(inst, nextPivot)
+		elseif entry.weedType == "CramponPousse" then
+			-- CramponPousse : s'accroche obstinément au sol <= 14 st
+			local brace = math.sin(t * 16.0 + entry.seed) * 0.06 * intensity
+			nextPivot = entry.basePivot * CFrame.new(brace * 0.5, -0.04 * intensity, 0) * CFrame.Angles(0, brace, 0)
+			setWeedWorldPivot(inst, nextPivot)
+		elseif entry.weedType == "ChocRacine" then
+			-- ChocRacine : mâchoire tombante + décharges rapides <= 14 st
+			local zap = math.sin(t * 48.0 + entry.seed) * 0.05 * intensity
+			local hop = math.abs(math.sin(t * 15.0 + entry.seed)) * 0.09 * intensity
+			nextPivot = entry.basePivot * CFrame.new(zap, hop, -zap) * CFrame.Angles(zap * 1.4, 0, -zap * 1.2)
+			setWeedWorldPivot(inst, nextPivot)
+			if entry.partB and entry.partB.Parent and entry.partBRel then
+				entry.partB.CFrame = nextPivot * entry.partBRel * CFrame.new(0, -0.10 * intensity, 0)
+			end
+		elseif entry.weedType == "DivaFleur" then
+			-- DivaFleur : pose théâtrale d'opéra <= 14 st
+			local drama = math.sin(t * 3.8 + entry.seed) * 0.13 * intensity
+			local lift = (0.5 + 0.5 * math.sin(t * 3.8 + entry.seed)) * 0.07 * intensity
+			nextPivot = entry.basePivot
+				* CFrame.new(0, lift, 0)
+				* CFrame.Angles(0.08 * intensity, drama * 1.2, drama * 0.5)
+			setWeedWorldPivot(inst, nextPivot)
+		elseif entry.weedType == "TruffeRoi" then
+			-- TruffeRoi : inclinaison royale lente <= 14 st
+			local regalTilt = math.sin(t * 2.5 + entry.seed) * 0.08 * intensity
+			nextPivot = entry.basePivot
+				* CFrame.new(0, 0.03 * intensity, 0)
+				* CFrame.Angles(0, regalTilt, regalTilt * 0.5)
+			setWeedWorldPivot(inst, nextPivot)
+			if entry.partA and entry.partA.Parent and entry.partARel then
+				entry.partA.CFrame = nextPivot * entry.partARel * CFrame.Angles(0, 0, regalTilt * 0.8)
+			end
+		end
+	end
+end
+
+-- Boucle RenderStepped centrale unique (O(1) quand aucune tâche active)
+local function stepAllRenderTasks(dt: number)
+	local clampedDt = math.min(dt, 0.05)
+	local nowClock = os.clock()
+
+	-- 1) Micro-secousse caméra active (remet toujours CameraOffset à zéro en fin/annulation)
+	if activeShakeState then
+		local shake = activeShakeState
+		if shake.token ~= activeShakeToken or not shake.hum.Parent then
+			if shake.hum.Parent then
+				shake.hum.CameraOffset = Vector3.zero
+			end
+			activeShakeState = nil
+		else
+			local elapsed = nowClock - shake.startClock
+			if elapsed >= shake.durationSec then
+				shake.hum.CameraOffset = Vector3.zero
+				activeShakeState = nil
+			else
+				local decay = 1 - (elapsed / shake.durationSec)
+				local amp = shake.intensity * decay
+				shake.hum.CameraOffset =
+					Vector3.new((math.random() * 2 - 1) * amp, (math.random() * 2 - 1) * amp * 0.75, 0)
+			end
+		end
+	end
+
+	-- 2) Vibration d'arrachage d'herbe en cours (hold)
+	if activeWeedHold then
+		local hold = activeWeedHold
+		if not hold.prompt.Parent or not hold.target.Parent or hold.hiddenByPull then
+			stopActiveWeedHold(not hold.hiddenByPull)
+		else
+			local elapsed = nowClock - hold.holdStart
+			local ramp = math.clamp(elapsed / hold.holdDuration, 0.25, 1.0)
+			local vib = math.sin(elapsed * 46) * 0.09 * ramp
+			local lift = 0.14 * ramp
+			local nextCF = hold.savedPivot
+				* CFrame.new(vib * 0.6, lift, -vib * 0.4)
+				* CFrame.Angles(vib, 0, -vib * 0.85)
+			setWeedWorldPivot(hold.target, nextCF)
+		end
+	end
+
+	-- 3) Tâches ponctuelles actives (orbes, mort zombie, étoiles boss, lob pizza, hélice ADN, éjection herbe)
+	for idx = #activeRenderJobs, 1, -1 do
+		local job = activeRenderJobs[idx]
+		if not job.step(clampedDt, nowClock) then
+			local lastIdx = #activeRenderJobs
+			if idx ~= lastIdx then
+				activeRenderJobs[idx] = activeRenderJobs[lastIdx]
+			end
+			activeRenderJobs[lastIdx] = nil
+		end
+	end
+
+	-- 4) Herbes réactives (<= 14 st / idle <= 90 st)
+	if next(reactiveWeedEntries) ~= nil then
+		stepReactiveWeeds(nowClock)
+	end
+end
+
 -- API Publique : nettoie intégralement les connexions Trove et les effets actifs
 function VFXManager.Destroy()
 	stopActiveWeedHold(true)
@@ -4813,16 +5255,33 @@ function VFXManager.Destroy()
 		restoreZombieFlashColors(zModel)
 	end
 	table.clear(zombieFlashStates)
-	activeShakeToken += 1
-	if activeShakeConn then
-		activeShakeConn:Disconnect()
-		activeShakeConn = nil
+	for _, job in ipairs(activeRenderJobs) do
+		if job.onCleanup then
+			job.onCleanup()
+		end
 	end
+	table.clear(activeRenderJobs)
+	activeShakeToken += 1
+	if activeShakeState and activeShakeState.hum.Parent then
+		activeShakeState.hum.CameraOffset = Vector3.zero
+	end
+	activeShakeState = nil
 	local player = currentContext.LocalPlayer or Players.LocalPlayer
 	local char = if player then player.Character else nil
 	local hum = if char then char:FindFirstChildOfClass("Humanoid") else nil
 	if hum then
 		hum.CameraOffset = Vector3.zero
+	end
+	for model in pairs(table.clone(socketCleanupConns)) do
+		clearModelCaches(model)
+	end
+	table.clear(socketCache)
+	table.clear(socketCleanupConns)
+	table.clear(zombieFlashTargetsCache)
+	table.clear(zombieVisiblePartsCache)
+	for weedId, tpl in pairs(sanitizedWeedTemplates) do
+		tpl:Destroy()
+		sanitizedWeedTemplates[weedId] = nil
 	end
 	if moduleTrove then
 		moduleTrove:Destroy()
@@ -4850,6 +5309,9 @@ function VFXManager.Init(ctx: VFXManagerContext): VFXManagerHandle
 	currentContext = ctx or {}
 	moduleTrove = Trove.new()
 	ensureVFXRoot()
+
+	-- Unique connexion RenderStepped centrale pour toutes les animations/effets 60 FPS du module
+	moduleTrove:Connect(RunService.RenderStepped, stepAllRenderTasks)
 
 	-- Écouteur UNIQUE de `CombatVFXBatch` (UnreliableRemoteEvent <= 95 st, batch 0.06 s)
 	local combatVFXRemote = if currentContext.Remotes then currentContext.Remotes.CombatVFXBatch else nil
@@ -4975,10 +5437,30 @@ function VFXManager.Init(ctx: VFXManagerContext): VFXManagerHandle
 		local partNames = WEED_PART_NAMES[wType] or { "Arms_Leaves_L", "Arms_Leaves_R" }
 		local nameA = partNames[1]
 		local nameB = partNames[2]
-		local rawA = inst:FindFirstChild(nameA, true)
-		local rawB = inst:FindFirstChild(nameB, true)
-		local partA = if rawA and rawA:IsA("BasePart") and not hasWeldForPart(inst, rawA) then rawA else nil
-		local partB = if rawB and rawB:IsA("BasePart") and not hasWeldForPart(inst, rawB) then rawB else nil
+		local rawA: BasePart? = nil
+		local rawB: BasePart? = nil
+		local weldedParts: { [BasePart]: boolean } = {}
+		visitChildrenIterative(inst, function(desc: Instance): boolean?
+			if desc:IsA("BasePart") then
+				if not rawA and desc.Name == nameA then
+					rawA = desc
+				elseif not rawB and desc.Name == nameB then
+					rawB = desc
+				end
+			elseif desc:IsA("WeldConstraint") or desc:IsA("Weld") or desc:IsA("Motor6D") then
+				local p0 = (desc :: any).Part0
+				local p1 = (desc :: any).Part1
+				if p0 and p0:IsA("BasePart") then
+					weldedParts[p0] = true
+				end
+				if p1 and p1:IsA("BasePart") then
+					weldedParts[p1] = true
+				end
+			end
+			return true
+		end)
+		local partA = if rawA and not weldedParts[rawA] then rawA else nil
+		local partB = if rawB and not weldedParts[rawB] then rawB else nil
 		local entry: ReactiveWeedEntry = {
 			model = inst,
 			weedType = wType,
@@ -5065,161 +5547,6 @@ function VFXManager.Init(ctx: VFXManagerContext): VFXManagerHandle
 		end)
 	end
 
-	moduleTrove:Connect(RunService.RenderStepped, function()
-		if not next(reactiveWeedEntries) then
-			return
-		end
-		local disableReaction = (currentQuality == "Leger") or (getJuiceProfile().weedHoldAnticipation == false)
-		local refPos = getReferencePosition()
-		if not refPos then
-			return
-		end
-		local nowClock = os.clock()
-		for inst, entry in pairs(reactiveWeedEntries) do
-			if not inst.Parent then
-				reactiveWeedEntries[inst] = nil
-				continue
-			end
-			if inst:GetAttribute("_HiddenLocally") == true then
-				continue
-			end
-			if activeWeedHold and activeWeedHold.target == inst then
-				continue
-			end
-			local dist = (entry.basePivot.Position - refPos).Magnitude
-			if disableReaction or dist > VFXConfig.CULL_DISTANCE_STUDS then
-				if entry.isReacting then
-					restoreReactiveWeedPose(entry)
-				end
-				continue
-			end
-			if dist > 14 then
-				-- État Idle (<= 90 st, coupé en mode Léger) : respiration et léger balancement
-				entry.isReacting = true
-				local idleSway = math.sin(nowClock * 1.9 + entry.seed) * 0.045
-				local idleBob = (0.5 + 0.5 * math.sin(nowClock * 1.9 + entry.seed)) * 0.025
-				local idleCF = entry.basePivot * CFrame.new(0, idleBob, 0) * CFrame.Angles(0, idleSway * 0.5, idleSway)
-				setWeedWorldPivot(inst, idleCF)
-				if entry.partA and entry.partA.Parent and entry.partARel then
-					entry.partA.CFrame = idleCF * entry.partARel
-				end
-				if entry.partB and entry.partB.Parent and entry.partBRel then
-					entry.partB.CFrame = idleCF * entry.partBRel
-				end
-				continue
-			end
-			entry.isReacting = true
-			local intensity = math.clamp(1 - (dist / 14), 0.35, 1.0)
-			local t = nowClock
-			local nextPivot = entry.basePivot
-			if entry.weedType == "Paniquille" then
-				local trembleX = math.sin(t * 36 + entry.seed) * 0.06 * intensity
-				local trembleZ = math.cos(t * 29 + entry.seed) * 0.06 * intensity
-				local hopY = math.abs(math.sin(t * 14 + entry.seed)) * 0.14 * intensity
-				local tiltZ = math.sin(t * 32 + entry.seed) * 0.11 * intensity
-				local yawOsc = math.sin(t * 18 + entry.seed) * 0.16 * intensity
-				nextPivot = entry.basePivot * CFrame.new(trembleX, hopY, trembleZ) * CFrame.Angles(0, yawOsc, tiltZ)
-				setWeedWorldPivot(inst, nextPivot)
-				if entry.partA and entry.partA.Parent and entry.partARel then
-					local armWave = math.sin(t * 28 + entry.seed) * 0.25 * intensity
-					entry.partA.CFrame = nextPivot * entry.partARel * CFrame.Angles(0, 0, -0.65 * intensity + armWave)
-				end
-				if entry.partB and entry.partB.Parent and entry.partBRel then
-					local armWave = math.sin(t * 28 + entry.seed) * 0.25 * intensity
-					entry.partB.CFrame = nextPivot * entry.partBRel * CFrame.Angles(0, 0, 0.65 * intensity - armWave)
-				end
-			elseif entry.weedType == "PitiePousse" then
-				-- Inclinaison suppliante douce + petit rebond timide <= 14 st
-				local pleadBounce = math.abs(math.sin(t * 7.2 + entry.seed)) * 0.07 * intensity
-				local headTiltX = math.sin(t * 3.6 + entry.seed) * 0.08 * intensity
-				local pleadLeanZ = -0.10 * intensity + math.sin(t * 5.0 + entry.seed) * 0.06 * intensity
-				nextPivot = entry.basePivot * CFrame.new(0, pleadBounce, 0) * CFrame.Angles(headTiltX, 0, pleadLeanZ)
-				setWeedWorldPivot(inst, nextPivot)
-				if entry.partA and entry.partA.Parent and entry.partARel then
-					local droop = 0.22 * intensity + math.sin(t * 5.5 + entry.seed) * 0.08
-					entry.partA.CFrame = nextPivot * entry.partARel * CFrame.Angles(0, 0, droop)
-				end
-				if entry.partB and entry.partB.Parent and entry.partBRel then
-					local droop = -0.22 * intensity - math.sin(t * 5.5 + entry.seed) * 0.08
-					entry.partB.CFrame = nextPivot * entry.partBRel * CFrame.Angles(0, 0, droop)
-				end
-			elseif entry.weedType == "RonflHerbe" then
-				-- RonflHerbe : respiration lente et profonde pendant son sommeil <= 14 st
-				local breathe = math.sin(t * 2.2 + entry.seed)
-				local breatheY = math.max(0, breathe) * 0.055 * intensity
-				local snoreRoll = breathe * 0.045 * intensity
-				nextPivot = entry.basePivot * CFrame.new(0, breatheY, 0) * CFrame.Angles(snoreRoll * 0.6, 0, snoreRoll)
-				setWeedWorldPivot(inst, nextPivot)
-				if entry.partA and entry.partA.Parent and entry.partARel then
-					entry.partA.CFrame = nextPivot * entry.partARel * CFrame.Angles(0, 0, breathe * 0.10 * intensity)
-				end
-				if entry.partB and entry.partB.Parent and entry.partBRel then
-					local bob = (0.5 + 0.5 * breathe) * 0.08 * intensity
-					entry.partB.CFrame = nextPivot * entry.partBRel * CFrame.new(0, bob, 0)
-				end
-			elseif entry.weedType == "RougiPousse" then
-				-- RougiPousse : s'enfonce timidement et rougit <= 14 st
-				local sinkY = -0.08 * intensity
-				local shySway = math.sin(t * 4.5 + entry.seed) * 0.07 * intensity
-				nextPivot = entry.basePivot * CFrame.new(0, sinkY, 0) * CFrame.Angles(0.06 * intensity, shySway, 0)
-				setWeedWorldPivot(inst, nextPivot)
-				if entry.partA and entry.partA.Parent and entry.partARel then
-					entry.partA.CFrame = nextPivot * entry.partARel * CFrame.Angles(0, 0, 0.25 * intensity)
-				end
-				if entry.partB and entry.partB.Parent and entry.partBRel then
-					entry.partB.CFrame = nextPivot * entry.partBRel * CFrame.Angles(0, 0, -0.25 * intensity)
-				end
-			elseif entry.weedType == "RigolHerbe" then
-				-- RigolHerbe : rebond ressort joyeux <= 14 st
-				local springY = math.abs(math.sin(t * 11.0 + entry.seed)) * 0.14 * intensity
-				local giggle = math.sin(t * 22.0 + entry.seed) * 0.10 * intensity
-				nextPivot = entry.basePivot * CFrame.new(0, springY, 0) * CFrame.Angles(0, giggle, giggle * 0.6)
-				setWeedWorldPivot(inst, nextPivot)
-			elseif entry.weedType == "RonceRage" then
-				-- RonceRage : tremblement furieux et poings serrés <= 14 st
-				local shakeX = math.sin(t * 42.0 + entry.seed) * 0.07 * intensity
-				local shakeZ = math.cos(t * 38.0 + entry.seed) * 0.07 * intensity
-				local rageRoll = math.sin(t * 34.0 + entry.seed) * 0.12 * intensity
-				nextPivot = entry.basePivot
-					* CFrame.new(shakeX, 0.03 * intensity, shakeZ)
-					* CFrame.Angles(0, 0, rageRoll)
-				setWeedWorldPivot(inst, nextPivot)
-			elseif entry.weedType == "CramponPousse" then
-				-- CramponPousse : s'accroche obstinément au sol <= 14 st
-				local brace = math.sin(t * 16.0 + entry.seed) * 0.06 * intensity
-				nextPivot = entry.basePivot * CFrame.new(brace * 0.5, -0.04 * intensity, 0) * CFrame.Angles(0, brace, 0)
-				setWeedWorldPivot(inst, nextPivot)
-			elseif entry.weedType == "ChocRacine" then
-				-- ChocRacine : mâchoire tombante + décharges rapides <= 14 st
-				local zap = math.sin(t * 48.0 + entry.seed) * 0.05 * intensity
-				local hop = math.abs(math.sin(t * 15.0 + entry.seed)) * 0.09 * intensity
-				nextPivot = entry.basePivot * CFrame.new(zap, hop, -zap) * CFrame.Angles(zap * 1.4, 0, -zap * 1.2)
-				setWeedWorldPivot(inst, nextPivot)
-				if entry.partB and entry.partB.Parent and entry.partBRel then
-					entry.partB.CFrame = nextPivot * entry.partBRel * CFrame.new(0, -0.10 * intensity, 0)
-				end
-			elseif entry.weedType == "DivaFleur" then
-				-- DivaFleur : pose théâtrale d'opéra <= 14 st
-				local drama = math.sin(t * 3.8 + entry.seed) * 0.13 * intensity
-				local lift = (0.5 + 0.5 * math.sin(t * 3.8 + entry.seed)) * 0.07 * intensity
-				nextPivot = entry.basePivot
-					* CFrame.new(0, lift, 0)
-					* CFrame.Angles(0.08 * intensity, drama * 1.2, drama * 0.5)
-				setWeedWorldPivot(inst, nextPivot)
-			elseif entry.weedType == "TruffeRoi" then
-				-- TruffeRoi : inclinaison royale lente <= 14 st
-				local regalTilt = math.sin(t * 2.5 + entry.seed) * 0.08 * intensity
-				nextPivot = entry.basePivot
-					* CFrame.new(0, 0.03 * intensity, 0)
-					* CFrame.Angles(0, regalTilt, regalTilt * 0.5)
-				setWeedWorldPivot(inst, nextPivot)
-				if entry.partA and entry.partA.Parent and entry.partARel then
-					entry.partA.CFrame = nextPivot * entry.partARel * CFrame.Angles(0, 0, regalTilt * 0.8)
-				end
-			end
-		end
-	end)
-
 	-- Anticipation client pendant le hold d'une mauvaise herbe (HoldDuration dynamique + reset strict si annulé)
 	moduleTrove:Connect(ProximityPromptService.PromptButtonHoldBegan, function(prompt: ProximityPrompt, player: Player)
 		local localPlayer = currentContext.LocalPlayer or Players.LocalPlayer
@@ -5250,12 +5577,12 @@ function VFXManager.Init(ctx: VFXManagerContext): VFXManagerHandle
 
 		local holdDuration =
 			math.max(0.08, tonumber(target:GetAttribute("HoldDuration")) or prompt.HoldDuration or 0.35)
-		local holdStart = os.clock()
 		local holdState: ActiveWeedHoldState = {
 			prompt = prompt,
 			target = target,
 			savedPivot = savedPivot,
-			conn = nil,
+			holdStart = os.clock(),
+			holdDuration = holdDuration,
 			promptAncestryConn = nil,
 			targetAncestryConn = nil,
 			hiddenByPull = false,
@@ -5271,25 +5598,6 @@ function VFXManager.Init(ctx: VFXManagerContext): VFXManagerHandle
 			if activeWeedHold == holdState and not target.Parent then
 				stopActiveWeedHold(false)
 			end
-		end)
-		holdState.conn = RunService.RenderStepped:Connect(function()
-			if activeWeedHold ~= holdState then
-				if holdState.conn then
-					holdState.conn:Disconnect()
-					holdState.conn = nil
-				end
-				return
-			end
-			if not prompt.Parent or not target.Parent or holdState.hiddenByPull then
-				stopActiveWeedHold(not holdState.hiddenByPull)
-				return
-			end
-			local elapsed = os.clock() - holdStart
-			local ramp = math.clamp(elapsed / holdDuration, 0.25, 1.0)
-			local vib = math.sin(elapsed * 46) * 0.09 * ramp
-			local lift = 0.14 * ramp
-			local nextCF = savedPivot * CFrame.new(vib * 0.6, lift, -vib * 0.4) * CFrame.Angles(vib, 0, -vib * 0.85)
-			setWeedWorldPivot(target, nextCF)
 		end)
 	end)
 

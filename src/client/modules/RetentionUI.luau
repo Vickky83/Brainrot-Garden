@@ -340,9 +340,20 @@ local function createGW2Button(
 	label.Parent = content
 
 	local stroke = addTextOutline(label, GW2.InkOutline, 1.6, 0.22)
+	local lastVariant: GW2ButtonVariant? = nil
+	local lastText: string? = nil
+	local lastColor: Color3? = nil
 
 	local function setStyle(variant: GW2ButtonVariant, text: string, textColorOverride: Color3?): ()
-		label.Text = text
+		if lastText ~= text then
+			lastText = text
+			label.Text = text
+		end
+		if lastVariant == variant and lastColor == textColorOverride then
+			return
+		end
+		lastVariant = variant
+		lastColor = textColorOverride
 
 		if variant == "Gold" then
 			skinHelper.ApplyButtonSkin(btn, "Gold", {
@@ -401,8 +412,14 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	-- Gestionnaire Trove pour garantir zéro fuite mémoire
 	local trove = Trove.new()
 
-	-- État local de navigation, minuterie UTC et sécurité double-clic Rebirth
+	-- État local de navigation, minuterie UTC, onglets sales (lazy refresh) et sécurité double-clic Rebirth
 	local activeTab: RetentionTab = "Login"
+	local dirtyTabs: { [RetentionTab]: boolean } = {
+		Login = true,
+		Offline = true,
+		Rebirth = true,
+	}
+	local lastRetentionRef: any = nil
 	local resetDeadlineClock: number? = nil
 	local rebirthConfirmDeadline: number = 0
 	local rebirthConfirmSeq = 0
@@ -1547,43 +1564,36 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 		return "Hud", "BrainCash"
 	end
 
-	-- Construit une tuile sombre/dorée pour un jour (1..7) dans la grille 4×2
-	local function renderDayCard(dayInfo: { [string]: any }, orderIndex: number, calendarCanClaim: boolean)
-		local dayNum = math.floor(tonumber(dayInfo.day) or orderIndex)
-		local rewardCash = math.max(0, math.floor(tonumber(dayInfo.rewardCash) or 0))
-		local rewardOrganParts = math.max(0, math.floor(tonumber(dayInfo.rewardOrganParts) or 0))
-		local rewardFert = math.max(0, math.floor(tonumber(dayInfo.rewardFertilizer) or 0))
-		local hasSeed = (dayInfo.hasSeed == true)
-		local seedRarity = tostring(dayInfo.seedRarity or "")
-		local claimed = (dayInfo.claimed == true)
-		local isCurrent = (dayInfo.isCurrent == true)
-		local isReady = isCurrent and not claimed and calendarCanClaim
+	type DayCardHandle = {
+		card: Frame,
+		dayLbl: TextLabel,
+		statusBadge: TextLabel,
+		iconBox: Frame,
+		iconBoxStroke: UIStroke,
+		mainIconHost: Frame,
+		rarityHost: Frame,
+		mainAmountLbl: TextLabel,
+		subLbl: TextLabel,
+		lastSkinMode: string?,
+		lastIconKey: string,
+		lastRarityKey: string,
+	}
+	local dayCardHandles: { [number]: DayCardHandle } = {}
 
-		-- `Slot_GW2_Gold` pour le jour prêt à réclamer, `Slot_GW2_Slate` (grisé si déjà pris) pour les autres
+	-- Crée ou réutilise une des 7 tuiles jour sans jamais détruire/recréer les frames à chaque mise à jour
+	local function getOrCreateDayCardHandle(slotIndex: number): DayCardHandle
+		local existing = dayCardHandles[slotIndex]
+		if existing then
+			return existing
+		end
+
 		local card = Instance.new("Frame")
-		card.Name = "LoginDayCard_" .. tostring(dayNum)
-		card.LayoutOrder = orderIndex
-		card.BackgroundColor3 = if isReady then GW2.GoldBg elseif claimed then GW2.SlateMuted else GW2.SlateCard
+		card.Name = "LoginDayCard_" .. tostring(slotIndex)
+		card.LayoutOrder = slotIndex
+		card.BackgroundColor3 = GW2.SlateCard
 		card.BorderSizePixel = 0
 		card.ZIndex = 24
 		card.Parent = LoginScroll
-
-		if isReady then
-			UISkinHelper.ApplySlotSkin(card, true, {
-				sliceScale = 0.36,
-			})
-		elseif claimed then
-			UISkinHelper.ApplySlotSkin(card, false, {
-				sliceScale = 0.36,
-				imageColor3 = Color3.fromRGB(162, 178, 194),
-				fallbackColor = GW2.SlateMuted,
-				fallbackStroke = GW2.GreenBg,
-			})
-		else
-			UISkinHelper.ApplySlotSkin(card, false, {
-				sliceScale = 0.36,
-			})
-		end
 
 		local cardContent = Instance.new("Frame")
 		cardContent.Name = "Content"
@@ -1608,8 +1618,8 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 		dayLbl.Font = Enum.Font.GothamBlack
 		dayLbl.TextSize = 11
 		dayLbl.TextXAlignment = Enum.TextXAlignment.Left
-		dayLbl.TextColor3 = if isReady then GW2.TextOnGold elseif claimed then GW2.GreenText else GW2.TextSecondary
-		dayLbl.Text = string.format("JOUR %d", dayNum)
+		dayLbl.TextColor3 = GW2.TextSecondary
+		dayLbl.Text = string.format("JOUR %d", slotIndex)
 		dayLbl.ZIndex = 27
 		dayLbl.Parent = topRow
 
@@ -1626,24 +1636,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 		addCorner(statusBadge, 5)
 		addPadding(statusBadge, 0, 5, 0, 5)
 
-		if claimed then
-			statusBadge.Text = "✓ REÇU"
-			statusBadge.BackgroundColor3 = GW2.GreenBg
-			statusBadge.TextColor3 = GW2.TextPrimary
-		elseif isReady then
-			statusBadge.Text = "PRÊT !"
-			statusBadge.BackgroundColor3 = GW2.GreenBg
-			statusBadge.TextColor3 = GW2.TextPrimary
-		elseif isCurrent then
-			statusBadge.Text = "AUJ."
-			statusBadge.BackgroundColor3 = GW2.SlateDeep
-			statusBadge.TextColor3 = GW2.TextSecondary
-		else
-			statusBadge.Text = ""
-			statusBadge.Visible = false
-		end
-
-		-- CENTRE : fenêtre sombre encastrée (`SlateDeep`, coins 8) + icône récompense
+		-- CENTRE : fenêtre sombre encastrée (`SlateDeep`, coins 8) + hôte icône + hôte rareté
 		local iconBox = Instance.new("Frame")
 		iconBox.Name = "DayIconBox"
 		iconBox.AnchorPoint = Vector2.new(0.5, 0)
@@ -1654,27 +1647,183 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 		iconBox.ZIndex = 26
 		iconBox.Parent = cardContent
 		addCorner(iconBox, 8)
-		addStroke(iconBox, if isReady then GW2.GoldStroke elseif claimed then GW2.GreenBg else GW2.SteelDark, 1.4)
+		local iconBoxStroke = addStroke(iconBox, GW2.SteelDark, 1.4)
+
+		local mainIconHost = Instance.new("Frame")
+		mainIconHost.Name = "MainIconHost"
+		mainIconHost.BackgroundTransparency = 1
+		mainIconHost.AnchorPoint = Vector2.new(0.5, 0.5)
+		mainIconHost.Position = UDim2.fromScale(0.5, 0.5)
+		mainIconHost.Size = UDim2.fromOffset(50, 50)
+		mainIconHost.ZIndex = 27
+		mainIconHost.Parent = iconBox
+
+		local rarityHost = Instance.new("Frame")
+		rarityHost.Name = "RarityHost"
+		rarityHost.BackgroundTransparency = 1
+		rarityHost.AnchorPoint = Vector2.new(0.5, 0.5)
+		rarityHost.Position = UDim2.new(0, 7, 1, -7)
+		rarityHost.Size = UDim2.fromOffset(16, 16)
+		rarityHost.Visible = false
+		rarityHost.ZIndex = 29
+		rarityHost.Parent = iconBox
+
+		local mainAmountLbl = Instance.new("TextLabel")
+		mainAmountLbl.Name = "PrimaryReward"
+		mainAmountLbl.BackgroundTransparency = 1
+		mainAmountLbl.Position = UDim2.fromOffset(0, 86)
+		mainAmountLbl.Size = UDim2.new(1, 0, 0, 22)
+		mainAmountLbl.Font = Enum.Font.GothamBlack
+		mainAmountLbl.TextSize = 13
+		mainAmountLbl.TextXAlignment = Enum.TextXAlignment.Center
+		mainAmountLbl.TextTruncate = Enum.TextTruncate.AtEnd
+		mainAmountLbl.TextColor3 = GW2.TextPrimary
+		mainAmountLbl.Text = ""
+		mainAmountLbl.ZIndex = 27
+		mainAmountLbl.Parent = cardContent
+
+		local subLbl = Instance.new("TextLabel")
+		subLbl.Name = "ExtraRewards"
+		subLbl.BackgroundTransparency = 1
+		subLbl.Position = UDim2.fromOffset(0, 108)
+		subLbl.Size = UDim2.new(1, 0, 0, 18)
+		subLbl.Font = Enum.Font.GothamBold
+		subLbl.TextSize = 10
+		subLbl.TextXAlignment = Enum.TextXAlignment.Center
+		subLbl.TextTruncate = Enum.TextTruncate.AtEnd
+		subLbl.TextColor3 = GW2.TextSecondary
+		subLbl.Text = ""
+		subLbl.Visible = false
+		subLbl.ZIndex = 27
+		subLbl.Parent = cardContent
+
+		local handle: DayCardHandle = {
+			card = card,
+			dayLbl = dayLbl,
+			statusBadge = statusBadge,
+			iconBox = iconBox,
+			iconBoxStroke = iconBoxStroke,
+			mainIconHost = mainIconHost,
+			rarityHost = rarityHost,
+			mainAmountLbl = mainAmountLbl,
+			subLbl = subLbl,
+			lastSkinMode = nil,
+			lastIconKey = "",
+			lastRarityKey = "",
+		}
+		dayCardHandles[slotIndex] = handle
+		return handle
+	end
+
+	-- Met à jour en place une tuile jour (1..7) dans la grille 4×2 sans Destroy/Instance.new
+	local function patchDayCard(
+		handle: DayCardHandle,
+		dayInfo: { [string]: any },
+		orderIndex: number,
+		calendarCanClaim: boolean
+	)
+		local dayNum = math.floor(tonumber(dayInfo.day) or orderIndex)
+		local rewardCash = math.max(0, math.floor(tonumber(dayInfo.rewardCash) or 0))
+		local rewardOrganParts = math.max(0, math.floor(tonumber(dayInfo.rewardOrganParts) or 0))
+		local rewardFert = math.max(0, math.floor(tonumber(dayInfo.rewardFertilizer) or 0))
+		local hasSeed = (dayInfo.hasSeed == true)
+		local seedRarity = tostring(dayInfo.seedRarity or "")
+		local claimed = (dayInfo.claimed == true)
+		local isCurrent = (dayInfo.isCurrent == true)
+		local isReady = isCurrent and not claimed and calendarCanClaim
+
+		handle.card.LayoutOrder = orderIndex
+		handle.card.Visible = true
+
+		local skinMode = if isReady then "ready" elseif claimed then "claimed" else "normal"
+		if handle.lastSkinMode ~= skinMode then
+			handle.lastSkinMode = skinMode
+			handle.card.BackgroundColor3 = if isReady
+				then GW2.GoldBg
+				elseif claimed then GW2.SlateMuted
+				else GW2.SlateCard
+			if isReady then
+				UISkinHelper.ApplySlotSkin(handle.card, true, {
+					sliceScale = 0.36,
+				})
+			elseif claimed then
+				UISkinHelper.ApplySlotSkin(handle.card, false, {
+					sliceScale = 0.36,
+					imageColor3 = Color3.fromRGB(162, 178, 194),
+					fallbackColor = GW2.SlateMuted,
+					fallbackStroke = GW2.GreenBg,
+				})
+			else
+				UISkinHelper.ApplySlotSkin(handle.card, false, {
+					sliceScale = 0.36,
+				})
+			end
+		end
+
+		handle.dayLbl.Text = string.format("JOUR %d", dayNum)
+		handle.dayLbl.TextColor3 = if isReady
+			then GW2.TextOnGold
+			elseif claimed then GW2.GreenText
+			else GW2.TextSecondary
+
+		if claimed then
+			handle.statusBadge.Visible = true
+			handle.statusBadge.Text = "✓ REÇU"
+			handle.statusBadge.BackgroundColor3 = GW2.GreenBg
+			handle.statusBadge.TextColor3 = GW2.TextPrimary
+		elseif isReady then
+			handle.statusBadge.Visible = true
+			handle.statusBadge.Text = "PRÊT !"
+			handle.statusBadge.BackgroundColor3 = GW2.GreenBg
+			handle.statusBadge.TextColor3 = GW2.TextPrimary
+		elseif isCurrent then
+			handle.statusBadge.Visible = true
+			handle.statusBadge.Text = "AUJ."
+			handle.statusBadge.BackgroundColor3 = GW2.SlateDeep
+			handle.statusBadge.TextColor3 = GW2.TextSecondary
+		else
+			handle.statusBadge.Text = ""
+			handle.statusBadge.Visible = false
+		end
+
+		handle.iconBoxStroke.Color = if isReady then GW2.GoldStroke elseif claimed then GW2.GreenBg else GW2.SteelDark
 
 		local mainCat, mainKey = resolveDayMainIcon(dayInfo, dayNum)
-		UISkinHelper.CreateIcon(mainCat, mainKey, {
-			name = "MainIcon",
-			size = UDim2.fromOffset(50, 50),
-			position = UDim2.fromScale(0.5, 0.5),
-			anchorPoint = Vector2.new(0.5, 0.5),
-			zIndex = 27,
-			parent = iconBox,
-		})
+		local iconSig = mainCat .. ":" .. mainKey
+		if handle.lastIconKey ~= iconSig then
+			handle.lastIconKey = iconSig
+			for _, child in ipairs(handle.mainIconHost:GetChildren()) do
+				child:Destroy()
+			end
+			UISkinHelper.CreateIcon(mainCat, mainKey, {
+				name = "MainIcon",
+				size = UDim2.fromScale(1, 1),
+				position = UDim2.fromScale(0.5, 0.5),
+				anchorPoint = Vector2.new(0.5, 0.5),
+				zIndex = 27,
+				parent = handle.mainIconHost,
+			})
+		end
 
 		if hasSeed then
-			createRarityDiamondSafe(UISkinHelper, if seedRarity ~= "" then seedRarity else "Rare", {
-				name = "SeedRarity",
-				size = UDim2.fromOffset(16, 16),
-				position = UDim2.new(0, 7, 1, -7),
-				anchorPoint = Vector2.new(0.5, 0.5),
-				zIndex = 29,
-				parent = iconBox,
-			})
+			local effRarity = if seedRarity ~= "" then seedRarity else "Rare"
+			if handle.lastRarityKey ~= effRarity then
+				handle.lastRarityKey = effRarity
+				for _, child in ipairs(handle.rarityHost:GetChildren()) do
+					child:Destroy()
+				end
+				createRarityDiamondSafe(UISkinHelper, effRarity, {
+					name = "SeedRarity",
+					size = UDim2.fromScale(1, 1),
+					position = UDim2.fromScale(0.5, 0.5),
+					anchorPoint = Vector2.new(0.5, 0.5),
+					zIndex = 29,
+					parent = handle.rarityHost,
+				})
+			end
+			handle.rarityHost.Visible = true
+		else
+			handle.rarityHost.Visible = false
 		end
 
 		-- BAS : montant principal contrasté + bonus secondaire compact
@@ -1718,46 +1867,27 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 			primaryColor = GW2.TextMuted
 		end
 
-		local mainAmountLbl = Instance.new("TextLabel")
-		mainAmountLbl.Name = "PrimaryReward"
-		mainAmountLbl.BackgroundTransparency = 1
-		mainAmountLbl.Position = UDim2.fromOffset(0, 86)
-		mainAmountLbl.Size = UDim2.new(1, 0, 0, 22)
-		mainAmountLbl.Font = Enum.Font.GothamBlack
-		mainAmountLbl.TextSize = 13
-		mainAmountLbl.TextXAlignment = Enum.TextXAlignment.Center
-		mainAmountLbl.TextTruncate = Enum.TextTruncate.AtEnd
-		mainAmountLbl.TextColor3 = primaryColor
-		mainAmountLbl.Text = primaryText
-		mainAmountLbl.ZIndex = 27
-		mainAmountLbl.Parent = cardContent
+		handle.mainAmountLbl.TextColor3 = primaryColor
+		handle.mainAmountLbl.Text = primaryText
 
 		if #extraParts > 0 then
-			local subLbl = Instance.new("TextLabel")
-			subLbl.Name = "ExtraRewards"
-			subLbl.BackgroundTransparency = 1
-			subLbl.Position = UDim2.fromOffset(0, 108)
-			subLbl.Size = UDim2.new(1, 0, 0, 18)
-			subLbl.Font = Enum.Font.GothamBold
-			subLbl.TextSize = 10
-			subLbl.TextXAlignment = Enum.TextXAlignment.Center
-			subLbl.TextTruncate = Enum.TextTruncate.AtEnd
-			subLbl.TextColor3 = if isReady then GW2.TextOnGold elseif claimed then GW2.TextMuted else GW2.TextSecondary
-			subLbl.Text = table.concat(extraParts, " • ")
-			subLbl.ZIndex = 27
-			subLbl.Parent = cardContent
+			handle.subLbl.Visible = true
+			handle.subLbl.TextColor3 = if isReady
+				then GW2.TextOnGold
+				elseif claimed then GW2.TextMuted
+				else GW2.TextSecondary
+			handle.subLbl.Text = table.concat(extraParts, " • ")
+		else
+			handle.subLbl.Visible = false
 		end
 	end
 
-	-- Reconstruit l'onglet Connexion 7 jours
+	-- Rafraîchit en place l'onglet Connexion 7 jours sans détruire les 7 cartes
 	local function refreshLoginTab(retentionState: { [string]: any }?)
 		local cal = if retentionState and typeof(retentionState.loginCalendar) == "table"
 			then retentionState.loginCalendar
 			else nil
 
-		if cal and typeof(cal.secondsUntilReset) == "number" then
-			resetDeadlineClock = os.clock() + math.max(0, cal.secondsUntilReset)
-		end
 		updateLoginResetLabel()
 
 		local streakCount = if cal then math.max(0, math.floor(tonumber(cal.streakCount) or 0)) else 0
@@ -1767,21 +1897,23 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 
 		LoginStreakLabel.Text = string.format("Série en cours : %d / 7 jours", streakCount)
 
-		for _, child in ipairs(LoginScroll:GetChildren()) do
-			if child:IsA("GuiObject") then
-				child:Destroy()
-			end
-		end
-
 		local days = if cal and typeof(cal.days) == "table" then cal.days else nil
 		local hasDays = (typeof(days) == "table" and #days > 0)
 		LoginEmptyLabel.Visible = not hasDays
 
+		local usedCount = 0
 		if hasDays and days then
 			for idx, dayInfo in ipairs(days) do
 				if typeof(dayInfo) == "table" then
-					renderDayCard(dayInfo, idx, canClaim)
+					usedCount += 1
+					local handle = getOrCreateDayCardHandle(usedCount)
+					patchDayCard(handle, dayInfo, idx, canClaim)
 				end
+			end
+		end
+		for idx, handle in pairs(dayCardHandles) do
+			if idx > usedCount then
+				handle.card.Visible = false
 			end
 		end
 
@@ -1955,22 +2087,55 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 		updateRebirthButtonVisual(rb)
 	end
 
-	-- Rafraîchit entièrement le panneau Rétention (en-tête + 3 onglets + pastille)
-	local function refreshRetentionPanel()
-		updateTabsVisuals()
-		local st = ctx.GetState() or {}
-		updateHeaderBalance(st.cash, st.organParts, st.rebirthCount)
-
-		local retentionState = if typeof(st.retention) == "table" then st.retention else nil
+	-- Met à jour le timer UTC (uniquement sur nouveau payload serveur `retention`) et la pastille HUD
+	local function syncRetentionMetadata(retentionState: { [string]: any }?)
 		local readyCount = if retentionState then tonumber(retentionState.readyCount) or 0 else 0
 		updateBadge(readyCount)
-
-		refreshLoginTab(retentionState)
-		refreshOfflineTab(retentionState)
-		refreshRebirthTab(retentionState)
+		if retentionState and retentionState ~= lastRetentionRef then
+			lastRetentionRef = retentionState
+			local cal = if typeof(retentionState.loginCalendar) == "table" then retentionState.loginCalendar else nil
+			if cal and typeof(cal.secondsUntilReset) == "number" then
+				resetDeadlineClock = os.clock() + math.max(0, cal.secondsUntilReset)
+			end
+		elseif retentionState == nil then
+			lastRetentionRef = nil
+		end
 	end
 
-	-- Normalise un nom d'onglet et bascule vers l'onglet demandé
+	-- Rafraîchit uniquement l'onglet actif si le panneau est ouvert, et marque les onglets cachés dirty
+	local function refreshActiveRetentionTab(retentionState: { [string]: any }?)
+		if activeTab == "Login" then
+			refreshLoginTab(retentionState)
+			dirtyTabs.Login = false
+		elseif activeTab == "Offline" then
+			refreshOfflineTab(retentionState)
+			dirtyTabs.Offline = false
+		else
+			refreshRebirthTab(retentionState)
+			dirtyTabs.Rebirth = false
+		end
+	end
+
+	-- Rafraîchit le panneau Rétention (en-tête + onglet actif uniquement, onglets cachés en lazy refresh)
+	local function refreshRetentionPanel()
+		local st = ctx.GetState() or {}
+		local retentionState = if typeof(st.retention) == "table" then st.retention else nil
+		syncRetentionMetadata(retentionState)
+
+		dirtyTabs.Login = true
+		dirtyTabs.Offline = true
+		dirtyTabs.Rebirth = true
+
+		if not RetentionPanel.Visible then
+			return
+		end
+
+		updateTabsVisuals()
+		updateHeaderBalance(st.cash, st.organParts, st.rebirthCount)
+		refreshActiveRetentionTab(retentionState)
+	end
+
+	-- Normalise un nom d'onglet et bascule vers l'onglet demandé (rafraîchissement paresseux si dirty)
 	local function switchTab(tabName: string)
 		local lower = string.lower(tostring(tabName))
 		if lower == "offline" or lower == "hors-ligne" then
@@ -1981,7 +2146,24 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 			activeTab = "Login"
 		end
 		rebirthConfirmDeadline = 0
-		refreshRetentionPanel()
+		updateTabsVisuals()
+		if RetentionPanel.Visible and dirtyTabs[activeTab] then
+			local st = ctx.GetState() or {}
+			local retentionState = if typeof(st.retention) == "table" then st.retention else nil
+			updateHeaderBalance(st.cash, st.organParts, st.rebirthCount)
+			refreshActiveRetentionTab(retentionState)
+		end
+	end
+
+	-- Mise à jour légère de trésorerie : plaques d'en-tête + bouton Rebirth uniquement si l'onglet Prestige est actif
+	local function updateCashOnly(cashArg: number?, organPartsArg: number?, rebirthCountArg: number?)
+		updateHeaderBalance(cashArg, organPartsArg, rebirthCountArg)
+		if RetentionPanel.Visible and activeTab == "Rebirth" then
+			local st = ctx.GetState() or {}
+			local ret = if typeof(st.retention) == "table" then st.retention else nil
+			local rb = if ret and typeof(ret.rebirth) == "table" then ret.rebirth else nil
+			updateRebirthButtonVisual(rb)
+		end
 	end
 
 	-- Ouvre ou ferme le panneau avec exclusivité modale via ctx.CloseAllPanels()
@@ -2162,7 +2344,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 		Toggle = toggle,
 		Refresh = refreshRetentionPanel,
 		SwitchTab = switchTab,
-		UpdateCash = updateHeaderBalance,
+		UpdateCash = updateCashOnly,
 	}
 end
 

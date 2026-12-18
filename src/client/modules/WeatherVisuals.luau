@@ -320,31 +320,38 @@ function WeatherVisuals.Init(ctx: WeatherVisualsContext)
 	end
 	uiTrove:Connect(ScreenGui:GetPropertyChangedSignal("AbsoluteSize"), updateResponsiveWeatherHud)
 
-	local MODAL_PANEL_NAMES = {
-		"MachinePanel",
-		"ShopPanel",
-		"CodexPanel",
-		"QuestsPanel",
-		"RetentionPanel",
-		"LeaderboardPanel",
-		"SettingsPanel",
-		"BossChestPanel",
-		"GameOverBackdrop",
-		"ParcelConfirmBackdrop",
-		"PlantInspectCard",
+	local MODAL_PANEL_SET: { [string]: boolean } = {
+		MachinePanel = true,
+		ShopPanel = true,
+		CodexPanel = true,
+		QuestsPanel = true,
+		RetentionPanel = true,
+		LeaderboardPanel = true,
+		SettingsPanel = true,
+		BossChestPanel = true,
+		GameOverBackdrop = true,
+		ParcelConfirmBackdrop = true,
+		PlantInspectCard = true,
 	}
+
+	local cachedModalPanels: { [GuiObject]: RBXScriptConnection } = {}
+	local cachedAnyModalVisible = false
+
+	local function recomputeCachedModalVisible()
+		for panel in pairs(cachedModalPanels) do
+			if panel.Parent and panel.Visible then
+				cachedAnyModalVisible = true
+				return
+			end
+		end
+		cachedAnyModalVisible = false
+	end
 
 	local function isModalOpenNow(): boolean
 		if ctx.IsAnyModalOpen and ctx.IsAnyModalOpen() then
 			return true
 		end
-		for _, panelName in ipairs(MODAL_PANEL_NAMES) do
-			local child = ScreenGui:FindFirstChild(panelName)
-			if child and child:IsA("GuiObject") and child.Visible then
-				return true
-			end
-		end
-		return false
+		return cachedAnyModalVisible
 	end
 
 	local function syncWeatherContainerVisibility()
@@ -352,6 +359,88 @@ function WeatherVisuals.Init(ctx: WeatherVisualsContext)
 		if WeatherHudContainer.Visible ~= shouldShow then
 			WeatherHudContainer.Visible = shouldShow
 		end
+	end
+
+	local function trackModalPanel(child: Instance)
+		if not MODAL_PANEL_SET[child.Name] or not child:IsA("GuiObject") or cachedModalPanels[child] then
+			return
+		end
+		cachedModalPanels[child] = child:GetPropertyChangedSignal("Visible"):Connect(function()
+			recomputeCachedModalVisible()
+			syncWeatherContainerVisibility()
+		end)
+		recomputeCachedModalVisible()
+		syncWeatherContainerVisibility()
+	end
+
+	local function untrackModalPanel(child: Instance)
+		if not child:IsA("GuiObject") then
+			return
+		end
+		local conn = cachedModalPanels[child]
+		if conn then
+			conn:Disconnect()
+			cachedModalPanels[child] = nil
+			recomputeCachedModalVisible()
+			syncWeatherContainerVisibility()
+		end
+	end
+
+	for _, child in ipairs(ScreenGui:GetChildren()) do
+		trackModalPanel(child)
+	end
+	uiTrove:Connect(ScreenGui.ChildAdded, trackModalPanel)
+	uiTrove:Connect(ScreenGui.ChildRemoved, untrackModalPanel)
+	uiTrove:Add(function()
+		for panel, conn in pairs(cachedModalPanels) do
+			conn:Disconnect()
+			cachedModalPanels[panel] = nil
+		end
+		cachedAnyModalVisible = false
+	end)
+
+	-- Cache du HumanoidRootPart sur CharacterAdded / CharacterRemoving (0 FindFirstChild par frame)
+	local cachedRootPart: BasePart? = nil
+	local charTrove: any = nil
+	local function bindCharacter(char: Model?)
+		if charTrove then
+			uiTrove:Pop(charTrove)
+			charTrove:Destroy()
+			charTrove = nil
+		end
+		cachedRootPart = nil
+		if not char then
+			return
+		end
+		local cTrove = uiTrove:Extend()
+		charTrove = cTrove
+		local hrp = char:FindFirstChild("HumanoidRootPart")
+		if hrp and hrp:IsA("BasePart") then
+			cachedRootPart = hrp
+		end
+		cTrove:Connect(char.ChildAdded, function(sub: Instance)
+			if sub.Name == "HumanoidRootPart" and sub:IsA("BasePart") then
+				cachedRootPart = sub
+			end
+		end)
+		cTrove:Connect(char.ChildRemoved, function(sub: Instance)
+			if sub == cachedRootPart then
+				cachedRootPart = nil
+			end
+		end)
+	end
+
+	bindCharacter(LocalPlayer.Character)
+	uiTrove:Connect(LocalPlayer.CharacterAdded, bindCharacter)
+	uiTrove:Connect(LocalPlayer.CharacterRemoving, function()
+		bindCharacter(nil)
+	end)
+
+	local function getCachedRootPart(): BasePart?
+		if cachedRootPart and cachedRootPart.Parent then
+			return cachedRootPart
+		end
+		return nil
 	end
 
 	local HudLayout = Instance.new("UIListLayout")
@@ -415,8 +504,7 @@ function WeatherVisuals.Init(ctx: WeatherVisualsContext)
 
 	-- Détermine la zone audio actuelle (`Plot`, `WeedZone`, `StealArena`, `Hub`) et la proximité du Cimetière
 	local function resolveAudioZoneState(plotInst: Instance?): (string, boolean)
-		local char = LocalPlayer.Character
-		local root = if char then char:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+		local root = getCachedRootPart()
 		if not root then
 			return "Hub", false
 		end
@@ -443,8 +531,7 @@ function WeatherVisuals.Init(ctx: WeatherVisualsContext)
 
 	-- Détecte la parcelle physique contenant le joueur local (inclut les parcelles voisines)
 	local function findOccupiedPlot(): (number?, Instance?)
-		local char = LocalPlayer.Character
-		local root = if char then char:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+		local root = getCachedRootPart()
 		if not root then
 			return nil, nil
 		end
@@ -726,8 +813,7 @@ function WeatherVisuals.Init(ctx: WeatherVisualsContext)
 			return
 		end
 		syncWeatherContainerVisibility()
-		local char = LocalPlayer.Character
-		local root = if char then char:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+		local root = getCachedRootPart()
 		if root then
 			emitterAnchor.CFrame = CFrame.new(root.Position + Vector3.new(0, 20, 0))
 			groundAnchor.CFrame = CFrame.new(root.Position - Vector3.new(0, 1.5, 0))

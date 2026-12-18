@@ -416,7 +416,10 @@ function ZombieAbilities.Tick(helpers: { [string]: any }, state: any, zombie: an
 				local slamRangeStuds = (tonumber(zombie.slamTileRange) or 2) * 8 + 2
 				local slamDmg = tonumber(zombie.slamDamage) or 34
 				local slamStun = tonumber(zombie.slamStunSec) or 1.6
-				local rowPlants = state.plants and state.plants[zombie.row]
+				local rowPlants = if state.plants
+						and (type(state.rowPlantCount) ~= "table" or (state.rowPlantCount[zombie.row] or 0) > 0)
+					then state.plants[zombie.row]
+					else nil
 				if rowPlants then
 					for colIdx = 9, 1, -1 do
 						local p = rowPlants[colIdx]
@@ -488,84 +491,92 @@ function ZombieAbilities.Tick(helpers: { [string]: any }, state: any, zombie: an
 	if zHealAmount > 0 and zHealRadius > 0 and zHealInterval > 0 then
 		local nextHealTimer = (tonumber(zombie.healTimer) or 0) + dt
 		if nextHealTimer >= zHealInterval then
-			local healNow = os.clock()
-			local healRadSq = zHealRadius * zHealRadius
-			local healCandidates: { { ally: any, hpRatio: number, distSq: number } } = {}
-			for _, ally in ipairs(state.zombies) do
-				if
-					ally ~= zombie
-					and ally.hp > 0
-					and ally.hp < ally.maxHp
-					and math.abs(ally.row - zombie.row) <= 1
-					and (ally.antiHealUntil or 0) <= healNow
-				then
-					local dx = ally.localX - zombie.localX
-					local dz = ally.localZ - zombie.localZ
-					local distSq = dx * dx + dz * dz
-					if distSq <= healRadSq then
-						table.insert(healCandidates, {
-							ally = ally,
-							hpRatio = ally.hp / math.max(1, ally.maxHp),
-							distSq = distSq,
-						})
-					end
-				end
-			end
-
-			if #healCandidates > 0 then
-				table.sort(healCandidates, function(a, b)
-					if math.abs(a.hpRatio - b.hpRatio) > 0.01 then
-						return a.hpRatio < b.hpRatio
-					end
-					return a.distSq < b.distSq
-				end)
-
-				zombie.healTimer = 0
-				if type(helpers.QueueZombieAnimAction) == "function" then
-					helpers.QueueZombieAnimAction(state, zombie.model, "ZHealCast")
-				end
-
-				local healSourcePos = (state.plot.originCFrame * CFrame.new(
-					zombie.localX,
-					zombie.yOffset + 2.6,
-					zombie.localZ
-				)).Position
-				if zombie.model and zombie.model.Parent then
-					local muzzleHeal = zombie.model:FindFirstChild("Muzzle_Heal", true)
-					if muzzleHeal and muzzleHeal:IsA("Attachment") then
-						healSourcePos = muzzleHeal.WorldPosition
-					elseif muzzleHeal and muzzleHeal:IsA("BasePart") then
-						healSourcePos = muzzleHeal.Position
-					end
-				end
-
-				local maxTargets = math.min(2, #healCandidates)
-				for idx = 1, maxTargets do
-					local ally = healCandidates[idx].ally
-					ally.hp = math.min(ally.maxHp, ally.hp + zHealAmount)
-					if ally.model and ally.model.Parent then
-						ally.model:SetAttribute(
-							"BuffReactTick",
-							(tonumber(ally.model:GetAttribute("BuffReactTick")) or 0) + 1
-						)
-					end
-					local allyPos = (state.plot.originCFrame * CFrame.new(ally.localX, ally.yOffset + 2.0, ally.localZ)).Position
-					if type(helpers.QueueCombatVFX) == "function" then
-						helpers.QueueCombatVFX(state, "ZAB", healSourcePos, nil, nil, {
-							t = "ZAB",
-							ab = "Heal",
-							x = healSourcePos.X,
-							y = healSourcePos.Y,
-							zNum = healSourcePos.Z,
-							tx = allyPos.X,
-							ty = allyPos.Y,
-							tz = allyPos.Z,
-							zModel = zombie.model,
-						})
-					end
-				end
+			if not state.zombies or #state.zombies <= 1 then
+				zombie.healTimer = math.max(0, zHealInterval - 0.15)
 			else
-				zombie.healTimer = zHealInterval
+				local healNow = os.clock()
+				local healRadSq = zHealRadius * zHealRadius
+				local healCandidates: { { ally: any, hpRatio: number, distSq: number } } = {}
+				for _, ally in ipairs(state.zombies) do
+					if
+						ally ~= zombie
+						and ally.hp > 0
+						and ally.hp < ally.maxHp
+						and math.abs(ally.row - zombie.row) <= 1
+						and (ally.antiHealUntil or 0) <= healNow
+					then
+						local dx = ally.localX - zombie.localX
+						local dz = ally.localZ - zombie.localZ
+						local distSq = dx * dx + dz * dz
+						if distSq <= healRadSq then
+							table.insert(healCandidates, {
+								ally = ally,
+								hpRatio = ally.hp / math.max(1, ally.maxHp),
+								distSq = distSq,
+							})
+						end
+					end
+				end
+
+				if #healCandidates > 0 then
+					table.sort(healCandidates, function(a, b)
+						if math.abs(a.hpRatio - b.hpRatio) > 0.01 then
+							return a.hpRatio < b.hpRatio
+						end
+						return a.distSq < b.distSq
+					end)
+
+					zombie.healTimer = 0
+					if type(helpers.QueueZombieAnimAction) == "function" then
+						helpers.QueueZombieAnimAction(state, zombie.model, "ZHealCast")
+					end
+
+					local healSourcePos = (state.plot.originCFrame * CFrame.new(
+						zombie.localX,
+						zombie.yOffset + 2.6,
+						zombie.localZ
+					)).Position
+					if zombie.model and zombie.model.Parent then
+						local muzzleHeal = zombie.model:FindFirstChild("Muzzle_Heal", true)
+						if muzzleHeal and muzzleHeal:IsA("Attachment") then
+							healSourcePos = muzzleHeal.WorldPosition
+						elseif muzzleHeal and muzzleHeal:IsA("BasePart") then
+							healSourcePos = muzzleHeal.Position
+						end
+					end
+
+					local maxTargets = math.min(2, #healCandidates)
+					for idx = 1, maxTargets do
+						local ally = healCandidates[idx].ally
+						ally.hp = math.min(ally.maxHp, ally.hp + zHealAmount)
+						if ally.model and ally.model.Parent then
+							ally.model:SetAttribute(
+								"BuffReactTick",
+								(tonumber(ally.model:GetAttribute("BuffReactTick")) or 0) + 1
+							)
+						end
+						local allyPos = (state.plot.originCFrame * CFrame.new(
+							ally.localX,
+							ally.yOffset + 2.0,
+							ally.localZ
+						)).Position
+						if type(helpers.QueueCombatVFX) == "function" then
+							helpers.QueueCombatVFX(state, "ZAB", healSourcePos, nil, nil, {
+								t = "ZAB",
+								ab = "Heal",
+								x = healSourcePos.X,
+								y = healSourcePos.Y,
+								zNum = healSourcePos.Z,
+								tx = allyPos.X,
+								ty = allyPos.Y,
+								tz = allyPos.Z,
+								zModel = zombie.model,
+							})
+						end
+					end
+				else
+					zombie.healTimer = math.max(0, zHealInterval - 0.15)
+				end
 			end
 		else
 			zombie.healTimer = nextHealTimer
@@ -666,7 +677,10 @@ function ZombieAbilities.Tick(helpers: { [string]: any }, state: any, zombie: an
 
 		-- Recherche de la plante vivante la plus à gauche (colonne minimale) sur la ligne
 		local backlinePlant: any = nil
-		local rowPlants = if state.plants then state.plants[zombie.row] else nil
+		local rowPlants = if state.plants
+				and (type(state.rowPlantCount) ~= "table" or (state.rowPlantCount[zombie.row] or 0) > 0)
+			then state.plants[zombie.row]
+			else nil
 		if rowPlants then
 			for colIdx = 1, 9 do
 				local cand = rowPlants[colIdx]
@@ -783,7 +797,10 @@ function ZombieAbilities.Tick(helpers: { [string]: any }, state: any, zombie: an
 		zombie.freezeTimer = (tonumber(zombie.freezeTimer) or 0) + dt
 		if zombie.freezeTimer >= (tonumber(zombie.freezeInterval) or 6.5) then
 			zombie.freezeTimer = 0
-			local rowPlants = state.plants and state.plants[zombie.row]
+			local rowPlants = if state.plants
+					and (type(state.rowPlantCount) ~= "table" or (state.rowPlantCount[zombie.row] or 0) > 0)
+				then state.plants[zombie.row]
+				else nil
 			if rowPlants then
 				local rad = tonumber(zombie.freezeRadius) or 11
 				for colIdx = 9, 1, -1 do
@@ -849,9 +866,13 @@ function ZombieAbilities.Tick(helpers: { [string]: any }, state: any, zombie: an
 						or helpers.IsRowUnlocked(state, candRow)
 					if rowUnlocked and candRow >= 1 and candRow <= 5 and state.plants and state.plants[candRow] then
 						local pCount = 0
-						for c = 1, 9 do
-							if state.plants[candRow][c] ~= nil then
-								pCount += 1
+						if type(state.rowPlantCount) == "table" then
+							pCount = state.rowPlantCount[candRow] or 0
+						else
+							for c = 1, 9 do
+								if state.plants[candRow][c] ~= nil then
+									pCount += 1
+								end
 							end
 						end
 						if pCount < bestScore then
@@ -938,21 +959,24 @@ function ZombieAbilities.Tick(helpers: { [string]: any }, state: any, zombie: an
 		if zombie.drumTimer >= 0.45 then
 			zombie.drumTimer = 0
 			local now = os.clock()
-			local rSq = math.pow(tonumber(zombie.speedAuraRadius) or 16, 2)
-			local mult = tonumber(zombie.speedAuraMult) or 1.28
-			for _, other in ipairs(state.zombies or {}) do
-				if other ~= zombie and (tonumber(other.hp) or 0) > 0 then
-					local dx = (tonumber(other.localX) or 0) - zombie.localX
-					local dz = (tonumber(other.localZ) or 0) - zombie.localZ
-					if (dx * dx + dz * dz) <= rSq then
-						local wasBuffed = now < (tonumber(other.drumBuffUntil) or 0)
-						other.drumBuffUntil = now + 0.85
-						other.drumBuffMult = math.max(tonumber(other.drumBuffMult) or 1.0, mult)
-						if not wasBuffed and other.model and other.model.Parent then
-							other.model:SetAttribute(
-								"BuffReactTick",
-								(tonumber(other.model:GetAttribute("BuffReactTick")) or 0) + 1
-							)
+			local zombies = state.zombies
+			if zombies and #zombies > 1 then
+				local rSq = math.pow(tonumber(zombie.speedAuraRadius) or 16, 2)
+				local mult = tonumber(zombie.speedAuraMult) or 1.28
+				for _, other in ipairs(zombies) do
+					if other ~= zombie and (tonumber(other.hp) or 0) > 0 then
+						local dx = (tonumber(other.localX) or 0) - zombie.localX
+						local dz = (tonumber(other.localZ) or 0) - zombie.localZ
+						if (dx * dx + dz * dz) <= rSq then
+							local wasBuffed = now < (tonumber(other.drumBuffUntil) or 0)
+							other.drumBuffUntil = now + 0.85
+							other.drumBuffMult = math.max(tonumber(other.drumBuffMult) or 1.0, mult)
+							if not wasBuffed and other.model and other.model.Parent then
+								other.model:SetAttribute(
+									"BuffReactTick",
+									(tonumber(other.model:GetAttribute("BuffReactTick")) or 0) + 1
+								)
+							end
 						end
 					end
 				end
@@ -997,8 +1021,11 @@ function ZombieAbilities.OnDeath(helpers: { [string]: any }, state: any, zombie:
 		local now = os.clock()
 		local rSq = math.pow(tonumber(zombie.antiHealRadius) or 14, 2)
 		local dur = tonumber(zombie.antiHealDuration) or 6.0
-		for _, rowT in pairs(state.plants) do
-			if type(rowT) == "table" then
+		for rowIdx, rowT in pairs(state.plants) do
+			if
+				type(rowT) == "table"
+				and (type(state.rowPlantCount) ~= "table" or (state.rowPlantCount[rowIdx] or 0) > 0)
+			then
 				for _, p in pairs(rowT) do
 					if p and (tonumber(p.hp) or 0) > 0 then
 						local dx = (tonumber(p.localX) or 0) - zombie.localX

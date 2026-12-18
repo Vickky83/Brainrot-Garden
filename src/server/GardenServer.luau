@@ -449,7 +449,8 @@ local function pushGameState(player: Player, mode: ("full" | "fast")?)
 	}
 
 	if mode == "fast" then
-		GameStateUpdateRemote:FireClient(player, {
+		local dirtyQuests, dirtyRetention = questService.ConsumeDirty(player)
+		local fastPayload: { [string]: any } = {
 			_partial = true,
 			plotId = plot.id,
 			cash = profile.cash,
@@ -471,8 +472,6 @@ local function pushGameState(player: Player, mode: ("full" | "fast")?)
 			weedProgress = weedProgressPayload,
 			gameOver = if state then state.gameOver else false,
 			defeatInfo = if state and state.gameOver then (state.lastDefeatInfo or false) else false,
-			quests = questService.BuildQuestsPayload(profile),
-			retention = questService.BuildRetentionPayload(profile),
 			tutorial = buildTutorialPayload(profile),
 			settings = table.clone(profile.settings),
 			bossBar = BossService.BuildBossBarPayload(state) or false,
@@ -484,9 +483,18 @@ local function pushGameState(player: Player, mode: ("full" | "fast")?)
 					and not state.gameOver
 				then (combatEngine.BuildNextWavePreview(state) or false)
 				else false,
-		})
+		}
+		if dirtyQuests then
+			fastPayload.quests = questService.BuildQuestsPayload(profile)
+		end
+		if dirtyRetention then
+			fastPayload.retention = questService.BuildRetentionPayload(profile)
+		end
+		GameStateUpdateRemote:FireClient(player, fastPayload)
 		return
 	end
+
+	questService.ClearDirty(player)
 
 	GameStateUpdateRemote:FireClient(player, {
 		plotId = plot.id,
@@ -769,6 +777,7 @@ BuyParcelTierRemote.OnServerEvent:Connect(function(player: Player, tierIndex: an
 
 	profile.cash -= cost
 	profile.unlockedParcelTier = tierIndex
+	QuestService.MarkDirty(player, "both")
 	PlotManager.ApplyParcelTierVisuals(plot, tierIndex)
 	updatePlayerPlotSign(player)
 	QuestService.RecordQuestProgress(player, "ParcelTier", tierIndex)
@@ -817,6 +826,7 @@ UnlockPlantRemote.OnServerEvent:Connect(function(player: Player, plantId: any)
 
 	profile.cash -= unlockCost
 	profile.unlockedPlants[plantId] = true
+	QuestService.MarkDirty(player, "quests")
 	QuestService.RecordCodexDiscovery(player, profile, {
 		plantId = plantId,
 		category = "BrainrotCore",
@@ -1081,6 +1091,7 @@ local function handleClaimOfflineHarvest(player: Player): (boolean, string)
 	profile.pendingOfflineCash = 0
 	profile.pendingOfflineOrganParts = 0
 	profile.pendingOfflineSeconds = 0
+	QuestService.MarkDirty(player, "retention")
 
 	if offlineCash > 0 then
 		profile.cash += offlineCash
@@ -1163,6 +1174,7 @@ local function handleTriggerRebirth(player: Player): (boolean, string)
 	profile.cash = startingCash
 	profile.unlockedParcelTier = 1
 	profile.organParts = math.max(0, math.floor(tonumber(profile.organParts) or 0)) + rewardParts
+	QuestService.MarkDirty(player, "both")
 
 	CombatEngine.ResetPlotForRebirth(plot.id)
 	ProfileStore.UpdatePlotArmySnapshot(player, {})
@@ -1600,6 +1612,7 @@ local function onWeedPulled(player: Player, reward: number, pos: Vector3, phrase
 	if titleUnlock and profile.codex and type(profile.codex.unlockedTitles) == "table" then
 		if profile.codex.unlockedTitles[titleUnlock] ~= true then
 			profile.codex.unlockedTitles[titleUnlock] = true
+			QuestService.InvalidateCodexCache(profile)
 			local titleLabel = (ProfileStore.CODEX_TITLE_LABELS and ProfileStore.CODEX_TITLE_LABELS[titleUnlock])
 				or titleUnlock
 			VisualFXRemote:FireClient(player, "Toast", {
@@ -1701,8 +1714,14 @@ local function onPlayerAdded(player: Player)
 		PlotManager.TeleportPlayerTo(player, "Plot")
 	end
 
+	-- Re-vérifie après le éventuel yield de RequestStreamAroundAsync que le joueur est toujours connecté
+	if not player.Parent or playerPlots[player] ~= plot then
+		return
+	end
+
 	QuestService.EnsureDailyQuestsForToday(profile)
 	ProfileStore.ComputeOfflineHarvestOnJoin(profile, os.time())
+	QuestService.MarkDirty(player, "both")
 	if loadedOk then
 		LeaderboardService.OnPlayerScoreChanged(player, profile.bestWave, profile.cash, false)
 	else
@@ -1864,12 +1883,12 @@ local function onPlayerRemoving(player: Player)
 		PlotManager.ReleasePlot(player)
 	end
 
-	QuestService.CleanupPlayer(player)
-	GeneticsService.CleanupPlayer(player)
 	if finalProfile then
 		BossService.AutoClaimPendingChestsOnLeave(player, finalProfile)
 	end
 	BossService.ClearPlayer(player)
+	QuestService.CleanupPlayer(player)
+	GeneticsService.CleanupPlayer(player)
 	PlaytestTelemetryService.OnPlayerRemoving(player)
 	actionTimestamps[player] = nil
 	pullSinceOrganByUserId[player.UserId] = nil

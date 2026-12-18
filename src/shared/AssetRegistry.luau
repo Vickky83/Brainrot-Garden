@@ -84,6 +84,16 @@ local function createPart(
 	part.CanTouch = false
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
+	if
+		name == "Root"
+		or name == "RootPart"
+		or name == "FrontShield"
+		or name == "GlitchBit_1"
+		or name == "GlitchBit_2"
+		or name == "SummonerOrb"
+	then
+		part.CastShadow = false
+	end
 	return part
 end
 
@@ -412,6 +422,17 @@ function AssetRegistry.NormalizeModel(model: Model): Model
 		if desc:IsA("BasePart") then
 			desc.CanCollide = false
 			desc.CanTouch = false
+			if
+				desc.Name == "Root"
+				or desc.Name == "RootPart"
+				or desc.Transparency >= 0.99
+				or string.sub(desc.Name, 1, 12) == "GraftBridge_"
+				or string.sub(desc.Name, 1, 10) == "_Mutation"
+				or desc.Name == "Hat"
+				or (desc.Parent ~= nil and desc.Parent.Name == "Organ_Hat")
+			then
+				desc.CastShadow = false
+			end
 			if isMotor6DRigged or isArmatureRigged then
 				local isRootPart = (desc == primaryPart or (desc.Parent == model and desc.Name == "Root"))
 				desc.Anchored = isRootPart
@@ -588,7 +609,7 @@ function AssetRegistry.ApplyZombieMutationVisuals(model: Model, mutations: { str
 			acc.CanCollide = false
 			acc.CanQuery = false
 			acc.CanTouch = false
-			acc.CastShadow = true
+			acc.CastShadow = false
 
 			local localOff = spec.offset
 			if hasCarapace and (mutationId == "Regenerant" or mutationId == "Sauteur") then

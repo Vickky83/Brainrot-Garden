@@ -66,12 +66,27 @@ local JuiceSwitcherUI: any = (require :: any)(ClientModules:WaitForChild("JuiceS
 
 local COLORS = UIHelpers.COLORS
 
--- Préchargement non-bloquant des PNG RGBA UI & VFX déjà uploadés (ignore automatiquement les IDs vides)
+-- Préchargement unique et dédupliqué (non-bloquant) des PNG RGBA UI & VFX
 task.spawn(function()
 	pcall(function()
-		local allIds = UIThemeAssets.GetAllAssetIds()
-		for _, vfxId in ipairs(VFXAssets.GetAllAssetIds()) do
-			table.insert(allIds, vfxId)
+		local seenIds: { [string]: boolean } = {}
+		local allIds: { string } = {}
+		local function pushUnique(idList: { string }?)
+			if type(idList) ~= "table" then
+				return
+			end
+			for _, id in ipairs(idList) do
+				if type(id) == "string" and id ~= "" and not seenIds[id] then
+					seenIds[id] = true
+					table.insert(allIds, id)
+				end
+			end
+		end
+		if UIThemeAssets and UIThemeAssets.GetAllAssetIds then
+			pushUnique(UIThemeAssets.GetAllAssetIds())
+		end
+		if VFXAssets and VFXAssets.GetAllAssetIds then
+			pushUnique(VFXAssets.GetAllAssetIds())
 		end
 		if #allIds > 0 then
 			ContentProvider:PreloadAsync(allIds)
@@ -1055,29 +1070,52 @@ local function applyGameState(newState: any)
 		if plotInteraction and plotInteraction.SyncState then
 			plotInteraction.SyncState(currentState)
 		end
-		if tutorialController and tutorialController.Update then
-			tutorialController.Update(currentState)
-		end
-		if hud and hud.SetMiniCompassSuppressed then
-			hud.SetMiniCompassSuppressed("Tutorial", tutorialController ~= nil and tutorialController.IsActive())
-		end
 		hud.RefreshTopBar(currentState)
 		maybeShowOfflineHarvestToast()
-		local qReady = if typeof(currentState.quests) == "table" then (currentState.quests :: any).readyCount else 0
-		questsUI.UpdateBadge(qReady)
-		if machineUI.Panel.Visible then
-			machineUI.UpdateCash(currentState.cash or 0, currentState.organParts)
-		end
-		if shopUI.Panel.Visible then
-			shopUI.UpdateCash(currentState.cash or 0, currentState.organParts)
-		end
-		if questsUI.Panel.Visible then
+		if newState.quests ~= nil then
+			local qReady = if typeof(currentState.quests) == "table" then (currentState.quests :: any).readyCount else 0
+			questsUI.UpdateBadge(qReady)
 			questsUI.Refresh()
 		end
-		if retentionUI.Panel.Visible then
+		local hasMachineStructuralDelta = newState.customSeeds ~= nil
+			or newState.geneBank ~= nil
+			or newState.pendingSeedLoot ~= nil
+			or newState.unlockedPlants ~= nil
+			or newState.organInventory ~= nil
+			or newState.discoveredRecipes ~= nil
+			or newState.weedProgress ~= nil
+		if machineUI.Panel.Visible then
+			if hasMachineStructuralDelta then
+				machineUI.Refresh()
+			else
+				machineUI.UpdateCash(currentState.cash or 0, currentState.organParts)
+			end
+		elseif hasMachineStructuralDelta then
+			machineUI.UpdateCash(currentState.cash or 0, currentState.organParts)
+		end
+		if typeof(newState.shopRestockRemaining) == "number" then
+			shopUI.SetRestockRemaining(newState.shopRestockRemaining)
+		end
+		local hasShopStructuralDelta = newState.shopOffers ~= nil
+			or newState.unlockedPlants ~= nil
+			or newState.parcelTier ~= nil
+			or newState.tools ~= nil
+			or newState.inventory ~= nil
+			or newState.rebirthCount ~= nil
+		if shopUI.Panel.Visible then
+			if hasShopStructuralDelta then
+				shopUI.Refresh()
+			else
+				shopUI.UpdateCash(currentState.cash or 0, currentState.organParts)
+			end
+		elseif hasShopStructuralDelta then
+			shopUI.UpdateCash(currentState.cash or 0, currentState.organParts)
+		end
+		if newState.retention ~= nil then
+			retentionUI.Refresh()
+		elseif retentionUI.Panel.Visible then
 			if
-				newState.retention ~= nil
-				or newState.organParts ~= nil
+				newState.organParts ~= nil
 				or newState.rebirthCount ~= nil
 				or newState.parcelTier ~= nil
 				or newState.bestWave ~= nil
@@ -1111,6 +1149,9 @@ local function applyGameState(newState: any)
 		if tutorialController and tutorialController.Update then
 			tutorialController.Update(currentState)
 		end
+		if hud and hud.SetMiniCompassSuppressed then
+			hud.SetMiniCompassSuppressed("Tutorial", tutorialController ~= nil and tutorialController.IsActive())
+		end
 		if plotInteraction and plotInteraction.RefreshGhost then
 			plotInteraction.RefreshGhost()
 		end
@@ -1141,12 +1182,6 @@ local function applyGameState(newState: any)
 	if plotInteraction and plotInteraction.SyncState then
 		plotInteraction.SyncState(currentState)
 	end
-	if tutorialController and tutorialController.Update then
-		tutorialController.Update(currentState)
-	end
-	if hud and hud.SetMiniCompassSuppressed then
-		hud.SetMiniCompassSuppressed("Tutorial", tutorialController ~= nil and tutorialController.IsActive())
-	end
 
 	hud.RefreshTopBar(currentState)
 	maybeShowOfflineHarvestToast()
@@ -1163,12 +1198,8 @@ local function applyGameState(newState: any)
 	if codexUI.Panel.Visible then
 		codexUI.Refresh()
 	end
-	if questsUI.Panel.Visible then
-		questsUI.Refresh()
-	end
-	if retentionUI.Panel.Visible then
-		retentionUI.Refresh()
-	end
+	questsUI.Refresh()
+	retentionUI.Refresh()
 	if plantInspectUI and plantInspectUI.UpdateCash then
 		plantInspectUI.UpdateCash(currentState.cash or 0)
 	end

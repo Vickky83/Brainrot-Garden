@@ -34,7 +34,6 @@
 	================================================================================
 ]]
 
-local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -2916,26 +2915,6 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 	if camRef then
 		rootTrove:Connect(camRef:GetPropertyChangedSignal("ViewportSize"), applyResponsiveHudScale)
 	end
-
-	-- Préchargement discret en arrière-plan des PNG RGBA pour affichage immédiat sans clignotement
-	task.spawn(function()
-		local allIds = if UIThemeAssets and UIThemeAssets.GetAllAssetIds then UIThemeAssets.GetAllAssetIds() else {}
-		if #allIds == 0 then
-			return
-		end
-		local preloadHolder = Instance.new("Folder")
-		local labels: { Instance } = {}
-		for _, id in ipairs(allIds) do
-			local img = Instance.new("ImageLabel")
-			img.Image = id
-			img.Parent = preloadHolder
-			table.insert(labels, img)
-		end
-		pcall(function()
-			ContentProvider:PreloadAsync(labels)
-		end)
-		preloadHolder:Destroy()
-	end)
 
 	-- Par défaut hors tutoriel : tous les accès HUD sont visibles
 	setTutorialHudStage(currentTutorialStage)

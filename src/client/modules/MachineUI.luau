@@ -109,6 +109,8 @@ type GeneRowRef = {
 	row: Frame,
 	nameLbl: TextLabel,
 	valLbl: TextLabel,
+	mutateBtn: TextButton,
+	upgradeCost: number?,
 }
 
 -- Palette de secours GW2 Moderne 2026 (si `UIThemeAssets.GW2_COLORS` est absent)
@@ -2352,6 +2354,11 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	-- ========================================================================
 
 	local geneRowRefs: { [string]: GeneRowRef } = {}
+	local dirtyTabs: { Graft: boolean, Genes: boolean, Fusion: boolean } = {
+		Graft = true,
+		Genes = true,
+		Fusion = true,
+	}
 	local lastPopulatedCustomKey: string? = nil
 	local lastPopulatedCustomName: string = ""
 	local lastAppliedThemeKey: string = ""
@@ -3654,6 +3661,81 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		)
 	end
 
+	-- Met à jour uniquement le bouton de confirmation de greffe (et l'abordabilité du pop-over si ouvert)
+	local function updateGraftConfirmButtonOnly(state: any)
+		local vouchers = getDnaVoucherCount(state)
+		local shouldShowBadge = vouchers > 0 and selectedMachineSeedKey ~= nil
+		if DnaVoucherBadge.Visible ~= shouldShowBadge then
+			DnaVoucherBadge.Visible = shouldShowBadge
+			applyResponsiveStageLayout()
+		end
+		if vouchers > 0 then
+			DnaVoucherLabel.Text = string.format("🎟️ -50%% CASH (×%d)", vouchers)
+		end
+
+		if not selectedMachineSeedKey then
+			GraftConfirmBtn.Text = "Sélectionne une plante"
+			applyButtonVariant(GraftConfirmBtn, "Muted")
+			GraftConfirmBtn.Active = false
+			return
+		end
+
+		local pId, _, _, _, organs = resolveSeedMeta(state, selectedMachineSeedKey)
+		local normalizedOrgans = getNormalizedOrgans(pId, organs)
+		local currentEquipped = tostring(normalizedOrgans[selectedOrganSlot] or pId)
+		local targetSp = previewCandidateSpecies or currentEquipped
+		local cash = if typeof(state) == "table" and typeof(state.cash) == "number" then state.cash else 0
+		local organParts = if typeof(state) == "table" and typeof(state.organParts) == "number"
+			then math.max(0, math.floor(state.organParts))
+			else 0
+		local activeCostInfo = if typeof(ctx.GeneticsSystem) == "table"
+				and typeof(ctx.GeneticsSystem.GetOrganGraftCost) == "function"
+			then ctx.GeneticsSystem.GetOrganGraftCost(selectedOrganSlot, targetSp, previewFromInventory)
+			else { cash = 65, organParts = if previewFromInventory then 0 else 1 }
+		local rawCashCost = tonumber(activeCostInfo.cash) or 65
+		local activeCashCost = if vouchers > 0 then math.max(1, math.floor(rawCashCost * 0.5)) else rawCashCost
+		local activePartsCost = math.max(0, math.floor(tonumber(activeCostInfo.organParts) or 0))
+		local discountNote = if vouchers > 0 then " (-50%)" else ""
+
+		if targetSp == currentEquipped then
+			GraftConfirmBtn.Text = "Choisis un donneur à greffer"
+			applyButtonVariant(GraftConfirmBtn, "Slate")
+			GraftConfirmBtn.Active = true
+		elseif organParts < activePartsCost then
+			GraftConfirmBtn.Text = string.format("ORGANES REQUIS  (%d/%d ⚙)", organParts, activePartsCost)
+			applyButtonVariant(GraftConfirmBtn, "Red")
+			GraftConfirmBtn.Active = true
+		elseif cash < activeCashCost then
+			GraftConfirmBtn.Text = string.format("CASH REQUIS  (%d $%s)", activeCashCost, discountNote)
+			applyButtonVariant(GraftConfirmBtn, "Red")
+			GraftConfirmBtn.Active = true
+		else
+			if activePartsCost > 0 then
+				GraftConfirmBtn.Text =
+					string.format("GREFFER / FUSER  (%d $ + %d ⚙%s)", activeCashCost, activePartsCost, discountNote)
+			else
+				GraftConfirmBtn.Text =
+					string.format("GREFFER / FUSER  (%d $ • Stock%s)", activeCashCost, discountNote)
+			end
+			applyButtonVariant(GraftConfirmBtn, "Green")
+			GraftConfirmBtn.Active = true
+		end
+
+		if DonorPopoverBackdrop.Visible then
+			donorPopoverOrganParts = organParts
+			for idx, w in pairs(activeDonorRows) do
+				local item = donorItems[idx]
+				if item then
+					w.statusLbl.TextColor3 = if item.isHighlighted
+						then GW2.TextOnGold
+						elseif donorPopoverOrganParts < item.costParts then GW2.RedText
+						elseif item.fromInventory then GW2.GreenText
+						else GW2.GoldText
+				end
+			end
+		end
+	end
+
 	-- Rafraîchit les 6 slots organes ardoise/or + connecteurs + barre Avant → Après + Bon ADN -50 % + bouton `GREFFER / FUSER`
 	refreshOrganSection = function(state: any)
 		local vouchers = getDnaVoucherCount(state)
@@ -3665,9 +3747,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		applyResponsiveStageLayout()
 		updateGraftPreviewBar(state)
 		if not selectedMachineSeedKey then
-			GraftConfirmBtn.Text = "Sélectionne une plante"
-			applyButtonVariant(GraftConfirmBtn, "Muted")
-			GraftConfirmBtn.Active = false
+			updateGraftConfirmButtonOnly(state)
 			return
 		end
 
@@ -3712,45 +3792,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 			end
 		end
 
-		-- Met à jour le gros bouton `GREFFER / FUSER` intégré en pied de scène (avec remise Bon ADN -50 % cash)
-		local currentEquipped = tostring(normalizedOrgans[selectedOrganSlot] or pId)
-		local targetSp = previewCandidateSpecies or currentEquipped
-		local cash = if typeof(state) == "table" and typeof(state.cash) == "number" then state.cash else 0
-		local organParts = if typeof(state) == "table" and typeof(state.organParts) == "number"
-			then math.max(0, math.floor(state.organParts))
-			else 0
-		local activeCostInfo = if typeof(ctx.GeneticsSystem) == "table"
-				and typeof(ctx.GeneticsSystem.GetOrganGraftCost) == "function"
-			then ctx.GeneticsSystem.GetOrganGraftCost(selectedOrganSlot, targetSp, previewFromInventory)
-			else { cash = 65, organParts = if previewFromInventory then 0 else 1 }
-		local rawCashCost = tonumber(activeCostInfo.cash) or 65
-		local activeCashCost = if vouchers > 0 then math.max(1, math.floor(rawCashCost * 0.5)) else rawCashCost
-		local activePartsCost = math.max(0, math.floor(tonumber(activeCostInfo.organParts) or 0))
-		local discountNote = if vouchers > 0 then " (-50%)" else ""
-
-		if targetSp == currentEquipped then
-			GraftConfirmBtn.Text = "Choisis un donneur à greffer"
-			applyButtonVariant(GraftConfirmBtn, "Slate")
-			GraftConfirmBtn.Active = true
-		elseif organParts < activePartsCost then
-			GraftConfirmBtn.Text = string.format("ORGANES REQUIS  (%d/%d ⚙)", organParts, activePartsCost)
-			applyButtonVariant(GraftConfirmBtn, "Red")
-			GraftConfirmBtn.Active = true
-		elseif cash < activeCashCost then
-			GraftConfirmBtn.Text = string.format("CASH REQUIS  (%d $%s)", activeCashCost, discountNote)
-			applyButtonVariant(GraftConfirmBtn, "Red")
-			GraftConfirmBtn.Active = true
-		else
-			if activePartsCost > 0 then
-				GraftConfirmBtn.Text =
-					string.format("GREFFER / FUSER  (%d $ + %d ⚙%s)", activeCashCost, activePartsCost, discountNote)
-			else
-				GraftConfirmBtn.Text =
-					string.format("GREFFER / FUSER  (%d $ • Stock%s)", activeCashCost, discountNote)
-			end
-			applyButtonVariant(GraftConfirmBtn, "Green")
-			GraftConfirmBtn.Active = true
-		end
+		updateGraftConfirmButtonOnly(state)
 
 		if DonorPopoverBackdrop.Visible then
 			populateDonorPopover(state, true)
@@ -3761,14 +3803,20 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	-- 9. CONNEXIONS DES BOUTONS D'ACTION & REMOTES
 	-- ========================================================================
 
+	local refreshGenesTab: (state: any) -> ()
+
 	panelTrove:Connect(TabGraftBtn.MouseButton1Click, function()
 		AudioManager.PlayUI("Tab")
 		activeRightTab = "Graft"
 		closeDonorPopover()
 		updateTabButtons()
-		local st = ctx.GetState()
-		refreshOrganSection(st)
-		update3DPreview(st)
+		if MachinePanel.Visible and dirtyTabs.Graft then
+			local st = ctx.GetState()
+			refreshOrganSection(st)
+			update3DPreview(st)
+			syncExplodeButton()
+			dirtyTabs.Graft = false
+		end
 	end)
 
 	panelTrove:Connect(TabGenesBtn.MouseButton1Click, function()
@@ -3779,7 +3827,10 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		activeCounterSpec = nil
 		closeDonorPopover()
 		updateTabButtons()
-		update3DPreview(ctx.GetState())
+		if MachinePanel.Visible and dirtyTabs.Genes then
+			refreshGenesTab(ctx.GetState())
+			dirtyTabs.Genes = false
+		end
 	end)
 
 	panelTrove:Connect(TabFusionBtn.MouseButton1Click, function()
@@ -3790,9 +3841,15 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		activeCounterSpec = nil
 		closeDonorPopover()
 		updateTabButtons()
-		local st = ctx.GetState()
-		updateHybridRecipeHint(st)
-		update3DPreview(st)
+		if MachinePanel.Visible and dirtyTabs.Fusion then
+			local st = ctx.GetState()
+			local cashVal = if typeof(st) == "table" and typeof(st.cash) == "number" then math.floor(st.cash) else 0
+			local hybridCost = UIHelpers.getHybridCost(ctx.GameConfig)
+			HybridizeButton.Text = string.format("FUSIONNER  (%d $)", hybridCost)
+			applyButtonVariant(HybridizeButton, if cashVal >= hybridCost then "Green" else "Red")
+			updateHybridRecipeHint(st)
+			dirtyTabs.Fusion = false
+		end
 	end)
 
 	panelTrove:Connect(GraftConfirmBtn.MouseButton1Click, function()
@@ -4313,6 +4370,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		panelTrove:Add(unsubSkin)
 	end
 
+	-- Rafraîchit la colonne gauche et UNIQUEMENT l'onglet actif ; marque les onglets cachés dirty
 	refreshMachinePanel = function()
 		local state = ctx.GetState()
 		local cash = if typeof(state) == "table" and typeof(state.cash) == "number" then math.floor(state.cash) else 0
@@ -4321,7 +4379,15 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 			else 0
 		CashValueLabel.Text = UIHelpers.formatCash(cash)
 		PartsValueLabel.Text = tostring(organParts)
-		HybridizeButton.Text = string.format("FUSIONNER  (%d $)", UIHelpers.getHybridCost(ctx.GameConfig))
+
+		dirtyTabs.Graft = true
+		dirtyTabs.Genes = true
+		dirtyTabs.Fusion = true
+
+		if not MachinePanel.Visible then
+			return
+		end
+
 		updateTabButtons()
 
 		local ownedKeys = UIHelpers.getAllOwnedSeedKeys(state, ctx.GameConfig)
@@ -4337,8 +4403,6 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		if not hybridParentB or not table.find(ownedKeys, hybridParentB) then
 			hybridParentB = ownedKeys[2] or ownedKeys[1]
 		end
-
-		updateHybridRecipeHint(state)
 
 		-- 1) Colonne gauche : Liste virtualisée de plantes style GW2 *Promotions*
 		local customSeeds = if typeof(state) == "table" then state.customSeeds else nil
@@ -4376,16 +4440,34 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 
 		SeedListScroll.CanvasSize = UDim2.fromOffset(0, math.max(0, yCursor))
 		renderVisibleSeeds()
-
 		updateCustomSeedActionsBar(state, selectedMachineSeedKey)
-		refreshOrganSection(state)
-		update3DPreview(state)
-		syncExplodeButton()
 
-		-- 2) Onglet Gènes + File de Loot + Banque génétique (charte sombre GW2)
+		-- 2) Rafraîchit uniquement l'onglet actif à l'écran
+		if activeRightTab == "Graft" then
+			refreshOrganSection(state)
+			update3DPreview(state)
+			syncExplodeButton()
+			dirtyTabs.Graft = false
+		elseif activeRightTab == "Genes" then
+			refreshGenesTab(state)
+			dirtyTabs.Genes = false
+		else
+			local hybridCost = UIHelpers.getHybridCost(ctx.GameConfig)
+			HybridizeButton.Text = string.format("FUSIONNER  (%d $)", hybridCost)
+			applyButtonVariant(HybridizeButton, if cash >= hybridCost then "Green" else "Red")
+			updateHybridRecipeHint(state)
+			dirtyTabs.Fusion = false
+		end
+	end
+
+	-- Rafraîchit uniquement l'onglet Gènes + File de Loot + Banque génétique (appelé à la demande)
+	refreshGenesTab = function(state: any)
 		table.clear(geneRowRefs)
 		clearGuiChildren(GenesAndBankScroll)
 
+		local cashVal = if typeof(state) == "table" and typeof(state.cash) == "number"
+			then math.floor(state.cash)
+			else 0
 		local orderCursor = 1
 		if selectedMachineSeedKey then
 			local activeSeedKey = selectedMachineSeedKey
@@ -4435,10 +4517,8 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 					AudioManager.PlayLab("SelectOrgan")
 					selectedGeneSlot = slotInfo.key
 					selectedOrganSlot = organKey
-					local st = ctx.GetState()
-					updatePreviewCard(st, activeSeedKey)
-					refreshOrganSection(st)
-					update3DPreview(st)
+					dirtyTabs.Graft = true
+					updatePreviewCard(ctx.GetState(), activeSeedKey)
 				end)
 
 				local organSuffix = if organInfo then (" • " .. tostring(organInfo.label)) else ""
@@ -4473,12 +4553,6 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 				valLbl.ZIndex = 25
 				valLbl.Parent = geneRowContent
 
-				geneRowRefs[slotInfo.key] = {
-					row = row,
-					nameLbl = nameLbl,
-					valLbl = valLbl,
-				}
-
 				local mutateBtn = Instance.new("TextButton")
 				mutateBtn.Name = "MutateBtn"
 				mutateBtn.AnchorPoint = Vector2.new(1, 0.5)
@@ -4499,7 +4573,19 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 				mutateBtn.ZIndex = 25
 				mutateBtn.Parent = geneRowContent
 				addTextSizeConstraint(mutateBtn, 9, 12)
-				applyButtonVariant(mutateBtn, if not upgradeCost then "Muted" else "Green", { sliceScale = 0.28 })
+				local mutateVariant = if not upgradeCost
+					then "Muted"
+					elseif cashVal >= (upgradeCost :: number) then "Green"
+					else "Red"
+				applyButtonVariant(mutateBtn, mutateVariant, { sliceScale = 0.28 })
+
+				geneRowRefs[slotInfo.key] = {
+					row = row,
+					nameLbl = nameLbl,
+					valLbl = valLbl,
+					mutateBtn = mutateBtn,
+					upgradeCost = if typeof(upgradeCost) == "number" then upgradeCost else nil,
+				}
 
 				mutateBtn.MouseButton1Click:Connect(function()
 					selectedGeneSlot = slotInfo.key
@@ -4864,14 +4950,44 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		Panel = MachinePanel,
 		Refresh = refreshMachinePanel,
 		UpdateCash = function(cash: number, organParts: number?)
+			if not MachinePanel.Visible then
+				dirtyTabs.Graft = true
+				dirtyTabs.Genes = true
+				dirtyTabs.Fusion = true
+				return
+			end
 			local st = ctx.GetState() or {}
 			local cashVal = math.floor(tonumber(cash) or tonumber(st.cash) or 0)
 			local partsVal =
 				math.max(0, math.floor(tonumber(if organParts ~= nil then organParts else st.organParts) or 0))
 			CashValueLabel.Text = UIHelpers.formatCash(cashVal)
 			PartsValueLabel.Text = tostring(partsVal)
-			updatePreviewCard(st, selectedMachineSeedKey)
-			refreshOrganSection(st)
+
+			if activeRightTab ~= "Graft" then
+				dirtyTabs.Graft = true
+			end
+			if activeRightTab ~= "Genes" then
+				dirtyTabs.Genes = true
+			end
+			if activeRightTab ~= "Fusion" then
+				dirtyTabs.Fusion = true
+			end
+
+			if activeRightTab == "Graft" then
+				updateGraftConfirmButtonOnly(st)
+			elseif activeRightTab == "Genes" then
+				updatePreviewCard(st, selectedMachineSeedKey)
+				for _, ref in pairs(geneRowRefs) do
+					if ref.upgradeCost then
+						local nextVar = if cashVal >= ref.upgradeCost then "Green" else "Red"
+						applyButtonVariant(ref.mutateBtn, nextVar, { sliceScale = 0.28 })
+					end
+				end
+			else
+				local hybridCost = UIHelpers.getHybridCost(ctx.GameConfig)
+				HybridizeButton.Text = string.format("FUSIONNER  (%d $)", hybridCost)
+				applyButtonVariant(HybridizeButton, if cashVal >= hybridCost then "Green" else "Red")
+			end
 		end,
 		SelectSeed = function(seedKey: string)
 			if type(seedKey) == "string" and seedKey ~= "" then
@@ -4882,6 +4998,9 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 				recycleConfirmDeadline = 0
 				renameBarOpen = false
 				closeDonorPopover()
+				dirtyTabs.Graft = true
+				dirtyTabs.Genes = true
+				dirtyTabs.Fusion = true
 				if MachinePanel.Visible then
 					refreshMachinePanel()
 				end

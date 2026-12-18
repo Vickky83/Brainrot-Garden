@@ -71,6 +71,7 @@ type CachedModelEntry = {
 	model: Model,
 	assembledCFrames: { [string]: CFrame },
 	organBoundsBySlot: { [string]: { min: Vector3, max: Vector3 } },
+	organPartsBySlot: { [string]: { BasePart } },
 	graftBridges: { BasePart },
 	baseCamCenter: Vector3,
 	baseCamDistance: number,
@@ -126,14 +127,25 @@ local function isHierarchyVisible(gui: GuiObject): boolean
 	return false
 end
 
--- Calcule la boîte englobante des pièces visibles (hors Root invisible et hors anneaux VFX)
-local function computeModelBounds(model: Instance): (Vector3, Vector3)
+-- Collecte une seule fois les BaseParts visibles d'un organe pour éviter GetDescendants() en RenderStepped
+local function collectVisibleOrganParts(organModel: Model): { BasePart }
+	local parts: { BasePart } = {}
+	for _, desc in ipairs(organModel:GetDescendants()) do
+		if desc:IsA("BasePart") and desc.Name ~= "Root" and desc.Transparency < 1 then
+			table.insert(parts, desc)
+		end
+	end
+	return parts
+end
+
+-- Calcule la boîte englobante à partir d'une liste déjà cachée de BaseParts
+local function computeBoundsFromParts(parts: { BasePart }, fallbackModel: Model): (Vector3, Vector3)
 	local minV = Vector3.new(math.huge, math.huge, math.huge)
 	local maxV = Vector3.new(-math.huge, -math.huge, -math.huge)
 	local found = false
 
-	for _, desc in ipairs(model:GetDescendants()) do
-		if desc:IsA("BasePart") and desc.Name ~= "Root" and desc.Transparency < 1 then
+	for _, desc in ipairs(parts) do
+		if desc.Parent and desc.Transparency < 1 then
 			found = true
 			local cf = desc.CFrame
 			local half = desc.Size * 0.5
@@ -150,22 +162,40 @@ local function computeModelBounds(model: Instance): (Vector3, Vector3)
 	end
 
 	if not found then
-		if model:IsA("Model") then
-			local cf, size = model:GetBoundingBox()
-			return cf.Position - size * 0.5, cf.Position + size * 0.5
-		end
-		return Vector3.zero, Vector3.one
+		local cf, size = fallbackModel:GetBoundingBox()
+		return cf.Position - size * 0.5, cf.Position + size * 0.5
 	end
 	return minV, maxV
 end
 
--- Centre monde d'un sous-modèle d'organe pour la projection des étiquettes 3D
-local function getOrganCenterWorldPos(organModel: Model): Vector3
-	local minV, maxV = computeModelBounds(organModel)
-	if minV.X < math.huge and maxV.X > -math.huge then
-		return (minV + maxV) * 0.5
+-- Centre monde d'un sous-modèle d'organe depuis ses BaseParts en cache (0 GetDescendants)
+local function getOrganCenterFromParts(parts: { BasePart }?, organModel: Model): Vector3
+	if parts and #parts > 0 then
+		local minV, maxV = computeBoundsFromParts(parts, organModel)
+		if minV.X < math.huge and maxV.X > -math.huge then
+			return (minV + maxV) * 0.5
+		end
 	end
 	return organModel:GetPivot().Position
+end
+
+-- Vérifie si deux CFrame diffèrent au-delà d'un epsilon numérique
+local function hasCFrameMoved(a: CFrame?, b: CFrame): boolean
+	if a == nil then
+		return true
+	end
+	if (a.Position - b.Position).Magnitude > 1e-4 then
+		return true
+	end
+	if (1 - a.LookVector:Dot(b.LookVector)) > 1e-5 or (1 - a.UpVector:Dot(b.UpVector)) > 1e-5 then
+		return true
+	end
+	return false
+end
+
+-- Vérifie si la taille du viewport a changé au-delà de 0.5 px
+local function hasVec2Changed(a: Vector2, b: Vector2): boolean
+	return math.abs(a.X - b.X) > 0.5 or math.abs(a.Y - b.Y) > 0.5
 end
 
 -- Sérialise uniquement l'espèce + les 6 organes (sans highlightSlot pour éviter tout rebuild 3D au clic)
@@ -203,6 +233,8 @@ function OrganViewportPreview.Create(parent: GuiObject): PreviewController
 	local transitionTrove = mainTrove:Extend()
 	local sequenceTrove = mainTrove:Extend()
 	local fxTrove = mainTrove:Extend()
+	local ancestryWatchTrove = mainTrove:Extend()
+	local renderTrove = mainTrove:Extend()
 
 	local viewport = Instance.new("ViewportFrame")
 	viewport.Name = "OrganViewport3D"
@@ -334,6 +366,8 @@ function OrganViewportPreview.Create(parent: GuiObject): PreviewController
 	local activeHighlightSlot: string? = nil
 	local assembledCFrames: { [string]: CFrame } = {}
 	local organBoundsBySlot: { [string]: { min: Vector3, max: Vector3 } } = {}
+	local organModelsBySlot: { [string]: Model } = {}
+	local organPartsBySlot: { [string]: { BasePart } } = {}
 	local graftBridges: { BasePart } = {}
 	local modelCache: { [string]: CachedModelEntry } = {}
 	local modelCacheOrder: { string } = {}
@@ -357,6 +391,15 @@ function OrganViewportPreview.Create(parent: GuiObject): PreviewController
 	local sequenceToken = 0
 	local destroyed = false
 	local cleaningUp = false
+
+	-- Cache dirty-check pour ne recalculer les étiquettes explosées que lors d'un mouvement réel
+	local lastCamCFrame: CFrame? = nil
+	local lastModelPivot: CFrame? = nil
+	local lastViewportSize: Vector2 = Vector2.zero
+	local lastExplodeProgress: number = -1
+	local lastProjectedModel: Model? = nil
+	local forceLabelRefresh: boolean = true
+	local isRenderConnected: boolean = false
 
 	local function isAnimating(): boolean
 		return isSequencePlaying or explodeState == "Exploding" or explodeState == "Reassembling"
@@ -423,15 +466,42 @@ function OrganViewportPreview.Create(parent: GuiObject): PreviewController
 		end
 	end
 
-	-- Projette les 6 organes vers le ViewportFrame avec correction d'aspect ratio et passe anti-chevauchement
-	local function updateExplodedLabels()
+	-- Projette les 6 organes vers le ViewportFrame uniquement si caméra/modèle/viewport/état a changé
+	local function updateExplodedLabels(force: boolean?)
 		if not exploded or explodeState ~= "Exploded" or not currentModel or not isHierarchyVisible(viewport) then
-			labelsOverlay.Visible = false
+			if labelsOverlay.Visible then
+				labelsOverlay.Visible = false
+			end
+			lastExplodeProgress = if exploded then 1 else 0
 			return
 		end
 
-		labelsOverlay.Visible = true
+		local curCamCF = camera.CFrame
+		local curModelPivot = currentModel:GetPivot()
 		local absSize = viewport.AbsoluteSize
+		local curExplodeProgress = 1
+
+		if
+			not force
+			and not forceLabelRefresh
+			and labelsOverlay.Visible
+			and lastProjectedModel == currentModel
+			and not hasCFrameMoved(lastCamCFrame, curCamCF)
+			and not hasCFrameMoved(lastModelPivot, curModelPivot)
+			and not hasVec2Changed(lastViewportSize, absSize)
+			and math.abs(lastExplodeProgress - curExplodeProgress) <= 1e-4
+		then
+			return
+		end
+
+		forceLabelRefresh = false
+		lastCamCFrame = curCamCF
+		lastModelPivot = curModelPivot
+		lastViewportSize = absSize
+		lastExplodeProgress = curExplodeProgress
+		lastProjectedModel = currentModel
+
+		labelsOverlay.Visible = true
 		local camSize = camera.ViewportSize
 		local aspectMod = 1.0
 		if absSize.X > 1 and absSize.Y > 1 then
@@ -450,9 +520,9 @@ function OrganViewportPreview.Create(parent: GuiObject): PreviewController
 
 		for _, slot in ipairs(ORGAN_SLOTS) do
 			local entry = pillEntries[slot]
-			local organModel = currentModel:FindFirstChild("Organ_" .. slot)
-			if entry and organModel and organModel:IsA("Model") then
-				local worldPos = getOrganCenterWorldPos(organModel)
+			local organModel = organModelsBySlot[slot]
+			if entry and organModel and organModel.Parent then
+				local worldPos = getOrganCenterFromParts(organPartsBySlot[slot], organModel)
 				local vpPoint, _onScreen = camera:WorldToViewportPoint(worldPos)
 				if vpPoint.Z > 0 then
 					local normX = vpPoint.X / math.max(1, camSize.X)
@@ -592,6 +662,12 @@ function OrganViewportPreview.Create(parent: GuiObject): PreviewController
 		currentModel = nil
 		currentMountedSig = ""
 		currentModelDirty = false
+		table.clear(organModelsBySlot)
+		table.clear(organPartsBySlot)
+		lastProjectedModel = nil
+		lastCamCFrame = nil
+		lastModelPivot = nil
+		forceLabelRefresh = true
 	end
 
 	-- Supprime toutes les entrées du cache LRU (appelé lors de la destruction complète)
@@ -636,7 +712,10 @@ function OrganViewportPreview.Create(parent: GuiObject): PreviewController
 		releaseCurrentModel()
 		table.clear(assembledCFrames)
 		table.clear(organBoundsBySlot)
+		table.clear(organModelsBySlot)
+		table.clear(organPartsBySlot)
 		table.clear(graftBridges)
+		forceLabelRefresh = true
 
 		if skipCache ~= true then
 			local cached = modelCache[sig]
@@ -646,8 +725,12 @@ function OrganViewportPreview.Create(parent: GuiObject): PreviewController
 					assembledCFrames[slot] = cf
 					local om = reused:FindFirstChild("Organ_" .. slot)
 					if om and om:IsA("Model") then
+						organModelsBySlot[slot] = om
 						om:PivotTo(cf)
 					end
+				end
+				for slot, parts in pairs(cached.organPartsBySlot) do
+					organPartsBySlot[slot] = parts
 				end
 				for slot, bounds in pairs(cached.organBoundsBySlot) do
 					organBoundsBySlot[slot] = bounds
@@ -692,12 +775,19 @@ function OrganViewportPreview.Create(parent: GuiObject): PreviewController
 		currentMountedSig = sig
 		currentModelDirty = skipCache == true
 
-		-- Mémorise la CFrame et les bornes assemblées d'origine des 6 sous-modèles Organ_*
+		-- Mémorise la CFrame, les bornes et les BaseParts visibles des 6 sous-modèles Organ_*
+		local allModelParts: { BasePart } = {}
 		for _, slot in ipairs(ORGAN_SLOTS) do
 			local organModel = assembled:FindFirstChild("Organ_" .. slot)
 			if organModel and organModel:IsA("Model") then
+				organModelsBySlot[slot] = organModel
+				local oParts = collectVisibleOrganParts(organModel)
+				organPartsBySlot[slot] = oParts
+				for _, p in ipairs(oParts) do
+					table.insert(allModelParts, p)
+				end
 				assembledCFrames[slot] = organModel:GetPivot()
-				local oMin, oMax = computeModelBounds(organModel)
+				local oMin, oMax = computeBoundsFromParts(oParts, organModel)
 				organBoundsBySlot[slot] = { min = oMin, max = oMax }
 			end
 		end
@@ -709,7 +799,7 @@ function OrganViewportPreview.Create(parent: GuiObject): PreviewController
 			end
 		end
 
-		local minV, maxV = computeModelBounds(assembled)
+		local minV, maxV = computeBoundsFromParts(allModelParts, assembled)
 		local center = (minV + maxV) * 0.5
 		local size = maxV - minV
 		local maxExtent = math.max(size.X, size.Y, size.Z, 2.5)
@@ -729,6 +819,7 @@ function OrganViewportPreview.Create(parent: GuiObject): PreviewController
 				model = assembled,
 				assembledCFrames = table.clone(assembledCFrames),
 				organBoundsBySlot = table.clone(organBoundsBySlot),
+				organPartsBySlot = table.clone(organPartsBySlot),
 				graftBridges = table.clone(graftBridges),
 				baseCamCenter = baseCamCenter,
 				baseCamDistance = baseCamDistance,
@@ -761,7 +852,8 @@ function OrganViewportPreview.Create(parent: GuiObject): PreviewController
 			camDistance = baseCamDistance
 		end
 		updateCameraTransform()
-		updateExplodedLabels()
+		forceLabelRefresh = true
+		updateExplodedLabels(true)
 	end
 
 	-- Tween fluide de caméra (centre + distance) géré par Trove
@@ -1090,7 +1182,8 @@ function OrganViewportPreview.Create(parent: GuiObject): PreviewController
 				explodeState = if enabled then "Exploded" else "Assembled"
 				if not enabled then
 					setBridgesVisible(true)
-					updateExplodedLabels()
+					forceLabelRefresh = true
+					updateExplodedLabels(true)
 					return
 				end
 
@@ -1118,12 +1211,14 @@ function OrganViewportPreview.Create(parent: GuiObject): PreviewController
 								transitionTrove:Add(popTw, "Cancel")
 								popTw:Play()
 							end
-							updateExplodedLabels()
+							forceLabelRefresh = true
+							updateExplodedLabels(true)
 						end)
 						transitionTrove:Add(revealThread)
 					end
 				else
-					updateExplodedLabels()
+					forceLabelRefresh = true
+					updateExplodedLabels(true)
 				end
 			end)
 			transitionTrove:Add(doneThread)
@@ -1640,9 +1735,15 @@ function OrganViewportPreview.Create(parent: GuiObject): PreviewController
 		end
 	end)
 
-	-- Rotation automatique douce + projection des étiquettes 3D uniquement quand visible
-	mainTrove:Connect(RunService.RenderStepped, function(dt: number)
-		if not currentModel or not isHierarchyVisible(viewport) then
+	-- Boucle RenderStepped connectée uniquement lorsque le ViewportFrame et tous ses ancêtres sont visibles
+	local function stepViewportRender(dt: number)
+		if destroyed or not isHierarchyVisible(viewport) then
+			if labelsOverlay.Visible then
+				labelsOverlay.Visible = false
+			end
+			return
+		end
+		if not currentModel then
 			if labelsOverlay.Visible then
 				labelsOverlay.Visible = false
 			end
@@ -1653,11 +1754,68 @@ function OrganViewportPreview.Create(parent: GuiObject): PreviewController
 			updateCameraTransform()
 		end
 		if exploded and explodeState == "Exploded" then
-			updateExplodedLabels()
+			updateExplodedLabels(false)
 		elseif labelsOverlay.Visible then
 			labelsOverlay.Visible = false
 		end
-	end)
+	end
+
+	-- Connecte ou déconnecte RenderStepped immédiatement selon la visibilité effective de toute la hiérarchie UI
+	local function syncRenderConnection()
+		if destroyed or cleaningUp then
+			if isRenderConnected then
+				isRenderConnected = false
+				renderTrove:Clean()
+			end
+			return
+		end
+
+		local shouldRun = isHierarchyVisible(viewport)
+		if shouldRun and not isRenderConnected then
+			isRenderConnected = true
+			forceLabelRefresh = true
+			renderTrove:Connect(RunService.RenderStepped, stepViewportRender)
+			if exploded and explodeState == "Exploded" then
+				updateExplodedLabels(true)
+			end
+		elseif not shouldRun and isRenderConnected then
+			isRenderConnected = false
+			renderTrove:Clean()
+			isDragging = false
+			activeDragInput = nil
+			if labelsOverlay.Visible then
+				labelsOverlay.Visible = false
+			end
+		elseif not shouldRun and labelsOverlay.Visible then
+			labelsOverlay.Visible = false
+		end
+	end
+
+	-- Recâble les écouteurs Visible / Enabled sur chaque ancêtre après changement de parent (ex. Acquire/Release CodexUI)
+	local function rewireAncestorVisibilityWatchers()
+		ancestryWatchTrove:Clean()
+		if destroyed or cleaningUp then
+			syncRenderConnection()
+			return
+		end
+
+		ancestryWatchTrove:Connect(viewport:GetPropertyChangedSignal("Visible"), syncRenderConnection)
+		local cur: Instance? = viewport.Parent
+		while cur do
+			if cur:IsA("ScreenGui") then
+				ancestryWatchTrove:Connect(cur:GetPropertyChangedSignal("Enabled"), syncRenderConnection)
+				break
+			elseif cur:IsA("GuiObject") then
+				ancestryWatchTrove:Connect(cur:GetPropertyChangedSignal("Visible"), syncRenderConnection)
+			end
+			cur = cur.Parent
+		end
+
+		syncRenderConnection()
+	end
+
+	mainTrove:Connect(viewport.AncestryChanged, rewireAncestorVisibilityWatchers)
+	rewireAncestorVisibilityWatchers()
 
 	local function destroyController()
 		if destroyed or cleaningUp then
@@ -1665,6 +1823,7 @@ function OrganViewportPreview.Create(parent: GuiObject): PreviewController
 		end
 		cleaningUp = true
 		destroyed = true
+		isRenderConnected = false
 		transitionToken += 1
 		sequenceToken += 1
 		releaseCurrentModel()
@@ -1677,6 +1836,7 @@ function OrganViewportPreview.Create(parent: GuiObject): PreviewController
 		if not destroyed and not cleaningUp then
 			cleaningUp = true
 			destroyed = true
+			isRenderConnected = false
 			transitionToken += 1
 			sequenceToken += 1
 			releaseCurrentModel()
@@ -1715,6 +1875,7 @@ function OrganViewportPreview.Create(parent: GuiObject): PreviewController
 			if not visible then
 				labelsOverlay.Visible = false
 			end
+			syncRenderConnection()
 		end,
 		IsDestroyed = function(): boolean
 			return destroyed

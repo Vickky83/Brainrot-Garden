@@ -514,7 +514,7 @@ local function createSpatialNode(
 
 	local emitter = Instance.new("AudioEmitter")
 	emitter.Name = "Emitter"
-	emitter.AcousticSimulationEnabled = true
+	emitter.AcousticSimulationEnabled = false
 	emitter.DistanceAttenuationMode = Enum.DistanceAttenuationMode.Custom
 	local curve = AudioConfig.AttenuationCurves[defaultCurveId] or AudioConfig.AttenuationCurves.Plot60
 	emitter:SetDistanceAttenuation(curve)
@@ -862,6 +862,10 @@ function AudioManager.Init(_ctx: { [string]: any }?)
 		end
 		if not isDestroyed then
 			recomputeReadyCount()
+			if preloadCache.Parent then
+				preloadCache:Destroy()
+			end
+			table.clear(preloadPlayers)
 		end
 	end)
 	trove:Add(preloadThread)
@@ -1690,13 +1694,15 @@ function AudioManager.GetStats(): AudioManagerStats
 		end
 	end
 
-	local liveReady = 0
-	for _, p in ipairs(preloadPlayers) do
-		if p.IsReady and p.TimeLength > 0 then
-			liveReady += 1
+	if #preloadPlayers > 0 then
+		local liveReady = 0
+		for _, p in ipairs(preloadPlayers) do
+			if p.IsReady and p.TimeLength > 0 then
+				liveReady += 1
+			end
 		end
+		readyCount = math.max(readyCount, liveReady)
 	end
-	readyCount = math.max(readyCount, liveReady)
 
 	return {
 		active3D = active3D,

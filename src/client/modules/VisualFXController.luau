@@ -691,35 +691,163 @@ function VisualFXController.Init(ctx: VisualFXContext)
 		return true
 	end
 
-	-- Pool borné de billboards flottants (28 en Élevé, 14 en Léger) pour garder 705×280 lisible
-	local activeBillboardAnchors: { Part } = {}
-	controllerTrove:Add(function()
-		for _, anc in ipairs(activeBillboardAnchors) do
-			if anc.Parent then
-				anc:Destroy()
+	-- Pool pré-alloué de billboards flottants (max 28 en Élevé, 14 en Léger) pour 0 Instance.new/Destroy par coup
+	type BillboardSlot = {
+		anchor: Part,
+		bb: BillboardGui,
+		label: TextLabel,
+		popScale: UIScale,
+		inUse: boolean,
+		token: number,
+		moveTween: Tween?,
+		popIn: Tween?,
+		popSettle: Tween?,
+		fadeTween: Tween?,
+	}
+
+	local MAX_BILLBOARD_POOL_CAPACITY = 28
+	local allBillboardSlots: { BillboardSlot } = {}
+	local freeBillboardSlots: { BillboardSlot } = {}
+	local activeBillboardSlots: { BillboardSlot } = {}
+	local isDestroyed = false
+
+	local function createBillboardSlot(): BillboardSlot
+		local anchor = Instance.new("Part")
+		anchor.Name = "VFXBillboardAnchor"
+		anchor.Anchored = true
+		anchor.CanCollide = false
+		anchor.CanQuery = false
+		anchor.CanTouch = false
+		anchor.CastShadow = false
+		anchor.Transparency = 1
+		anchor.Size = Vector3.new(0.2, 0.2, 0.2)
+
+		local bb = Instance.new("BillboardGui")
+		bb.AlwaysOnTop = true
+		bb.MaxDistance = VFXConfig.CULL_DISTANCE_STUDS
+		bb.Size = UDim2.fromOffset(220, 60)
+		bb.StudsOffset = Vector3.new(0, 1.5, 0)
+		bb.Enabled = false
+		bb.Parent = anchor
+
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency = 1
+		label.AnchorPoint = Vector2.new(0.5, 0.5)
+		label.Position = UDim2.fromScale(0.5, 0.5)
+		label.Size = UDim2.fromScale(1, 1)
+		label.Font = Enum.Font.GothamBlack
+		label.TextSize = 18
+		label.TextColor3 = Color3.new(1, 1, 1)
+		label.TextStrokeColor3 = Color3.new(0, 0, 0)
+		label.TextStrokeTransparency = 0.16
+		label.Text = ""
+		label.Parent = bb
+
+		local popScale = Instance.new("UIScale")
+		popScale.Name = "PopScale"
+		popScale.Scale = 1
+		popScale.Parent = label
+
+		local slot: BillboardSlot = {
+			anchor = anchor,
+			bb = bb,
+			label = label,
+			popScale = popScale,
+			inUse = false,
+			token = 0,
+			moveTween = nil,
+			popIn = nil,
+			popSettle = nil,
+			fadeTween = nil,
+		}
+		table.insert(allBillboardSlots, slot)
+		return slot
+	end
+
+	for _ = 1, MAX_BILLBOARD_POOL_CAPACITY do
+		table.insert(freeBillboardSlots, createBillboardSlot())
+	end
+
+	local function cancelSlotTweens(slot: BillboardSlot)
+		if slot.moveTween then
+			slot.moveTween:Cancel()
+			slot.moveTween = nil
+		end
+		if slot.popIn then
+			slot.popIn:Cancel()
+			slot.popIn = nil
+		end
+		if slot.popSettle then
+			slot.popSettle:Cancel()
+			slot.popSettle = nil
+		end
+		if slot.fadeTween then
+			slot.fadeTween:Cancel()
+			slot.fadeTween = nil
+		end
+	end
+
+	local function releaseBillboardSlot(slot: BillboardSlot)
+		slot.token += 1
+		cancelSlotTweens(slot)
+		slot.inUse = false
+		local idx = table.find(activeBillboardSlots, slot)
+		if idx then
+			table.remove(activeBillboardSlots, idx)
+		end
+		slot.label.TextTransparency = 0
+		slot.label.TextStrokeTransparency = 0.16
+		slot.popScale.Scale = 1
+		slot.bb.Enabled = false
+		slot.anchor.Parent = nil
+		if not isDestroyed and not table.find(freeBillboardSlots, slot) then
+			table.insert(freeBillboardSlots, slot)
+		end
+	end
+
+	local function acquireBillboardSlot(maxPool: number): BillboardSlot?
+		if isDestroyed then
+			return nil
+		end
+		while #activeBillboardSlots >= maxPool do
+			local oldest = table.remove(activeBillboardSlots, 1)
+			if oldest then
+				releaseBillboardSlot(oldest)
+			else
+				break
 			end
 		end
-		table.clear(activeBillboardAnchors)
+		local slot = table.remove(freeBillboardSlots)
+		if not slot then
+			if #allBillboardSlots < MAX_BILLBOARD_POOL_CAPACITY then
+				slot = createBillboardSlot()
+			else
+				local oldest = table.remove(activeBillboardSlots, 1)
+				if oldest then
+					releaseBillboardSlot(oldest)
+					slot = table.remove(freeBillboardSlots)
+				end
+			end
+		end
+		return slot
+	end
+
+	controllerTrove:Add(function()
+		isDestroyed = true
+		for _, slot in ipairs(allBillboardSlots) do
+			slot.token += 1
+			cancelSlotTweens(slot)
+			slot.inUse = false
+			if slot.anchor then
+				slot.anchor:Destroy()
+			end
+		end
+		table.clear(allBillboardSlots)
+		table.clear(freeBillboardSlots)
+		table.clear(activeBillboardSlots)
 	end)
 
-	local function registerBillboardAnchor(anchor: Part, maxPool: number)
-		while #activeBillboardAnchors >= maxPool do
-			local oldest = table.remove(activeBillboardAnchors, 1)
-			if oldest and oldest.Parent then
-				oldest:Destroy()
-			end
-		end
-		table.insert(activeBillboardAnchors, anchor)
-	end
-
-	local function unregisterBillboardAnchor(anchor: Part)
-		local idx = table.find(activeBillboardAnchors, anchor)
-		if idx then
-			table.remove(activeBillboardAnchors, idx)
-		end
-	end
-
-	-- Crée un billboard flottant avec pop UIScale dynamique piloté par JuiceConfig
+	-- Réutilise un billboard flottant issu du pool avec pop UIScale dynamique piloté par JuiceConfig
 	local function createPopBillboard(
 		worldPos: Vector3,
 		text: string,
@@ -733,96 +861,79 @@ function VisualFXController.Init(ctx: VisualFXContext)
 		bbWidth: number?,
 		bbHeight: number?
 	)
-		registerBillboardAnchor(
-			(function(): Part
-				local anchor = Instance.new("Part")
-				anchor.Name = "VFXBillboardAnchor"
-				anchor.Anchored = true
-				anchor.CanCollide = false
-				anchor.CanQuery = false
-				anchor.CanTouch = false
-				anchor.Transparency = 1
-				anchor.Size = Vector3.new(0.2, 0.2, 0.2)
-				anchor.Position = worldPos
-				anchor.Parent = Workspace
+		local slot = acquireBillboardSlot(maxPool)
+		if not slot then
+			return
+		end
 
-				local bb = Instance.new("BillboardGui")
-				bb.AlwaysOnTop = true
-				bb.MaxDistance = VFXConfig.CULL_DISTANCE_STUDS
-				bb.Size = UDim2.fromOffset(bbWidth or 220, bbHeight or 60)
-				bb.StudsOffset = Vector3.new(0, 1.5, 0)
-				bb.Parent = anchor
+		slot.token += 1
+		local myToken = slot.token
+		slot.inUse = true
 
-				local label = Instance.new("TextLabel")
-				label.BackgroundTransparency = 1
-				label.AnchorPoint = Vector2.new(0.5, 0.5)
-				label.Position = UDim2.fromScale(0.5, 0.5)
-				label.Size = UDim2.fromScale(1, 1)
-				label.Font = Enum.Font.GothamBlack
-				label.TextSize = textSize
-				label.TextColor3 = textColor
-				label.TextStrokeColor3 = Color3.new(0, 0, 0)
-				label.TextStrokeTransparency = 0.16
-				label.Text = text
-				label.Parent = bb
+		local anchor = slot.anchor
+		local bb = slot.bb
+		local label = slot.label
+		local popScale = slot.popScale
 
-				local popScale = Instance.new("UIScale")
-				popScale.Name = "PopScale"
-				popScale.Scale = 1
-				popScale.Parent = label
+		anchor.Position = worldPos
+		bb.Size = UDim2.fromOffset(bbWidth or 220, bbHeight or 60)
+		bb.Enabled = true
+		label.TextSize = textSize
+		label.TextColor3 = textColor
+		label.Text = text
+		label.TextTransparency = 0
+		label.TextStrokeTransparency = 0.16
+		popScale.Scale = 1
+		anchor.Parent = Workspace
+		table.insert(activeBillboardSlots, slot)
 
-				if bounce then
-					local startScale = math.clamp(0.55 - 0.10 * bounceMult, 0.35, 0.65)
-					local peakScale = math.clamp(1 + 0.25 * bounceMult, 1.08, 1.55)
-					popScale.Scale = startScale
-					local popIn = TweenService:Create(
+		if bounce then
+			local startScale = math.clamp(0.55 - 0.10 * bounceMult, 0.35, 0.65)
+			local peakScale = math.clamp(1 + 0.25 * bounceMult, 1.08, 1.55)
+			popScale.Scale = startScale
+			local popIn = TweenService:Create(
+				popScale,
+				TweenInfo.new(0.11, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+				{ Scale = peakScale }
+			)
+			slot.popIn = popIn
+			popIn:Play()
+			popIn.Completed:Connect(function()
+				if slot.token == myToken and slot.inUse and popScale.Parent then
+					local popSettle = TweenService:Create(
 						popScale,
-						TweenInfo.new(0.11, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-						{ Scale = peakScale }
+						TweenInfo.new(0.13, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+						{ Scale = 1 }
 					)
-					popIn:Play()
-					popIn.Completed:Connect(function()
-						if popScale.Parent then
-							TweenService:Create(
-								popScale,
-								TweenInfo.new(0.13, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-								{ Scale = 1 }
-							):Play()
-						end
-					end)
+					slot.popSettle = popSettle
+					popSettle:Play()
 				end
+			end)
+		end
 
-				local moveTween = TweenService:Create(
-					anchor,
-					TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-					{
-						Position = worldPos + Vector3.new(0, riseHeight, 0),
-					}
-				)
-				moveTween:Play()
+		local moveTween =
+			TweenService:Create(anchor, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Position = worldPos + Vector3.new(0, riseHeight, 0),
+			})
+		slot.moveTween = moveTween
+		moveTween:Play()
 
-				task.delay(duration * 0.55, function()
-					if label.Parent then
-						TweenService:Create(label, TweenInfo.new(duration * 0.45), {
-							TextTransparency = 1,
-							TextStrokeTransparency = 1,
-						}):Play()
-					end
-				end)
+		task.delay(duration * 0.55, function()
+			if slot.token == myToken and slot.inUse and label.Parent then
+				local fadeTween = TweenService:Create(label, TweenInfo.new(duration * 0.45), {
+					TextTransparency = 1,
+					TextStrokeTransparency = 1,
+				})
+				slot.fadeTween = fadeTween
+				fadeTween:Play()
+			end
+		end)
 
-				moveTween.Completed:Connect(function()
-					unregisterBillboardAnchor(anchor)
-					if anchor.Parent then
-						anchor:Destroy()
-					end
-				end)
-				anchor.Destroying:Once(function()
-					unregisterBillboardAnchor(anchor)
-				end)
-				return anchor
-			end)(),
-			maxPool
-		)
+		moveTween.Completed:Connect(function()
+			if slot.token == myToken and slot.inUse then
+				releaseBillboardSlot(slot)
+			end
+		end)
 	end
 
 	local function spawnFloatingBillboard(
@@ -874,7 +985,7 @@ function VisualFXController.Init(ctx: VisualFXContext)
 		local k = tostring(kind or "H")
 
 		-- En forte charge mobile (pool plein), on abandonne proprement les petits tirs normaux pour garder les Crits/Boss lisibles
-		if k == "H" and #activeBillboardAnchors >= maxPool then
+		if k == "H" and #activeBillboardSlots >= maxPool then
 			return
 		end
 
@@ -1742,6 +1853,37 @@ function VisualFXController.Init(ctx: VisualFXContext)
 		WeedZoneMiniPill.Visible = true
 	end
 
+	-- Cache événementiel des instances taguées "SpinDNA" (0 CollectionService:GetTagged par frame)
+	local spinDnaParts: { BasePart } = {}
+	local spinDnaSet: { [BasePart]: boolean } = {}
+
+	local function addSpinDnaInstance(inst: Instance)
+		if inst:IsA("BasePart") and not spinDnaSet[inst] then
+			spinDnaSet[inst] = true
+			table.insert(spinDnaParts, inst)
+		end
+	end
+
+	local function removeSpinDnaInstance(inst: Instance)
+		if inst:IsA("BasePart") and spinDnaSet[inst] then
+			spinDnaSet[inst] = nil
+			local idx = table.find(spinDnaParts, inst)
+			if idx then
+				table.remove(spinDnaParts, idx)
+			end
+		end
+	end
+
+	for _, inst in ipairs(CollectionService:GetTagged("SpinDNA")) do
+		addSpinDnaInstance(inst)
+	end
+	controllerTrove:Connect(CollectionService:GetInstanceAddedSignal("SpinDNA"), addSpinDnaInstance)
+	controllerTrove:Connect(CollectionService:GetInstanceRemovedSignal("SpinDNA"), removeSpinDnaInstance)
+	controllerTrove:Add(function()
+		table.clear(spinDnaParts)
+		table.clear(spinDnaSet)
+	end)
+
 	-- Animation ambiante 60 FPS locale (0 réseau, distance-culled <= 95 st) des hélices ADN & éléments rotatifs tagués "SpinDNA"
 	controllerTrove:Connect(RunService.Heartbeat, function(dt: number)
 		weedPillCheckAcc += dt
@@ -1750,17 +1892,24 @@ function VisualFXController.Init(ctx: VisualFXContext)
 			updateWeedZoneMiniPill()
 		end
 
+		if #spinDnaParts == 0 then
+			return
+		end
 		local cam = Workspace.CurrentCamera
 		if not cam then
 			return
 		end
 		local camPos = cam.CFrame.Position
 		local rotStep = CFrame.Angles(0, math.rad(58) * dt, 0)
-		for _, inst in ipairs(CollectionService:GetTagged("SpinDNA")) do
-			if inst:IsA("BasePart") and inst.Parent then
+		for i = #spinDnaParts, 1, -1 do
+			local inst = spinDnaParts[i]
+			if inst.Parent then
 				if (inst.Position - camPos).Magnitude <= MAX_WORLD_FX_DISTANCE then
 					inst.CFrame = inst.CFrame * rotStep
 				end
+			else
+				spinDnaSet[inst] = nil
+				table.remove(spinDnaParts, i)
 			end
 		end
 	end)
@@ -1776,6 +1925,9 @@ function VisualFXController.Init(ctx: VisualFXContext)
 		HandleVisualFX = handleVisualFX,
 		SetVFXManager = setVFXManager,
 		RefreshWeedPill = updateWeedZoneMiniPill,
+		Destroy = function()
+			controllerTrove:Destroy()
+		end,
 	}
 end
 

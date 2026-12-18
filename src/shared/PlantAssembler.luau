@@ -720,6 +720,7 @@ function PlantAssembler.RigModularPlant(model: Model): boolean
 	root.CanCollide = false
 	root.CanQuery = false
 	root.CanTouch = false
+	root.CastShadow = false
 
 	local organPrimary: { [string]: BasePart } = {
 		Root = root,
@@ -740,6 +741,15 @@ function PlantAssembler.RigModularPlant(model: Model): boolean
 						desc.CanCollide = false
 						desc.CanTouch = false
 						desc.CanQuery = (desc == mainPart)
+						if
+							slotKey == "Hat"
+							or desc.Transparency >= 0.99
+							or desc.Name == "Root"
+							or desc.Name == "RootPart"
+							or string.sub(desc.Name, 1, 12) == "GraftBridge_"
+						then
+							desc.CastShadow = false
+						end
 						if desc ~= mainPart then
 							local wc = Instance.new("WeldConstraint")
 							wc.Name = "OrganWeld_" .. desc.Name
@@ -904,6 +914,7 @@ local function addGraftBridgeIfNeeded(parentModel: Model, childModel: Model, slo
 	bridge.CanCollide = false
 	bridge.CanQuery = false
 	bridge.CanTouch = false
+	bridge.CastShadow = false
 	bridge.Massless = true
 	bridge.Parent = childModel
 end
@@ -937,13 +948,16 @@ local function placeOrganOnTarget(organModel: Model, sourceSocketNames: { string
 	organModel:PivotTo(currentPivot + delta)
 end
 
-local function sanitizeOrganParts(organModel: Model)
+local function sanitizeOrganParts(organModel: Model, slotKey: string?)
 	for _, desc in ipairs(organModel:GetDescendants()) do
 		if desc:IsA("BasePart") then
 			desc.Anchored = true
 			desc.CanCollide = false
 			desc.CanTouch = false
 			desc.CanQuery = true
+			if slotKey == "Hat" or desc.Transparency >= 0.99 or desc.Name == "Root" or desc.Name == "RootPart" then
+				desc.CastShadow = false
+			end
 		end
 	end
 end
@@ -980,6 +994,7 @@ function PlantAssembler.AssemblePlant(
 	root.CanCollide = false
 	root.CanQuery = false
 	root.CanTouch = false
+	root.CastShadow = false
 	root.TopSurface = Enum.SurfaceType.Smooth
 	root.BottomSurface = Enum.SurfaceType.Smooth
 	root.Parent = model
@@ -995,7 +1010,7 @@ function PlantAssembler.AssemblePlant(
 			clone:SetAttribute("OrganSlot", slotKey)
 			clone:SetAttribute("OrganSpecies", sourceSpecies)
 			clone:SetAttribute("UsedFallback", usedDefault)
-			sanitizeOrganParts(clone)
+			sanitizeOrganParts(clone, slotKey)
 			clone.Parent = model
 			clonesBySlot[slotKey] = clone
 		end

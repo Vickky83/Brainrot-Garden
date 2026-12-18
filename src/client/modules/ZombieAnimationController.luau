@@ -106,8 +106,13 @@ local lastAnimatedCount = 0
 local lastCulledCount = 0
 
 -- ============================================================================
--- UTILITAIRES MATHÉMATIQUES MODEL-SPACE -> BONE.TRANSFORM
+-- PRÉ-CALCUL DES POSES MODEL-SPACE & UTILITAIRES MATHÉMATIQUES -> BONE.TRANSFORM
 -- ============================================================================
+
+type PrecomputedTrack = {
+	poses: { CFrame },
+	hasTranslation: boolean,
+}
 
 local function buildModelRotation(pitch: number, yaw: number, roll: number): CFrame
 	-- Ordre identique au script Blender animate_zombies_v1.py : Rot(U, yaw) * Rot(R, pitch) * Rot(F, roll)
@@ -116,18 +121,58 @@ local function buildModelRotation(pitch: number, yaw: number, roll: number): CFr
 		* CFrame.fromAxisAngle(AXIS_FWD, roll)
 end
 
-local function sampleTrack(
-	track: { { number } }?,
-	u: number,
-	isLoop: boolean
-): (number, number, number, number, number, number)
-	if not track or #track == 0 then
-		return 0, 0, 0, 0, 0, 0
+local PRECOMPUTED_CLIPS: { [any]: { [string]: PrecomputedTrack } } = {}
+
+local function buildPrecomputedTracks(clip: any): { [string]: PrecomputedTrack }
+	local existing = PRECOMPUTED_CLIPS[clip]
+	if existing then
+		return existing
 	end
-	local n = #track
-	if n == 1 then
-		local s = track[1]
-		return s[1] or 0, s[2] or 0, s[3] or 0, s[4] or 0, s[5] or 0, s[6] or 0
+	local result: { [string]: PrecomputedTrack } = {}
+	if type(clip) == "table" and type(clip.tracks) == "table" then
+		for bname, track in pairs(clip.tracks) do
+			if type(track) == "table" then
+				local poses: { CFrame } = table.create(#track)
+				local hasTrans = false
+				for i, s in ipairs(track) do
+					local fx = s[4] or 0
+					local uy = s[5] or 0
+					local rz = s[6] or 0
+					local rot = buildModelRotation(s[1] or 0, s[2] or 0, s[3] or 0)
+					if fx ~= 0 or uy ~= 0 or rz ~= 0 then
+						hasTrans = true
+						-- En repère Roblox zombie : Avant = -X, Haut = +Y, Droite = -Z
+						poses[i] = CFrame.new(-fx, uy, -rz) * rot
+					else
+						poses[i] = rot
+					end
+				end
+				result[bname] = {
+					poses = poses,
+					hasTranslation = hasTrans,
+				}
+			end
+		end
+	end
+	PRECOMPUTED_CLIPS[clip] = result
+	return result
+end
+
+-- Pré-calcule toutes les rotations et translations des keyframes au chargement du module
+for _, clipDef in pairs(ZombieAnimationClips.CLIPS) do
+	buildPrecomputedTracks(clipDef)
+end
+
+local function sampleTrackCFrame(track: PrecomputedTrack?, u: number, isLoop: boolean): (CFrame, boolean)
+	if not track then
+		return CFrame.identity, false
+	end
+	local poses = track.poses
+	local n = #poses
+	if n == 0 then
+		return CFrame.identity, false
+	elseif n == 1 then
+		return poses[1], track.hasTranslation
 	end
 
 	local idx0: number
@@ -148,37 +193,41 @@ local function sampleTrack(
 		idx1 = math.clamp(i0 + 2, 1, n)
 	end
 
-	local a = track[idx0]
-	local b = track[idx1]
-	local p = (a[1] or 0) + ((b[1] or 0) - (a[1] or 0)) * alpha
-	local y = (a[2] or 0) + ((b[2] or 0) - (a[2] or 0)) * alpha
-	local r = (a[3] or 0) + ((b[3] or 0) - (a[3] or 0)) * alpha
-	local fx = (a[4] or 0) + ((b[4] or 0) - (a[4] or 0)) * alpha
-	local uy = (a[5] or 0) + ((b[5] or 0) - (a[5] or 0)) * alpha
-	local rz = (a[6] or 0) + ((b[6] or 0) - (a[6] or 0)) * alpha
-	return p, y, r, fx, uy, rz
+	if alpha <= 0.0001 then
+		return poses[idx0], track.hasTranslation
+	elseif alpha >= 0.9999 then
+		return poses[idx1], track.hasTranslation
+	end
+	return poses[idx0]:Lerp(poses[idx1], alpha), track.hasTranslation
 end
 
-local function computeBoneTransform(
+local function computeBoneTransformFromPose(
 	handle: ZombieRigHandle,
 	boneName: string,
-	pitch: number,
-	yaw: number,
-	roll: number,
-	fwdStuds: number,
-	upStuds: number,
-	rightStuds: number
+	basePose: CFrame,
+	hasBaseTrans: boolean,
+	dp: number,
+	dy: number,
+	dr: number,
+	dfx: number,
+	duy: number,
+	drz: number
 ): CFrame
 	local q = handle.restRot[boneName]
 	local qInv = handle.restRotInv[boneName]
 	if not q or not qInv then
 		return CFrame.identity
 	end
-	local rModel = buildModelRotation(pitch, yaw, roll)
+	local rModel = basePose.Rotation
+	if dp ~= 0 or dy ~= 0 or dr ~= 0 then
+		rModel = rModel * buildModelRotation(dp, dy, dr)
+	end
 	local rLocal = qInv * rModel * q
-	if fwdStuds ~= 0 or upStuds ~= 0 or rightStuds ~= 0 then
-		-- En repère Roblox zombie : Avant = -X, Haut = +Y, Droite = -Z
-		local tModel = Vector3.new(-fwdStuds, upStuds, -rightStuds)
+	if hasBaseTrans or dfx ~= 0 or duy ~= 0 or drz ~= 0 then
+		local tModel = basePose.Position
+		if dfx ~= 0 or duy ~= 0 or drz ~= 0 then
+			tModel += Vector3.new(-dfx, duy, -drz)
+		end
 		local tLocal = q:VectorToObjectSpace(tModel)
 		return CFrame.new(tLocal) * rLocal
 	end
@@ -524,89 +573,103 @@ local function stepZombieRig(handle: ZombieRigHandle, dt: number, profile: any)
 		else 0
 
 	local blendAlpha = math.clamp(dt / CROSSFADE_SEC, 0.15, 1.0)
-	local tracks = activeClip.tracks
+	local preTracks = PRECOMPUTED_CLIPS[activeClip] or buildPrecomputedTracks(activeClip)
+	local hasFlinch = flinchAmp > 0.001
+	local hasDeathPop = deathPopAmp > 0.001
+	local hasStomp = stompBoost > 0.001
+	local hasFrozen = handle.isFrozen and not handle.isDead
+	local hasBuff = buffAmp > 0.001
+	local hasAnyAdditive = hasFlinch or hasDeathPop or hasStomp or hasFrozen or hasBuff
+	local stompWindup = if hasStomp and activeU < 0.38 then math.sin((activeU / 0.38) * math.pi) else 0
+	local stompSlam = if hasStomp
+			and activeU >= 0.42
+			and activeU <= 0.72
+		then math.sin(((activeU - 0.42) / 0.30) * math.pi)
+		else 0
+
 	for bname, bone in pairs(handle.bones) do
-		local p, y, r, fx, uy, rz = sampleTrack(tracks[bname], activeU, isLoop)
+		local basePose, hasBaseTrans = sampleTrackCFrame(preTracks[bname], activeU, isLoop)
+		local dp, dy, dr, dfx, duy, drz = 0, 0, 0, 0, 0, 0
 
-		-- Sursaut additif ZHit sur Pelvis, Spine, Head/Hat (visible même en rafale rapide)
-		if flinchAmp > 0.001 then
-			if bname == "Pelvis" then
-				p += 0.16 * flinchAmp
-				r += flinchSide * 0.09 * flinchAmp
-				fx -= 0.24 * flinchAmp
-				uy += 0.26 * flinchAmp
-			elseif bname == "Spine" then
-				p += 0.20 * flinchAmp
-				y += flinchSide * 0.10 * flinchAmp
-			elseif bname == "Head" or bname == "Hat" then
-				p += 0.28 * flinchAmp
-				y += flinchSide * 0.14 * flinchAmp
-				r -= flinchSide * 0.12 * flinchAmp
-			end
-		end
-
-		-- Pop initial sur ZDeath avant la chute finale
-		if deathPopAmp > 0.001 then
-			if bname == "Pelvis" then
-				uy += 0.34 * deathPopAmp
-				fx -= 0.18 * deathPopAmp
-				p += 0.16 * deathPopAmp
-			elseif bname == "Head" or bname == "Hat" then
-				p += 0.22 * deathPopAmp
-			end
-		end
-
-		-- Accentuation du windup et de l'écrasement sur ZBossStomp (B / N5)
-		if stompBoost > 0.001 then
-			if activeU < 0.38 then
-				local w = math.sin((activeU / 0.38) * math.pi)
+		if hasAnyAdditive then
+			-- Sursaut additif ZHit sur Pelvis, Spine, Head/Hat (visible même en rafale rapide)
+			if hasFlinch then
 				if bname == "Pelvis" then
-					uy += 0.22 * stompBoost * w
+					dp += 0.16 * flinchAmp
+					dr += flinchSide * 0.09 * flinchAmp
+					dfx -= 0.24 * flinchAmp
+					duy += 0.26 * flinchAmp
+				elseif bname == "Spine" then
+					dp += 0.20 * flinchAmp
+					dy += flinchSide * 0.10 * flinchAmp
+				elseif bname == "Head" or bname == "Hat" then
+					dp += 0.28 * flinchAmp
+					dy += flinchSide * 0.14 * flinchAmp
+					dr -= flinchSide * 0.12 * flinchAmp
+				end
+			end
+
+			-- Pop initial sur ZDeath avant la chute finale
+			if hasDeathPop then
+				if bname == "Pelvis" then
+					duy += 0.34 * deathPopAmp
+					dfx -= 0.18 * deathPopAmp
+					dp += 0.16 * deathPopAmp
+				elseif bname == "Head" or bname == "Hat" then
+					dp += 0.22 * deathPopAmp
+				end
+			end
+
+			-- Accentuation du windup et de l'écrasement sur ZBossStomp (B / N5)
+			if hasStomp then
+				if stompWindup > 0 then
+					if bname == "Pelvis" then
+						duy += 0.22 * stompBoost * stompWindup
+					elseif bname == "UpperArm.L" or bname == "UpperArm.R" then
+						dp += 0.20 * stompBoost * stompWindup
+					end
+				elseif stompSlam > 0 then
+					if bname == "Pelvis" then
+						duy -= 0.24 * stompBoost * stompSlam
+					elseif bname == "Chest" or bname == "Spine" then
+						dp -= 0.18 * stompBoost * stompSlam
+					end
+				end
+			end
+
+			-- Ralentissement Gel : posture frigorifiée + frisson haute fréquence
+			if hasFrozen then
+				if bname == "Spine" then
+					dp += 0.14
+					dy += chillShiver
+				elseif bname == "Chest" then
+					dp += 0.18
+					dr += chillShiver * 0.8
+				elseif bname == "Head" then
+					dp += 0.12
+					dy -= chillShiver * 1.2
+				elseif bname == "UpperArm.L" then
+					dp += 0.22
+					dr -= 0.16 + chillShiver
+				elseif bname == "UpperArm.R" then
+					dp += 0.22
+					dr += 0.16 + chillShiver
+				end
+			end
+
+			-- Réaction Soin / Boost (Infirmier ou Tambour) : rebond fier du torse et des bras
+			if hasBuff then
+				if bname == "Pelvis" then
+					duy += 0.22 * buffAmp
+				elseif bname == "Chest" then
+					dp -= 0.20 * buffAmp
 				elseif bname == "UpperArm.L" or bname == "UpperArm.R" then
-					p += 0.20 * stompBoost * w
-				end
-			elseif activeU >= 0.42 and activeU <= 0.72 then
-				local s = math.sin(((activeU - 0.42) / 0.30) * math.pi)
-				if bname == "Pelvis" then
-					uy -= 0.24 * stompBoost * s
-				elseif bname == "Chest" or bname == "Spine" then
-					p -= 0.18 * stompBoost * s
+					dp += 0.30 * buffAmp
 				end
 			end
 		end
 
-		-- Ralentissement Gel : posture frigorifiée + frisson haute fréquence
-		if handle.isFrozen and not handle.isDead then
-			if bname == "Spine" then
-				p += 0.14
-				y += chillShiver
-			elseif bname == "Chest" then
-				p += 0.18
-				r += chillShiver * 0.8
-			elseif bname == "Head" then
-				p += 0.12
-				y -= chillShiver * 1.2
-			elseif bname == "UpperArm.L" then
-				p += 0.22
-				r -= 0.16 + chillShiver
-			elseif bname == "UpperArm.R" then
-				p += 0.22
-				r += 0.16 + chillShiver
-			end
-		end
-
-		-- Réaction Soin / Boost (Infirmier ou Tambour) : rebond fier du torse et des bras
-		if buffAmp > 0.001 then
-			if bname == "Pelvis" then
-				uy += 0.22 * buffAmp
-			elseif bname == "Chest" then
-				p -= 0.20 * buffAmp
-			elseif bname == "UpperArm.L" or bname == "UpperArm.R" then
-				p += 0.30 * buffAmp
-			end
-		end
-
-		local targetCF = computeBoneTransform(handle, bname, p, y, r, fx, uy, rz)
+		local targetCF = computeBoneTransformFromPose(handle, bname, basePose, hasBaseTrans, dp, dy, dr, dfx, duy, drz)
 		local prevCF = handle.lastLocalCF[bname] or CFrame.identity
 		-- Réactivité immédiate sur flinch pour ne pas gommer le sursaut initial
 		local effectiveAlpha = if flinchAmp > 0.08 then math.max(blendAlpha, 0.72) else blendAlpha

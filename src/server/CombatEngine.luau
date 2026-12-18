@@ -135,8 +135,12 @@ export type PlantRuntime = {
 	hasSlipPuddle: boolean?,
 	slipLocalX: number?,
 	slipTimer: number?,
+	slipCheckAfter: number?,
 	popcornShotCount: number?,
 	nextShotPopcornStun: boolean?,
+	cachedFireProfile: { [string]: any }?,
+	cachedMuzzleOffsets: { [string]: Vector3 }?,
+	cachedMuzzleGrowVerified: boolean?,
 }
 
 export type ZombieRuntime = {
@@ -217,6 +221,12 @@ export type ZombieRuntime = {
 	isSlamCharging: boolean?,
 	isHiveDrone: boolean?,
 	glitchDisruptedUntil: number?,
+	lastRenderX: number?,
+	lastRenderY: number?,
+	lastRenderZ: number?,
+	canBulkMove: boolean?,
+	primaryPartRef: BasePart?,
+	primaryRelCF: CFrame?,
 }
 
 export type ProjectileRuntime = {
@@ -293,6 +303,8 @@ export type PlotRuntimeState = {
 	plot: { [string]: any },
 	owner: Player,
 	plants: { { PlantRuntime? } },
+	rowPlantCount: { number },
+	rowZombieCount: { number },
 	zombies: { ZombieRuntime },
 	projectiles: { ProjectileRuntime },
 	orbs: { CashOrbRuntime },
@@ -1162,6 +1174,9 @@ local function removePlantFromPlot(state: PlotRuntimeState, row: number, col: nu
 	plant.juiceBoostUntil = 0
 	plant.isJuiceBoostAttr = false
 	rowTable[col] = nil
+	if state.rowPlantCount then
+		state.rowPlantCount[row] = math.max(0, (state.rowPlantCount[row] or 0) - 1)
+	end
 	if plant.model and plant.model.Parent then
 		plant.model:Destroy()
 	end
@@ -1410,6 +1425,7 @@ local function spawnCashOrb(
 	orbPart.CanCollide = false
 	orbPart.CanQuery = false
 	orbPart.CanTouch = false
+	orbPart.CastShadow = false
 	orbPart:SetAttribute("OwnerUserId", if state.owner then state.owner.UserId else 0)
 	orbPart:SetAttribute("OrbValue", value)
 	orbPart:SetAttribute("IsGolden", isGolden == true)
@@ -1556,6 +1572,7 @@ local function createSignatureProjectilePart(kind: string, projColor: Color3): B
 		clone.CanCollide = false
 		clone.CanQuery = false
 		clone.CanTouch = false
+		clone.CastShadow = false
 		return clone
 	end
 
@@ -1565,6 +1582,7 @@ local function createSignatureProjectilePart(kind: string, projColor: Color3): B
 	projPart.CanCollide = false
 	projPart.CanQuery = false
 	projPart.CanTouch = false
+	projPart.CastShadow = false
 
 	if kind == "Dynamite" then
 		projPart.Shape = Enum.PartType.Cylinder
@@ -1583,6 +1601,7 @@ local function createSignatureProjectilePart(kind: string, projColor: Color3): B
 		spark.CanCollide = false
 		spark.CanQuery = false
 		spark.CanTouch = false
+		spark.CastShadow = false
 		spark.CFrame = projPart.CFrame * CFrame.new(0.7, 0.15, 0)
 		spark.Parent = projPart
 		local weld = Instance.new("WeldConstraint")
@@ -1611,9 +1630,15 @@ end
 
 local function firePlantProjectile(state: PlotRuntimeState, plant: PlantRuntime, xOffset: number, shotIndex: number?)
 	local sIdx = shotIndex or 1
-	local profile = if PlantAssembler and type(PlantAssembler.ResolveFireProfile) == "function"
-		then PlantAssembler.ResolveFireProfile(plant.model, plant.plantId, plant.organs)
-		else nil
+	local profile = plant.cachedFireProfile
+	if not profile then
+		profile = if PlantAssembler and type(PlantAssembler.ResolveFireProfile) == "function"
+			then PlantAssembler.ResolveFireProfile(plant.model, plant.plantId, plant.organs)
+			else nil
+		if profile then
+			plant.cachedFireProfile = profile
+		end
+	end
 
 	local sockets = if profile
 			and type(profile.sockets) == "table"
@@ -1624,10 +1649,26 @@ local function firePlantProjectile(state: PlotRuntimeState, plant: PlantRuntime,
 	local projKind = if profile then tostring(profile.projectileKind) else "Pea"
 	local fireStyle = if profile then tostring(profile.style) else "pea_straight"
 
-	local fallbackWorld = state.plot.originCFrame * CFrame.new(plant.localX + 1.5, 2.5, plant.localZ)
-	local muzzleWorld = if type(ctx.AssetRegistry.GetFireSocketWorldPosition) == "function"
-		then ctx.AssetRegistry.GetFireSocketWorldPosition(plant.model, socketTag, fallbackWorld)
-		else ctx.AssetRegistry.GetMuzzleWorldPosition(plant.model, fallbackWorld)
+	local isGrowDone = (plant.model ~= nil and plant.model:GetAttribute("GrowDone") == true)
+	if isGrowDone and plant.cachedMuzzleGrowVerified ~= true then
+		plant.cachedMuzzleOffsets = {}
+		plant.cachedMuzzleGrowVerified = true
+	end
+
+	local muzzleWorld: Vector3
+	local cachedMap = if isGrowDone then plant.cachedMuzzleOffsets else nil
+	local cachedLocal = if cachedMap then cachedMap[socketTag] else nil
+	if cachedLocal and plant.model and plant.model.Parent then
+		muzzleWorld = plant.model:GetPivot():PointToWorldSpace(cachedLocal)
+	else
+		local fallbackWorld = state.plot.originCFrame * CFrame.new(plant.localX + 1.5, 2.5, plant.localZ)
+		muzzleWorld = if type(ctx.AssetRegistry.GetFireSocketWorldPosition) == "function"
+			then ctx.AssetRegistry.GetFireSocketWorldPosition(plant.model, socketTag, fallbackWorld)
+			else ctx.AssetRegistry.GetMuzzleWorldPosition(plant.model, fallbackWorld)
+		if isGrowDone and cachedMap and plant.model and plant.model.Parent then
+			cachedMap[socketTag] = plant.model:GetPivot():PointToObjectSpace(muzzleWorld)
+		end
+	end
 	local muzzleLocal = state.plot.originCFrame:PointToObjectSpace(muzzleWorld)
 	local startX = math.max(plant.localX + 0.6, muzzleLocal.X) + xOffset
 	local startY = math.max(1.8, muzzleLocal.Y)
@@ -1812,6 +1853,16 @@ local function spawnZombieForPlot(
 	model:PivotTo(state.plot.originCFrame * CFrame.new(spawnX, yOffset, rowLocalZ))
 	model.Parent = getZombiesParent(state.plot)
 
+	local primaryPart = model.PrimaryPart
+	local anchoredCount = 0
+	for _, desc in ipairs(model:GetDescendants()) do
+		if desc:IsA("BasePart") and desc.Anchored then
+			anchoredCount += 1
+		end
+	end
+	local canBulkMove = (primaryPart ~= nil) and primaryPart.Anchored and (anchoredCount == 1)
+	local primaryRelCF = if canBulkMove and primaryPart then model:GetPivot():ToObjectSpace(primaryPart.CFrame) else nil
+
 	local zombieObj: ZombieRuntime = {
 		id = HttpService:GenerateGUID(false),
 		typeId = typeId,
@@ -1863,6 +1914,12 @@ local function spawnZombieForPlot(
 		mutations = {},
 		model = model,
 		cfg = cfg,
+		lastRenderX = spawnX,
+		lastRenderY = yOffset,
+		lastRenderZ = rowLocalZ,
+		canBulkMove = canBulkMove,
+		primaryPartRef = primaryPart,
+		primaryRelCF = primaryRelCF,
 	}
 
 	ctx.ZombieMutationEngine.ApplyMutationEffectsToZombie(zombieObj, appliedMutations)
@@ -1870,6 +1927,9 @@ local function spawnZombieForPlot(
 		ZombieAbilities.OnSpawn(abilityHelpers, state, zombieObj, cfg)
 	end
 	table.insert(state.zombies, zombieObj)
+	if state.rowZombieCount then
+		state.rowZombieCount[row] = (state.rowZombieCount[row] or 0) + 1
+	end
 	return zombieObj
 end
 
@@ -2208,30 +2268,41 @@ local function tickPlant(state: PlotRuntimeState, plant: PlantRuntime, dt: numbe
 			else 1.0
 		plant.fireTimer += dt * fireRateMult * juiceRateMult
 		if plant.fireTimer >= plant.attackInterval then
-			local targetZombie: ZombieRuntime? = if PlantAbilities
-					and type(PlantAbilities.SelectPriorityTarget) == "function"
-				then PlantAbilities.SelectPriorityTarget(state, plant)
-				else nil
-			local isMeleePlant = plant.plantId == "DioneeCroqueuse"
-				or (tonumber(plant.cfg and plant.cfg.meleeRange) or 0) > 0
-			if not targetZombie and not isMeleePlant then
-				for _, zombie in ipairs(state.zombies) do
-					if zombie.row == plant.row and zombie.localX >= (plant.localX - 2) then
-						targetZombie = zombie
-						break
+			if #state.zombies == 0 then
+				plant.fireTimer = plant.attackInterval
+			else
+				local isSonicPlant = plant.plantId == "AnanasBass"
+					or (tonumber(plant.cfg and plant.cfg.sonicLaneRadius) or 0) > 0
+				local rowZCount = if state.rowZombieCount then (state.rowZombieCount[plant.row] or 0) else 1
+				if not isSonicPlant and rowZCount == 0 then
+					plant.fireTimer = math.max(0, plant.attackInterval - 0.14)
+				else
+					local targetZombie: ZombieRuntime? = if PlantAbilities
+							and type(PlantAbilities.SelectPriorityTarget) == "function"
+						then PlantAbilities.SelectPriorityTarget(state, plant)
+						else nil
+					local isMeleePlant = plant.plantId == "DioneeCroqueuse"
+						or (tonumber(plant.cfg and plant.cfg.meleeRange) or 0) > 0
+					if not targetZombie and not isMeleePlant then
+						for _, zombie in ipairs(state.zombies) do
+							if zombie.row == plant.row and zombie.localX >= (plant.localX - 2) then
+								targetZombie = zombie
+								break
+							end
+						end
+					end
+
+					if targetZombie then
+						plant.fireTimer = 0
+						if PlantAbilities and type(PlantAbilities.ExecuteAttack) == "function" then
+							PlantAbilities.ExecuteAttack(abilityHelpers, state, plant, targetZombie)
+						else
+							firePlantProjectile(state, plant, 0, 1)
+						end
+					else
+						plant.fireTimer = math.max(0, plant.attackInterval - 0.14)
 					end
 				end
-			end
-
-			if targetZombie then
-				plant.fireTimer = 0
-				if PlantAbilities and type(PlantAbilities.ExecuteAttack) == "function" then
-					PlantAbilities.ExecuteAttack(abilityHelpers, state, plant, targetZombie)
-				else
-					firePlantProjectile(state, plant, 0, 1)
-				end
-			else
-				plant.fireTimer = plant.attackInterval
 			end
 		end
 	end
@@ -2345,15 +2416,35 @@ local function tickPlot(state: PlotRuntimeState, dt: number)
 	local magnetPlants: { PlantRuntime } = {}
 	local rows = getGridRows()
 	local cols = getGridCols()
+	local rowZombieCount = state.rowZombieCount
+	if not rowZombieCount then
+		rowZombieCount = {}
+		state.rowZombieCount = rowZombieCount
+	end
+	for r = 1, rows do
+		rowZombieCount[r] = 0
+	end
+	if #state.zombies > 0 then
+		for _, z in ipairs(state.zombies) do
+			local zr = z.row
+			if zr and zr >= 1 and zr <= rows and z.hp > 0 then
+				rowZombieCount[zr] = (rowZombieCount[zr] or 0) + 1
+			end
+		end
+	end
+
 	if not state.gameOver then
 		for r = 1, rows do
-			for c = 1, cols do
-				local plant = state.plants[r][c]
-				if plant then
-					if plant.trait == "Magnetique" or plant.magnetRange > 0 then
-						table.insert(magnetPlants, plant)
+			if not state.rowPlantCount or (state.rowPlantCount[r] or 0) > 0 then
+				local rowMap = state.plants[r]
+				for c = 1, cols do
+					local plant = rowMap[c]
+					if plant then
+						if plant.trait == "Magnetique" or plant.magnetRange > 0 then
+							table.insert(magnetPlants, plant)
+						end
+						tickPlant(state, plant, dt, weatherMod)
 					end
-					tickPlant(state, plant, dt, weatherMod)
 				end
 			end
 		end
@@ -2757,6 +2848,8 @@ local function tickPlot(state: PlotRuntimeState, dt: number)
 	end
 	local hasLivingBoss = false
 	local processedZombies: { [ZombieRuntime]: boolean } = {}
+	local bulkParts: { BasePart } = {}
+	local bulkCFrames: { CFrame } = {}
 	local zIdx = #state.zombies
 	while zIdx >= 1 do
 		local zombie = state.zombies[zIdx]
@@ -2830,7 +2923,7 @@ local function tickPlot(state: PlotRuntimeState, dt: number)
 		end
 
 		local blockingPlant: PlantRuntime? = nil
-		if not zombie.isTreasure then
+		if not zombie.isTreasure and (not state.rowPlantCount or (state.rowPlantCount[zombie.row] or 0) > 0) then
 			for c = cols, 1, -1 do
 				local candidate = state.plants[zombie.row][c]
 				if candidate then
@@ -2936,6 +3029,9 @@ local function tickPlot(state: PlotRuntimeState, dt: number)
 		if zombie.localX <= plotBreachX then
 			if state.isBenchmarkPlot then
 				zombie.localX = plotSpawnX
+				zombie.lastRenderX = zombie.localX
+				zombie.lastRenderY = zombie.yOffset
+				zombie.lastRenderZ = zombie.localZ
 				zombie.model:PivotTo(state.plot.originCFrame * CFrame.new(zombie.localX, zombie.yOffset, zombie.localZ))
 				continue
 			end
@@ -3053,7 +3149,30 @@ local function tickPlot(state: PlotRuntimeState, dt: number)
 			continue
 		end
 
-		zombie.model:PivotTo(state.plot.originCFrame * CFrame.new(zombie.localX, zombie.yOffset, zombie.localZ))
+		if
+			zombie.localX ~= zombie.lastRenderX
+			or zombie.yOffset ~= zombie.lastRenderY
+			or zombie.localZ ~= zombie.lastRenderZ
+		then
+			zombie.lastRenderX = zombie.localX
+			zombie.lastRenderY = zombie.yOffset
+			zombie.lastRenderZ = zombie.localZ
+			local targetWorldCF = state.plot.originCFrame * CFrame.new(zombie.localX, zombie.yOffset, zombie.localZ)
+			if
+				zombie.canBulkMove
+				and zombie.primaryPartRef
+				and zombie.primaryPartRef.Parent
+				and zombie.primaryRelCF
+			then
+				table.insert(bulkParts, zombie.primaryPartRef)
+				table.insert(bulkCFrames, targetWorldCF * zombie.primaryRelCF)
+			elseif zombie.model and zombie.model.Parent then
+				zombie.model:PivotTo(targetWorldCF)
+			end
+		end
+	end
+	if #bulkParts > 0 then
+		Workspace:BulkMoveTo(bulkParts, bulkCFrames, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 
 	-- Synchronisation temps réel de la barre de PV Boss
@@ -3163,7 +3282,12 @@ local function tickPlot(state: PlotRuntimeState, dt: number)
 			if partsGain > 0 then
 				profile.organParts = math.max(0, math.floor(tonumber(profile.organParts) or 0)) + partsGain
 			end
-			profile.bestWave = math.max(profile.bestWave, state.wave)
+			if state.wave > profile.bestWave then
+				profile.bestWave = state.wave
+				if ctx.QuestService and type(ctx.QuestService.MarkDirty) == "function" then
+					ctx.QuestService.MarkDirty(state.owner, "both")
+				end
+			end
 			ctx.UpdatePlayerPlotSign(state.owner)
 			ctx.QuestService.RecordQuestProgress(state.owner, "WaveCleared", state.wave)
 			if type(ctx.OnTutorialEvent) == "function" then
@@ -3223,8 +3347,12 @@ end
 function CombatEngine.CreatePlotRuntimeState(player: Player, plot: { [string]: any }): PlotRuntimeState
 	local rows = getGridRows()
 	local plantsGrid: { { PlantRuntime? } } = {}
+	local rowPlantCount: { number } = {}
+	local rowZombieCount: { number } = {}
 	for r = 1, rows do
 		plantsGrid[r] = {}
+		rowPlantCount[r] = 0
+		rowZombieCount[r] = 0
 	end
 
 	local maxHouseHp = tonumber(ctx.GameConfig and ctx.GameConfig.MAX_HOUSE_HP) or 5
@@ -3234,6 +3362,8 @@ function CombatEngine.CreatePlotRuntimeState(player: Player, plot: { [string]: a
 		plot = plot,
 		owner = player,
 		plants = plantsGrid,
+		rowPlantCount = rowPlantCount,
+		rowZombieCount = rowZombieCount,
 		zombies = {},
 		projectiles = {},
 		orbs = {},
@@ -3294,6 +3424,12 @@ function CombatEngine.ClearPlotRuntime(state: PlotRuntimeState)
 	for r = 1, rows do
 		for c = 1, cols do
 			removePlantFromPlot(state, r, c)
+		end
+		if state.rowPlantCount then
+			state.rowPlantCount[r] = 0
+		end
+		if state.rowZombieCount then
+			state.rowZombieCount[r] = 0
 		end
 	end
 
@@ -3749,11 +3885,18 @@ function CombatEngine.MovePlantOnPlot(
 	-- Mise à jour des références grille et des champs d'exécution (préserve PV, ADN, organes, upgrades, outils)
 	state.plants[fromRow][fromCol] = nil
 	state.plants[toRow][toCol] = plant
+	if fromRow ~= toRow and state.rowPlantCount then
+		state.rowPlantCount[fromRow] = math.max(0, (state.rowPlantCount[fromRow] or 0) - 1)
+		state.rowPlantCount[toRow] = (state.rowPlantCount[toRow] or 0) + 1
+	end
 	plant.row = toRow
 	plant.col = toCol
 	plant.localX = newLocalPos.X
 	plant.localZ = newLocalPos.Z
 	plant.worldPos = newWorldPos
+	plant.cachedFireProfile = nil
+	plant.cachedMuzzleOffsets = nil
+	plant.cachedMuzzleGrowVerified = false
 	-- Réinitialise la flaque glissante (BananeGlissade) afin qu'elle ne reste pas sur l'ancienne case
 	plant.hasSlipPuddle = false
 	plant.slipLocalX = nil
@@ -3989,6 +4132,7 @@ function CombatEngine.Run20PlotStressBenchmark(durationSec: number?): { [string]
 						harvestPrompt = nil,
 					}
 					fakeState.plants[r][c] = plantObj
+					fakeState.rowPlantCount[r] = (fakeState.rowPlantCount[r] or 0) + 1
 					totalSyntheticPlants += 1
 				end
 			end
@@ -4299,6 +4443,7 @@ function CombatEngine.Init(context: CombatContext)
 
 			updatePlantStatusGui(plantObj, os.clock())
 			state.plants[r][c] = plantObj
+			state.rowPlantCount[r] = (state.rowPlantCount[r] or 0) + 1
 			-- Synergie pluie en cours : toute plante posée sous PluieFrutigerAero est arrosée
 			if state.activeWeatherId == "PluieFrutigerAero" then
 				plantObj.wateredUntil = os.clock() + 60
@@ -4674,6 +4819,9 @@ function CombatEngine.Init(context: CombatContext)
 				plant.synergyIds = newStats.synergyIds
 				plant.synergyModifiers = newStats.synergyModifiers
 				plant.stats = newStats
+				plant.cachedFireProfile = nil
+				plant.cachedMuzzleOffsets = nil
+				plant.cachedMuzzleGrowVerified = false
 
 				if newStats.canFarm and (tonumber(newStats.sunProduction) or 0) > 0 then
 					plant.harvestValue = math.round(tonumber(newStats.sunProduction) :: number)
