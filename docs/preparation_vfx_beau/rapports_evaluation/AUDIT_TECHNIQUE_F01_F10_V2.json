@@ -1,0 +1,182 @@
+{
+  "audit_meta": {
+    "audit_round": "V2 (Re-audit indépendant post-réparation _v2/_v3)",
+    "role": "Agent Technique — Auditeur Mobile 800x360, Budgets, Réseau & Intégration",
+    "scope": "F01-F10 (dont 14 sous-cas F02), Candidates A et B, prototypes/*.luau, textures/TEXTURES_MANIFEST.json, copies_travail/src/shared/{GameConfig,AudioConfig}.luau",
+    "target_chart": "CHARTE_JUICE_VFX_ANIMATIONS.md — Niveau 4 (Abusé Contrôlé, Profil B)",
+    "target_resolution": "Mobile 800x360 (ScreenGui 705x280)",
+    "round1_files_preserved": [
+      "docs/preparation_vfx_beau/rapports_evaluation/AUDIT_TECHNIQUE_F01_F10.md",
+      "docs/preparation_vfx_beau/rapports_evaluation/AUDIT_TECHNIQUE_F01_F10.json"
+    ]
+  },
+  "cli_and_integrity_checks": {
+    "selene": {
+      "command": "selene.exe docs/preparation_vfx_beau/prototypes",
+      "exit_code": 0,
+      "errors": 0,
+      "warnings": 0,
+      "parse_errors": 0,
+      "status": "PASS"
+    },
+    "stylua_check": {
+      "command": "stylua.exe --check docs/preparation_vfx_beau/prototypes",
+      "exit_code": 0,
+      "diffs": 0,
+      "status": "PASS"
+    },
+    "family_json_and_md_audit": {
+      "json_files_checked": 10,
+      "json_parse_errors": 0,
+      "f02_subcases_count": 14,
+      "f02_candidate_a_texture_meta_count": 14,
+      "f02_candidate_b_texture_meta_count": 14,
+      "missing_texture_paths_on_disk": 0,
+      "texture_paths_not_in_manifest": 0,
+      "audio_keys_verified_against_AudioConfig": 56,
+      "missing_audio_keys_in_json": 0,
+      "f06_weeds_match_GameConfig": "10/10 (HoldDuration & Rarity exacts)",
+      "f10_weathers_match_GameConfig": "10/10 (6 locales + 4 globales exactes)",
+      "f10_md_sp_peacore_white_removed": true,
+      "status": "PASS"
+    },
+    "prototypes_static_audit": {
+      "F01_05_CombatVFXProto.luau": {
+        "status": "PASS_WITH_WARNINGS",
+        "round1_fixes_verified": [
+          "L219-226 tryAcquireVFXSlot plafonne strictement <= 120 (Eleve) / <= 60 (Leger) sans +8",
+          "L375-382 emitBurst assigne .Texture et .FlipbookLayout (Grid4x4/OneShot pour FB_* / _4x4, None sinon)",
+          "L808 ProtoF02Beam, L1149 BossArrivalBeam et L1182 BossShockBeam assignent .Texture via resolveTexturePath",
+          "L688-694 DioneeCroqueuse utilise SP_ChompBiteArc avec overrideCount = 1 + ChompSquashProxy horizontal",
+          "L489 popIn.Completed:Once + L526 zombieModel.Destroying:Once sans fuite de connexions"
+        ],
+        "warnings": [
+          "L486 ProtoPopup BillboardGui (monde, non HUD) applique UIScale 1.32 sur isPriority && Candidate B (Charte §3.8 indique 1.25 pour popups dégâts; badge HUD F07 reste strict <= 1.26)."
+        ]
+      },
+      "F01_05_VFXProfiles.luau": {
+        "status": "PASS",
+        "round1_fixes_verified": [
+          "L287/296 SP_ChompBiteArc emitCount=1, orientation='horizontal_+X', squashClosing=true",
+          "L453-543 Sous-profils dédiés BioToxique & OignonPleureur + 14/14 sous-cas F02 synchronisés"
+        ],
+        "warnings": []
+      },
+      "F06_10_WorldVFXProto.luau": {
+        "status": "PASS_WITH_WARNINGS",
+        "round1_fixes_verified": [
+          "L110-129 18/18 chemins textures valides sur disque et TEXTURES_MANIFEST.json (FB_ShockRingCartoon_4x4.png, TR_BeamTexture.png, FB_JuiceOverdrive_4x4.png, FB_PeaPop_4x4.png, etc.)",
+          "L210-351 WEED_PROFILES 10/10 aligné sur GameConfig.WEED_TYPES (HoldDuration) et AudioConfig.Sounds (Plant_Uproot + 10 Weed_*Scream exacts)",
+          "L132-192 isWithinCullDistance (90 st), tryAcquireVFXSlot (120/60) et registerBillboard (28/14) ajoutés",
+          "L826-869 triggerSafeHudBadgePulse avec UIScale caché + debounce 0.24 s + plafond strict <= 1.26x",
+          "L1131-1327 PlayJuiceSurgeSequence implémente _v2 complet (2 anneaux orbitaux ±18° VFXMesh_ShockRing, FB_JuiceOverdrive_4x4 <= 6/s lissé cap parcelle 45/s, TR_SonicRibbon, contraction 0.25 s, micro-flash 0.14 s, 0 Highlight, Plant_Fertilize)"
+        ],
+        "warnings": [
+          "L1189-1243 En production, lier le Trove des anneaux orbitaux F09 à plantModel.Destroying (dans le proto ils sont nettoyés à 4.22 s par trove:Destroy())."
+        ]
+      },
+      "F06_10_LabAndWeatherProto.luau": {
+        "status": "PASS_WITH_WARNINGS",
+        "round1_fixes_verified": [
+          "L101-117 15/15 chemins textures valides sur disque et TEXTURES_MANIFEST.json (FB_ShockRingCartoon_4x4.png, FB_PeaPop_4x4.png, FB_JuiceOverdrive_4x4.png, TR_BeamTexture.png)",
+          "L245-249 & L422-485 0 ParticleEmitter dans ViewportFrame (LabFusion monde uniquement L488-588)",
+          "L901-936 Bulles Frutiger Aero placées dans bande visible Y=6..18 (ancre +12.5)",
+          "L874-882 Clamp double-météo strict <= 34/s (Eleve) / <= 15/s (Leger)",
+          "L767-814 & L984-985 Roughness 0.72..0.92 + MetalnessLock = 0 sur les 4 catégories",
+          "L1000-1001 catEm.Enabled = (qual == 'Eleve') et Rate = 0 en Leger"
+        ],
+        "warnings": [
+          "L875 overlapScale vaut 0.65 en Leger vs 0.55 dans F10_meteo_frutiger_aero.json (sans impact budget car clampScale borne à <= 15/s)."
+        ]
+      }
+    },
+    "sha256_integrity": {
+      "command": "python.exe verify_sha256_integrity.py --allow-sibling-prep",
+      "baseline_file_count": 19082,
+      "current_file_count": 19585,
+      "added_game_files": 0,
+      "deleted_files": 0,
+      "working_copies_errors_25": 0,
+      "modified_files": [
+        "docs/preparation_sons_beaux/prototypes_audio/qa_report.json"
+      ],
+      "game_integrity_status": "PASS (0 fichier jeu modifié/ajouté/supprimé)"
+    },
+    "manifest_textures_notes": [
+      "34/34 fichiers présents sur disque.",
+      "FB_JuiceOverdrive_4x4.png : empty_frames = [15] (dernière cellule 4x4 vide).",
+      "FB_FrutigerBubbles_4x4.png : magenta_halo_pixels = 57 (variante _White = 0).",
+      "SP_PrismaticGlint.png : magenta_halo_pixels = 1."
+    ]
+  },
+  "network_and_engine_invariants": {
+    "network_under_2kbs_20_plots": "PASS (CombatVFXBatch UnreliableRemoteEvent, <= 95 st, batch 0.06 s, 0 trafic client->serveur)",
+    "zero_particle_emitter_in_viewportframe": "PASS",
+    "zero_scaleto_on_motor6d_plants": "PASS",
+    "strict_return_to_calm_under_5s": "PASS (0.28 s à 4.22 s max)",
+    "zero_opaque_smoke_zero_111_flash": "PASS",
+    "hud_pulse_le_1_26x": "PASS"
+  },
+  "per_family_verdicts": [
+    {
+      "family_id": "F01",
+      "name": "Tir normal de plante",
+      "verdict": "PASS",
+      "summary": "Spec A/B et F01_05_CombatVFXProto conformes (0 ShockRing sur H, 0 shake, 0 Highlight, .Texture + .FlipbookLayout assignés, <= 120/60)."
+    },
+    {
+      "family_id": "F02",
+      "name": "Tir spécial / explosif / zone (14 sous-cas)",
+      "verdict": "PASS_WITH_WARNINGS",
+      "summary": "14/14 sous-cas complets (texture_meta A & B 14/14), +8 supprimé, ProtoF02Beam texturé, DioneeCroqueuse SP_ChompBiteArc emitCount=1 horizontal. Warning mineur: UIScale 1.32 sur BillboardGui monde prioritaire (non HUD)."
+    },
+    {
+      "family_id": "F03",
+      "name": "Zombie touché",
+      "verdict": "PASS_WITH_WARNINGS",
+      "summary": "0 Highlight, flash 0.075 s sans (1,1,1) avec cleanup Destroying, +8 supprimé, badges IC_CritStarBadge/IC_ShieldBreak câblés. Warning mineur: UIScale 1.32 sur BillboardGui monde prioritaire."
+    },
+    {
+      "family_id": "F04",
+      "name": "Zombie mort",
+      "verdict": "PASS_WITH_WARNINGS",
+      "summary": "0 Highlight, shrink-pop 0.18 s, +8 supprimé, FB_ShockRingCartoon_4x4 & IC_CashSpark valides. Warning mineur: UIScale 1.32 sur BillboardGui monde prioritaire."
+    },
+    {
+      "family_id": "F05",
+      "name": "Boss & Mini-Boss",
+      "verdict": "PASS_WITH_WARNINGS",
+      "summary": "0 Highlight VFX, 0 shake Leger, vignette >= 0.76/0.86, BossArrivalBeam/BossShockBeam texturés TR_BeamTexture, télégraphe Titan 2 cases, +8 supprimé. Warning mineur: UIScale 1.32 sur BillboardGui ETOURDIE!."
+    },
+    {
+      "family_id": "F06",
+      "name": "Herbe criarde arrachée",
+      "verdict": "PASS",
+      "summary": "10/10 herbes synchronisées avec GameConfig.WEED_TYPES et AudioConfig (Weed_*Scream + Plant_Uproot), chemins textures valides, pivot 0.0000 st restauré, <= 2 billboards fusionnés, culling 90 st."
+    },
+    {
+      "family_id": "F07",
+      "name": "Récompenses (BrainCash, GoldenHarvest, Organes, LootCapsule)",
+      "verdict": "PASS",
+      "summary": "Chemins valides (TR_BeamTexture, IC_CashSpark, TR_CleanStreak, SP_PrismaticGlint), pulse HUD via UIScale caché + debounce 0.24 s <= 1.26x, isOwner==true, LootCapsule mince 1.90->0.65 avec <= 5 Highlight, culling 90 st."
+    },
+    {
+      "family_id": "F08",
+      "name": "Labo 3D (OrganViewportPreview & LabFusion Monde)",
+      "verdict": "PASS",
+      "summary": "0 ParticleEmitter dans ViewportFrame vérifié, VFXMesh_ShockRing/ImpactBurst 3D, pulse GraftBridge_*, LabFusion monde avec chemins valides (FB_ShockRingCartoon_4x4, TR_BeamTexture, FB_JuiceOverdrive_4x4), culling 90 st."
+    },
+    {
+      "family_id": "F09",
+      "name": "Coup de Jus / Survoltage (4.0 s)",
+      "verdict": "PASS_WITH_WARNINGS",
+      "summary": "0 Highlight strict, Plant_Fertilize + Juice_Activate [RECOMMANDATION FUTURE NON APPLIQUÉE], proto _v2 complet (2 anneaux orbitaux ±18°, FB_JuiceOverdrive_4x4 <= 45/s parcelle, TR_SonicRibbon, contraction 0.25 s + flash 0.14 s). Warnings: FB_JuiceOverdrive_4x4 empty_frames=[15] dans manifeste; lier Trove orbital à plantModel.Destroying en prod."
+    },
+    {
+      "family_id": "F10",
+      "name": "Météo, Ambiance, Catégories & Frutiger Aero",
+      "verdict": "PASS_WITH_WARNINGS",
+      "summary": "10/10 météos alignées sur GameConfig, 0 Texture='', SP_PeaCore_White retiré de F10.md et du proto, catEm.Enabled=false en Leger, Metalness=0, Roughness 0.72..0.92, clamp <= 34/15. Warnings: FB_FrutigerBubbles_4x4 magenta_halo_pixels=57 (utiliser _White si besoin) et overlapScale 0.65 vs 0.55 en Leger avant clamp."
+    }
+  ]
+}

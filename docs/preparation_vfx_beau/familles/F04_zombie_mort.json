@@ -1,0 +1,66 @@
+{
+  "family_id": "F04",
+  "family_name": "Zombie mort",
+  "chart_target": "Niveau 4 (Abusé Contrôlé - Profil B)",
+  "subtypes": ["Standard D", "ZombieTresor", "ZombieBarilTox", "ZombieGigogne"],
+  "source_diagnostics": [
+    "SparkleBubble utilisé à tort sur TreasureCoinShower (l.2167), DeathSparkleBurst (l.2211), GigogneSplitSparkles (l.3378)",
+    "Popups utilisent emojis texte 💥 KO! et 🪙 +$",
+    "ZombieBarilTox émet deux événements redondants ZAB ToxicSplash + X Acide"
+  ],
+  "gw_references": [
+    { "id": "gw1-10", "principle": "Vanquish cartoon joyeux sans gore avec récompense immédiatement lisible" },
+    { "id": "gw2-01", "principle": "Dissipation rapide libérant la vue vers les ennemis suivants" },
+    { "id": "bfn-01", "principle": "Étoile cartoon de KO sans fumée sombre persistante" },
+    { "id": "bfn-02", "principle": "Éclats directionnels nets sur événement fort" }
+  ],
+  "candidates": {
+    "A": {
+      "label": "Agent A — Fidèle amélioré",
+      "description": "Garde ZDeath + shrink-pop 0.18s à t=0.62s ; remplace CartoonImpact/SparkleBubble par FB_PeaPop_4x4, IC_CashSpark, FB_AcidToxicBubble_4x4 et FB_PopcornBurst_4x4.",
+      "timings_sec": { "pop_initial": 0.22, "particles": 0.36, "shrink_pop_start": 0.62, "shrink_pop_dur": 0.18, "return_to_calm": 0.85 },
+      "colors": {
+        "Standard": { "hex": "#91EB82", "rgb": [145, 235, 130] },
+        "Tresor": { "hex": "#FFE036", "rgb": [255, 224, 54] },
+        "BarilTox": { "hex": "#9AF53A", "rgb": [154, 245, 58] },
+        "Gigogne": { "hex": "#FF9CE6", "rgb": [255, 156, 230] }
+      },
+      "audio_keys": ["Zombie_Death", "UI_CapsuleRare", "Zombie_BarilToxSplash", "Zombie_GigognePop"],
+      "roblox_params": { "highlight_count": 0, "shrink_pop_duration": 0.18, "camera_shake": 0 },
+      "textures": [
+        { "texture_key": "FB_PeaPop_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_PeaPop_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 6 }, "leger_settings": { "emitCount": 3 } },
+        { "texture_key": "IC_CashSpark", "path": "docs/preparation_vfx_beau/textures/finales/icons/IC_CashSpark.png", "size": "256x256", "alpha_mode": "Straight RGBA", "eleve_settings": { "emitCount": 10 }, "leger_settings": { "emitCount": 5 } }
+      ],
+      "budgets_800x360": { "eleve": { "max_concurrent_vfx": 120, "max_billboards": 28, "highlight": 0 }, "leger": { "max_concurrent_vfx": 60, "max_billboards": 14, "highlight": 0 } }
+    },
+    "B": {
+      "label": "Agent B — Plus spectaculaire / stylisé mais lisible",
+      "description": "FB_ShockRingCartoon_4x4 + SP_ShockStarburst + FB_PeaPop_4x4 + tag KO! sans emoji sur D ; fontaine gravitaire IC_CashSpark + SP_PrismaticGlint sur ZombieTresor ; onde unique translucide sur BarilTox ; éclats opposés sur scission Gigogne.",
+      "timings_sec": { "pop_initial": 0.22, "particles": 0.36, "shrink_pop_start": 0.62, "shrink_pop_dur": 0.18, "return_to_calm": 0.85 },
+      "colors": {
+        "Standard": { "hex": "#91EB82", "rgb": [145, 235, 130] },
+        "Tresor": { "hex": "#FFE036", "rgb": [255, 224, 54] },
+        "BarilTox": { "hex": "#9AF53A", "rgb": [154, 245, 58] },
+        "Gigogne": { "hex": "#FF9CE6", "rgb": [255, 156, 230] }
+      },
+      "audio_keys": ["Zombie_Death", "UI_CapsuleRare", "Zombie_BarilToxSplash", "Zombie_GigognePop"],
+      "roblox_params": { "highlight_count": 0, "shrink_pop_duration": 0.18, "camera_shake": 0, "baril_tox_transparency": "0.54->1" },
+      "textures": [
+        { "texture_key": "FB_ShockRingCartoon_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_ShockRingCartoon_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 1, "size": "0.9->3.4" }, "leger_settings": { "emitCount": 1, "size": "0.81->3.06" } },
+        { "texture_key": "FB_PeaPop_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_PeaPop_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 6 }, "leger_settings": { "emitCount": 3 } },
+        { "texture_key": "IC_CashSpark", "path": "docs/preparation_vfx_beau/textures/finales/icons/IC_CashSpark.png", "size": "256x256", "alpha_mode": "Straight RGBA", "eleve_settings": { "emitCount": 8, "size": "0.50->0.14" }, "leger_settings": { "emitCount": 4, "size": "0.45->0.12" } },
+        { "texture_key": "FB_PopcornBurst_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_PopcornBurst_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 5 }, "leger_settings": { "emitCount": 2 } }
+      ],
+      "budgets_800x360": { "eleve": { "max_concurrent_vfx": 120, "max_billboards": 28, "highlight": 0 }, "leger": { "max_concurrent_vfx": 60, "max_billboards": 14, "highlight": 0 } }
+    }
+  },
+  "evaluation": {
+    "critique_zone_by_zone": {
+      "A": { "core_source": 8.5, "particles": 8.4, "ground_ring": 8.6, "popups_hud": 8.0, "background": 8.8, "avg": 8.46 },
+      "B": { "core_source": 9.3, "particles": 9.4, "ground_ring": 9.1, "popups_hud": 9.2, "background": 9.2, "avg": 9.24 }
+    },
+    "judge_verdict": { "A": "PASS", "B": "PASS" },
+    "technical_audit": { "highlight_global_ok": true, "billboards_ok": true, "network_under_2kbs": true, "mobile_800x360_zero_occlusion": true },
+    "coordinator_recommendation": "PENDING_ARBITRAGE"
+  }
+}

@@ -1,0 +1,376 @@
+{
+  "family_id": "F02",
+  "family_name": "Tir spécial / explosif / zone",
+  "chart_target": "Niveau 4 (Abusé Contrôlé - Profil B)",
+  "subcases_count": 14,
+  "source_diagnostics": [
+    "VFXAssets.Trails manque BeamTexture, AcidTrail et GelTrail (nil dans VFXManager.luau l.2508, l.3510)",
+    "AloeHealBeam (l.2733), BambouSniperLine (l.2813), OrchideeMagnetArc (l.2931) n'ont aucune beam.Texture",
+    "VFXManager SPECIES_VFX_STYLES (l.153-226) contredit VFXConfig.SPECIES_VFX_PROFILES sur 8 espèces",
+    "SparkleBubble sur-utilisé sur OrchideeAimant, OignonPleureur, PimentTurbo, AloeDocteur"
+  ],
+  "gw_references": [
+    { "id": "gw2-01", "principle": "Explosion 3 couches sans fumée grise bloquante" },
+    { "id": "bfn-02", "principle": "Cœur blanc-jaune + lignes de vitesse radiales sur détonation" },
+    { "id": "bfn-03", "principle": "Anneau d'alerte/portée translucide au ras du sol" },
+    { "id": "gw1-x1", "principle": "Cristaux de gel facettés lisibles au sol et sur cible" },
+    { "id": "gw2-x1", "principle": "Éclats losanges de glace contrastés sans cacher la cible" },
+    { "id": "gw2-x3", "principle": "Arcs électriques et éclats directionnels à haute lisibilité" },
+    { "id": "gw1-13", "principle": "Vert acide saturé et gouttelettes nettes sans brouillard" },
+    { "id": "bfn-08", "principle": "Spores localisées translucides autour de la zone" },
+    { "id": "bfn-13", "principle": "Souffle directionnel court qui n'envahit pas les lignes voisines" }
+  ],
+  "subcases": [
+    {
+      "id": "Feu",
+      "species": ["BombaBrainrot", "Element:Feu"],
+      "colors": { "core_hex": "#FFF0A8", "core_rgb": [255, 240, 168], "primary_hex": "#FF6928", "primary_rgb": [255, 105, 40] },
+      "audio_keys": ["Shoot_ThrowWhoosh", "Bomb_Fuse", "Bomb_Explode", "Impact_Fire"],
+      "candidate_a": {
+        "description": "Cloche ~0.45s + double ShockRing + ImpactBurst + FB_CartoonFireBlast_4x4 (<=5 part.) + shake 0.28/0.18s (0 Léger).",
+        "timings_sec": { "anticipation": 0.074, "liberation_flight": 0.45, "impact": 0.38, "return_to_calm": 0.42 },
+        "texture_meta": [
+          { "texture_key": "FB_CartoonFireBlast_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_CartoonFireBlast_4x4.png", "size": "1024x1024 (4x4, 256/cell)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 4, "size": "2.2->4.1", "lifetime": "0.20..0.38", "lightEmission": 0.78 }, "leger_settings": { "emitCount": 2, "size": "1.98->3.69", "lifetime": "0.18..0.34", "lightEmission": 0.78 } }
+        ]
+      },
+      "candidate_b": {
+        "description": "Ajoute FB_ShockRingCartoon_4x4 cranté + SP_ShockStarburst + 6 traits SP_ShardDiamond VelocityParallel, flammes périphériques plus transparentes.",
+        "timings_sec": { "anticipation": 0.074, "liberation_flight": 0.45, "impact": 0.38, "return_to_calm": 0.40 },
+        "roblox_params": { "highlight": 0, "camera_shake_eleve": 0.28, "camera_shake_leger": 0, "arcHeight": 5.8 },
+        "texture_meta": [
+          { "texture_key": "FB_CartoonFireBlast_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_CartoonFireBlast_4x4.png", "size": "1024x1024 (4x4, 256/cell)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 4, "size": "2.2->4.1", "lifetime": "0.20..0.36", "lightEmission": 0.80 }, "leger_settings": { "emitCount": 2, "size": "1.98->3.69", "lifetime": "0.18..0.32", "lightEmission": 0.80 } },
+          { "texture_key": "FB_ShockRingCartoon_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_ShockRingCartoon_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 1, "size": "1.6->5.2", "lifetime": "0.24..0.34" }, "leger_settings": { "emitCount": 1, "size": "1.44->4.68", "lifetime": "0.22..0.30" } },
+          { "texture_key": "SP_ShardDiamond", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShardDiamond.png", "size": "256x256", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 6, "size": "0.35->0", "lifetime": "0.16..0.28" }, "leger_settings": { "emitCount": 3, "size": "0.31->0", "lifetime": "0.14..0.24" } }
+        ]
+      }
+    },
+    {
+      "id": "Gel",
+      "species": ["MentheChill", "Element:Gel"],
+      "colors": { "core_hex": "#FFFFFF", "core_rgb": [255, 255, 255], "primary_hex": "#6AE6FF", "primary_rgb": [106, 230, 255], "secondary_hex": "#82F5C8", "secondary_rgb": [130, 245, 200] },
+      "audio_keys": ["Shoot_MentheChill", "Impact_Ice", "Zombie_CryoFreeze"],
+      "candidate_a": {
+        "description": "Traînée TR_GelTrail + FB_IceCristalShatter_4x4 (2 part.) + IsFrozen rate 8/4.",
+        "timings_sec": { "anticipation": 0.055, "liberation_flight": 0.18, "impact": 0.28, "return_to_calm": 0.34 },
+        "texture_meta": [
+          { "texture_key": "TR_GelTrail", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_GelTrail.png", "size": "256x256 seamless U", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "lifetime": 0.18, "widthScale": "0.9->0" }, "leger_settings": { "lifetime": 0.14, "widthScale": "0.81->0" } },
+          { "texture_key": "FB_IceCristalShatter_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_IceCristalShatter_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 2, "size": "1.1->2.0" }, "leger_settings": { "emitCount": 1, "size": "0.99->1.8" } }
+        ]
+      },
+      "candidate_b": {
+        "description": "TR_GelTrail + FB_IceCristalShatter_4x4 (3 part.) + 4 éclats SP_CrystalFacet_White VelocityParallel + micro-anneau givre translucide à l'entrée en IsFrozen.",
+        "timings_sec": { "anticipation": 0.055, "liberation_flight": 0.18, "impact": 0.28, "return_to_calm": 0.34 },
+        "roblox_params": { "highlight": 0, "camera_shake": 0, "trail_lifetime": 0.18 },
+        "texture_meta": [
+          { "texture_key": "TR_GelTrail", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_GelTrail.png", "size": "256x256 seamless U", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "lifetime": 0.18, "widthScale": "0.95->0" }, "leger_settings": { "lifetime": 0.14, "widthScale": "0.85->0" } },
+          { "texture_key": "FB_IceCristalShatter_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_IceCristalShatter_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 3, "size": "1.2->2.2", "lifetime": "0.20..0.32" }, "leger_settings": { "emitCount": 2, "size": "1.08->1.98", "lifetime": "0.18..0.28" } },
+          { "texture_key": "SP_CrystalFacet_White", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_CrystalFacet_White.png", "size": "256x256", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 4, "size": "0.34->0" }, "leger_settings": { "emitCount": 2, "size": "0.30->0" } }
+        ]
+      }
+    },
+    {
+      "id": "Acide",
+      "species": ["ChampiAcide", "Element:Acide"],
+      "colors": { "core_hex": "#F5FFAA", "core_rgb": [245, 255, 170], "primary_hex": "#A5FF37", "primary_rgb": [165, 255, 55] },
+      "audio_keys": ["Shoot_AcidBubble", "Impact_Acid"],
+      "candidate_a": {
+        "description": "Écrasement chapeau 0.074s, double canon Muzzle_L/R, TR_AcidTrail, FB_AcidToxicBubble_4x4 + flaque translucide >=0.52 (0.38s).",
+        "timings_sec": { "anticipation": 0.074, "liberation_flight": 0.28, "impact": 0.38, "return_to_calm": 0.42 },
+        "texture_meta": [
+          { "texture_key": "TR_AcidTrail", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_AcidTrail.png", "size": "256x256 seamless U", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "lifetime": 0.20, "widthScale": "0.85->0" }, "leger_settings": { "lifetime": 0.16, "widthScale": "0.76->0" } },
+          { "texture_key": "FB_AcidToxicBubble_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_AcidToxicBubble_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 2, "size": "1.2->2.3" }, "leger_settings": { "emitCount": 1, "size": "1.08->2.07" } }
+        ]
+      },
+      "candidate_b": {
+        "description": "TR_AcidTrail + couronne FB_AcidToxicBubble_4x4 + gouttelettes gravitaires + flaque translucide (0.56->1) doublée d'un anneau cranté FB_ShockRingCartoon_4x4.",
+        "timings_sec": { "anticipation": 0.074, "liberation_flight": 0.28, "impact": 0.38, "return_to_calm": 0.42 },
+        "roblox_params": { "highlight": 0, "camera_shake": 0, "puddle_transparency": "0.56->1", "puddle_duration": 0.38 },
+        "texture_meta": [
+          { "texture_key": "TR_AcidTrail", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_AcidTrail.png", "size": "256x256 seamless U", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "lifetime": 0.20, "widthScale": "0.9->0" }, "leger_settings": { "lifetime": 0.16, "widthScale": "0.81->0" } },
+          { "texture_key": "FB_AcidToxicBubble_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_AcidToxicBubble_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 3, "size": "1.35->2.55" }, "leger_settings": { "emitCount": 2, "size": "1.21->2.30" } }
+        ]
+      }
+    },
+    {
+      "id": "Toxique",
+      "species": ["RafflesiaToxique", "Synergy:BioToxique"],
+      "colors": { "core_hex": "#EBFFC3", "core_rgb": [235, 255, 195], "primary_hex": "#AEFF4E", "primary_rgb": [174, 255, 78], "secondary_hex": "#AE44E2", "secondary_rgb": [174, 68, 226] },
+      "audio_keys": ["Impact_Acid", "Shoot_RafflesiaToxique"],
+      "veto_cycle": "B_v1 (nuage 12 part.) VETO pour brouillard -> B_v2 VETO pour anneau beige fade & mélange BioToxique -> Refonte B_v3 : séparation stricte Toxique pur (FB_AcidToxicBubble_4x4 + TR_AcidTrail + #A5FF37/#AE44E2 transp>=0.45 + anneau anti-soin) et BioToxique (FB_HealLeafCross_4x4 uniquement sur soin allié).",
+      "candidate_a": {
+        "description": "Toxique pur : FB_AcidToxicBubble_4x4 (3 part. #A5FF37/#AE44E2, transp 0.45->1) + TR_AcidTrail ; FB_HealLeafCross_4x4 réservé à la synergie BioToxique.",
+        "timings_sec": { "anticipation": 0.055, "liberation": 0.24, "impact": 0.32, "return_to_calm": 0.38 },
+        "texture_meta": [
+          { "texture_key": "FB_AcidToxicBubble_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_AcidToxicBubble_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 3, "transparency": "0.45->1", "lifetime": "0.22..0.32" }, "leger_settings": { "emitCount": 2, "transparency": "0.50->1", "lifetime": "0.20..0.28" } },
+          { "texture_key": "TR_AcidTrail", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_AcidTrail.png", "size": "256x256 seamless U", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "lifetime": 0.18 }, "leger_settings": { "lifetime": 0.14 } },
+          { "texture_key": "FB_HealLeafCross_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_HealLeafCross_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "synergy_heal_only": true, "eleve_settings": { "emitCount": 2, "size": "0.65->1.0" }, "leger_settings": { "emitCount": 1, "size": "0.58->0.9" } }
+        ]
+      },
+      "candidate_b": {
+        "description": "B_v3 : Toxique pur (4 bulles vives #A5FF37/#AE44E2 FB_AcidToxicBubble_4x4 transp 0.45->1 + TR_AcidTrail + anneau anti-soin lime/violet FB_ShockRingCartoon_4x4 transp 0.58->1, zéro brouillard) ; FB_HealLeafCross_4x4 isolé sur BioToxique uniquement.",
+        "timings_sec": { "anticipation": 0.055, "liberation": 0.24, "impact": 0.34, "return_to_calm": 0.38 },
+        "roblox_params": { "highlight": 0, "camera_shake": 0, "zero_opaque_fog": true, "anti_heal_sec": 4.0, "min_transparency": 0.45 },
+        "texture_meta": [
+          { "texture_key": "FB_AcidToxicBubble_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_AcidToxicBubble_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 4, "transparency": "0.45->1", "lifetime": "0.24..0.34" }, "leger_settings": { "emitCount": 2, "transparency": "0.50->1", "lifetime": "0.20..0.30" } },
+          { "texture_key": "TR_AcidTrail", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_AcidTrail.png", "size": "256x256 seamless U", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "lifetime": 0.18 }, "leger_settings": { "lifetime": 0.14 } },
+          { "texture_key": "FB_ShockRingCartoon_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_ShockRingCartoon_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 1, "transparency": "0.58->1" }, "leger_settings": { "emitCount": 1, "transparency": "0.62->1" } },
+          { "texture_key": "FB_HealLeafCross_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_HealLeafCross_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "synergy_heal_only": true, "eleve_settings": { "emitCount": 3, "size": "0.7->1.1" }, "leger_settings": { "emitCount": 2, "size": "0.63->0.99" } }
+        ]
+      }
+    },
+    {
+      "id": "Aimant",
+      "species": ["OrchideeAimant", "Synergy:AimantCristal"],
+      "colors": { "core_hex": "#FFE1FF", "core_rgb": [255, 225, 255], "primary_hex": "#EE48B2", "primary_rgb": [238, 72, 178], "secondary_hex": "#78EBFF", "secondary_rgb": [120, 235, 255] },
+      "audio_keys": ["Shoot_OrchideeAimant", "Orb_Magnet", "Impact_Brainrot"],
+      "candidate_a": {
+        "description": "Ajoute TR_BeamTexture sur OrchideeMagnetArc (l.2931) + FB_MagnetGlitchArc_4x4.",
+        "timings_sec": { "anticipation": 0.06, "liberation_arc": 0.24, "impact": 0.28, "return_to_calm": 0.34 },
+        "texture_meta": [
+          { "texture_key": "TR_BeamTexture", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_BeamTexture.png", "size": "512x256 seamless U", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "width": "0.24->0.02", "textureSpeed": 3.2 }, "leger_settings": { "width": "0.18->0.02", "textureSpeed": 3.2 } },
+          { "texture_key": "FB_MagnetGlitchArc_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_MagnetGlitchArc_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 4, "size": "0.60->1.25" }, "leger_settings": { "emitCount": 2, "size": "0.54->1.12" } }
+        ]
+      },
+      "candidate_b": {
+        "description": "Double Beam sinusoïdal (CurveSize0/1 = ±1.4) avec TR_BeamTexture à textureSpeed=-4.0 (aspiration vers Orb_Top) + FB_MagnetGlitchArc_4x4.",
+        "timings_sec": { "anticipation": 0.06, "liberation_arc": 0.24, "impact": 0.28, "return_to_calm": 0.34 },
+        "roblox_params": { "highlight": 0, "camera_shake": 0, "beam_curve_size": 1.4, "beam_texture_speed": -4.0 },
+        "texture_meta": [
+          { "texture_key": "TR_BeamTexture", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_BeamTexture.png", "size": "512x256 seamless U", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "width": "0.26->0.02", "textureSpeed": -4.0 }, "leger_settings": { "width": "0.20->0.02", "textureSpeed": -4.0 } },
+          { "texture_key": "FB_MagnetGlitchArc_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_MagnetGlitchArc_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 4, "size": "0.65->1.35" }, "leger_settings": { "emitCount": 2, "size": "0.58->1.21" } }
+        ]
+      }
+    },
+    {
+      "id": "Cristal",
+      "species": ["LotusCristal", "Synergy:AimantCristal"],
+      "colors": { "core_hex": "#FFFFFF", "core_rgb": [255, 255, 255], "primary_hex": "#84E8FF", "primary_rgb": [132, 232, 255], "secondary_hex": "#B296FF", "secondary_rgb": [178, 150, 255] },
+      "audio_keys": ["Shoot_LotusCristal", "Impact_Ice"],
+      "candidate_a": {
+        "description": "Corrige SynergyPrismBeam (l.3510) avec TR_BeamTexture + FB_IceCristalShatter_4x4 + SP_PrismaticGlint_White.",
+        "timings_sec": { "anticipation": 0.055, "liberation_ricochet": 0.22, "impact": 0.28, "return_to_calm": 0.35 },
+        "texture_meta": [
+          { "texture_key": "TR_BeamTexture", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_BeamTexture.png", "size": "512x256 seamless U", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "width0": 0.22, "width1": 0.14 }, "leger_settings": { "width0": 0.16, "width1": 0.10 } },
+          { "texture_key": "FB_IceCristalShatter_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_IceCristalShatter_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 2, "size": "1.0->1.9" }, "leger_settings": { "emitCount": 1, "size": "0.9->1.71" } },
+          { "texture_key": "SP_PrismaticGlint_White", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_PrismaticGlint_White.png", "size": "256x256", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 2, "size": "0.7->0" }, "leger_settings": { "emitCount": 1, "size": "0.63->0" } }
+        ]
+      },
+      "candidate_b": {
+        "description": "Beam prismatique cyan->blanc->lavande + SP_PrismaticGlint irisé aux nœuds de ricochet + 3 éclats SP_CrystalFacet_Prism.",
+        "timings_sec": { "anticipation": 0.055, "liberation_ricochet": 0.22, "impact": 0.28, "return_to_calm": 0.35 },
+        "roblox_params": { "highlight": 0, "camera_shake": 0, "ricochet_range_st": 10 },
+        "texture_meta": [
+          { "texture_key": "SP_PrismaticGlint", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_PrismaticGlint.png", "size": "256x256", "alpha_mode": "Straight RGBA, irisé", "eleve_settings": { "emitCount": 2, "size": "0.8->1.4->0" }, "leger_settings": { "emitCount": 1, "size": "0.72->1.26->0" } },
+          { "texture_key": "SP_CrystalFacet_Prism", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_CrystalFacet_Prism.png", "size": "256x256", "alpha_mode": "Straight RGBA, irisé", "eleve_settings": { "emitCount": 3, "size": "0.38->0" }, "leger_settings": { "emitCount": 1, "size": "0.34->0" } }
+        ]
+      }
+    },
+    {
+      "id": "Sonic",
+      "species": ["AnanasBass", "OignonPleureur", "Synergy:ControleSonique"],
+      "colors": { "core_hex": "#E4FDFF", "core_rgb": [228, 253, 255], "primary_hex": "#FFC426", "primary_rgb": [255, 196, 38], "secondary_hex": "#4EEAFF", "secondary_rgb": [78, 234, 255], "oignon_primary_hex": "#E4AEF5", "oignon_primary_rgb": [228, 174, 245], "oignon_tear_hex": "#91E1FF", "oignon_tear_rgb": [145, 225, 255] },
+      "audio_keys": ["Shoot_AnanasBass", "Shoot_OignonPleureur", "Impact_Brainrot"],
+      "candidate_a": {
+        "description": "Unifie couleurs VFXConfig (AnanasBass or + OignonPleureur lavande #E4AEF5) + FB_SonicPulseRing_4x4 + SP_WaterDroplet_Clean + ShockRing sol 0.38s.",
+        "timings_sec": { "anticipation": 0.075, "liberation_wave": 0.38, "impact": 0.30, "return_to_calm": 0.42 },
+        "texture_meta": [
+          { "texture_key": "FB_SonicPulseRing_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_SonicPulseRing_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 2, "size": "1.2->3.8" }, "leger_settings": { "emitCount": 1, "size": "1.08->3.42" } },
+          { "texture_key": "SP_WaterDroplet_Clean", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_WaterDroplet_Clean.png", "size": "256x256", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 3, "size": "0.32->0.08" }, "leger_settings": { "emitCount": 1, "size": "0.28->0.08" } }
+        ]
+      },
+      "candidate_b": {
+        "description": "AnanasBass : triple arc Beam TR_SonicRibbon sur 3 lignes + FB_SonicPulseRing_4x4 ; sous-profil dédié OignonPleureur (#E4AEF5 + croissant recul + 5 larmes SP_WaterDroplet_Clean).",
+        "timings_sec": { "anticipation": 0.075, "liberation_wave": 0.34, "impact": 0.30, "return_to_calm": 0.40 },
+        "roblox_params": { "highlight": 0, "camera_shake": 0, "sonic_lane_radius": 1, "oignon_dedicated_profile": true },
+        "texture_meta": [
+          { "texture_key": "FB_SonicPulseRing_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_SonicPulseRing_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 3, "size": "1.4->4.2" }, "leger_settings": { "emitCount": 2, "size": "1.26->3.78" } },
+          { "texture_key": "TR_SonicRibbon", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_SonicRibbon.png", "size": "256x256 seamless U", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "width": "0.55->0.05", "textureSpeed": 4.0 }, "leger_settings": { "width": "0.45->0.05", "textureSpeed": 4.0 } },
+          { "texture_key": "SP_WaterDroplet_Clean", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_WaterDroplet_Clean.png", "size": "256x256", "alpha_mode": "Straight RGBA", "eleve_settings": { "emitCount": 5, "size": "0.36->0.10" }, "leger_settings": { "emitCount": 2, "size": "0.32->0.08" } }
+        ]
+      }
+    },
+    {
+      "id": "Popcorn",
+      "species": ["AoE:PopcornStun"],
+      "colors": { "core_hex": "#FFFCDB", "core_rgb": [255, 252, 219], "primary_hex": "#FFCE34", "primary_rgb": [255, 206, 52], "secondary_hex": "#FF6928", "secondary_rgb": [255, 105, 40] },
+      "audio_keys": ["Bomb_Explode", "Impact_Fire"],
+      "candidate_a": {
+        "description": "FB_PopcornBurst_4x4 (4 part.) + ShockRing doré 3.4 st (0.28s), 0 shake.",
+        "timings_sec": { "anticipation": 0.055, "liberation": 0.22, "impact": 0.30, "return_to_calm": 0.36 },
+        "texture_meta": [
+          { "texture_key": "FB_PopcornBurst_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_PopcornBurst_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 4, "size": "0.85->1.65" }, "leger_settings": { "emitCount": 2, "size": "0.76->1.48" } }
+        ]
+      },
+      "candidate_b": {
+        "description": "FB_PopcornBurst_4x4 (5 flocons rebondissants) + SP_ShockStarburst + FB_ShockRingCartoon_4x4 r=4.5 st + 2 mini étoiles stun.",
+        "timings_sec": { "anticipation": 0.055, "liberation": 0.22, "impact": 0.30, "return_to_calm": 0.36 },
+        "roblox_params": { "highlight": 0, "camera_shake": 0, "splash_radius_st": 4.5, "stun_duration": 1.5 },
+        "texture_meta": [
+          { "texture_key": "FB_PopcornBurst_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_PopcornBurst_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 5, "size": "0.9->1.75" }, "leger_settings": { "emitCount": 2, "size": "0.81->1.58" } },
+          { "texture_key": "FB_ShockRingCartoon_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_ShockRingCartoon_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 1, "size": "1.2->4.5" }, "leger_settings": { "emitCount": 1, "size": "1.08->4.05" } }
+        ]
+      }
+    },
+    {
+      "id": "Rafflesia",
+      "species": ["RafflesiaToxique"],
+      "colors": { "core_hex": "#EBFFC3", "core_rgb": [235, 255, 195], "primary_hex": "#AEFF4E", "primary_rgb": [174, 255, 78], "secondary_hex": "#AE44E2", "secondary_rgb": [174, 68, 226] },
+      "audio_keys": ["Shoot_RafflesiaToxique", "Impact_Acid"],
+      "veto_cycle": "v1/v2 VETO pour cône triangle jaune-gris plat -> Refonte _v3 : cône étagé de 4 bulles translucides FB_AcidToxicBubble_4x4 + filets TR_AcidTrail + arc anti-soin #AE44E2/#AEFF4E.",
+      "candidate_a": {
+        "description": "Souffle en cône +X SpreadAngle 35° (transp 0.45->1) avec FB_AcidToxicBubble_4x4 + ShockRing lime.",
+        "timings_sec": { "anticipation": 0.06, "liberation_breath": 0.32, "impact": 0.32, "return_to_calm": 0.36 },
+        "texture_meta": [
+          { "texture_key": "FB_AcidToxicBubble_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_AcidToxicBubble_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 4, "transparency": "0.45->1" }, "leger_settings": { "emitCount": 2, "transparency": "0.50->1" } }
+        ]
+      },
+      "candidate_b": {
+        "description": "B_v3 : Cône +X de 3 filets TR_AcidTrail + 4 bulles étagées FB_AcidToxicBubble_4x4 (SpreadAngle 28°, transp 0.46->1) + arc/anneau anti-soin FB_ShockRingCartoon_4x4 violet/lime (transp 0.58->1).",
+        "timings_sec": { "anticipation": 0.06, "liberation_breath": 0.32, "impact": 0.35, "return_to_calm": 0.38 },
+        "roblox_params": { "highlight": 0, "camera_shake": 0, "anti_heal_sec": 4.0, "spread_angle": 28 },
+        "texture_meta": [
+          { "texture_key": "FB_AcidToxicBubble_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_AcidToxicBubble_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 4, "transparency": "0.46->1" }, "leger_settings": { "emitCount": 2, "transparency": "0.50->1" } },
+          { "texture_key": "TR_AcidTrail", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_AcidTrail.png", "size": "256x256 seamless U", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "lifetime": 0.18 }, "leger_settings": { "lifetime": 0.14 } },
+          { "texture_key": "FB_ShockRingCartoon_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_ShockRingCartoon_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 1, "transparency": "0.58->1" }, "leger_settings": { "emitCount": 1, "transparency": "0.62->1" } }
+        ]
+      }
+    },
+    {
+      "id": "Lotus",
+      "species": ["LotusCristal"],
+      "colors": { "core_hex": "#E0F8FF", "core_rgb": [224, 248, 255], "primary_hex": "#84E8FF", "primary_rgb": [132, 232, 255], "secondary_hex": "#B296FF", "secondary_rgb": [178, 150, 255] },
+      "audio_keys": ["Shoot_LotusCristal", "Plant_Fertilize", "Impact_Ice"],
+      "veto_cycle": "v1 VETO car indiscernable de F02.6 Cristal -> Refonte _v2 : anneau géométrique pétales/hexagone prismatique (transp>=0.55) + 3 SP_PrismaticGlint lévitants + indicateur d'aura +20%.",
+      "candidate_a": {
+        "description": "Unifie sur #84E8FF/#B296FF + TR_GelTrail + anneau hexagonal 4.4 st (transp>=0.55) + FB_IceCristalShatter_4x4 + aura +20%.",
+        "timings_sec": { "anticipation": 0.055, "liberation_flight": 0.24, "impact": 0.34, "return_to_calm": 0.38 },
+        "texture_meta": [
+          { "texture_key": "TR_GelTrail", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_GelTrail.png", "size": "256x256 seamless U", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "lifetime": 0.18 }, "leger_settings": { "lifetime": 0.14 } },
+          { "texture_key": "FB_IceCristalShatter_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_IceCristalShatter_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 3, "size": "1.0->2.0" }, "leger_settings": { "emitCount": 2, "size": "0.9->1.8" } }
+        ]
+      },
+      "candidate_b": {
+        "description": "B_v2 : Anneau géométrique pétales/hexagone prismatique translucide (transp 0.58->1, diam 7.5 st) + 3 SP_PrismaticGlint irisés en lévitation (+0.4..1.2 st) + aura +20% dégâts + FB_IceCristalShatter_4x4.",
+        "timings_sec": { "anticipation": 0.055, "liberation_flight": 0.24, "impact": 0.42, "return_to_calm": 0.45 },
+        "roblox_params": { "highlight": 0, "camera_shake": 0, "gel_zone_amplify": 0.20, "slow_duration": 3.0, "hex_petal_ring": true, "min_transparency": 0.55 },
+        "texture_meta": [
+          { "texture_key": "SP_PrismaticGlint", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_PrismaticGlint.png", "size": "256x256", "alpha_mode": "Straight RGBA, irisé", "eleve_settings": { "emitCount": 3, "size": "0.65->0", "levitationY": "0.4..1.2" }, "leger_settings": { "emitCount": 1, "size": "0.58->0" } },
+          { "texture_key": "FB_IceCristalShatter_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_IceCristalShatter_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 3, "size": "1.1->2.1" }, "leger_settings": { "emitCount": 2, "size": "0.99->1.89" } },
+          { "texture_key": "TR_GelTrail", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_GelTrail.png", "size": "256x256 seamless U", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "lifetime": 0.18 }, "leger_settings": { "lifetime": 0.14 } }
+        ]
+      }
+    },
+    {
+      "id": "Piment",
+      "species": ["PimentTurbo"],
+      "colors": { "core_hex": "#FFF0AF", "core_rgb": [255, 240, 175], "primary_hex": "#FF3E2E", "primary_rgb": [255, 62, 46], "secondary_hex": "#FFD428", "secondary_rgb": [255, 212, 40] },
+      "audio_keys": ["Shoot_PimentTurbo", "Bomb_Fuse", "Impact_Fire"],
+      "candidate_a": {
+        "description": "Unifie #FF3E2E/#FFD428 + TR_CleanStreak rouge + remplace SparkleBubble de l'aura cardinale (l.2782) par FB_CartoonFireBlast_4x4.",
+        "timings_sec": { "anticipation": 0.055, "liberation_flight": 0.16, "impact": 0.24, "return_to_calm": 0.30 },
+        "texture_meta": [
+          { "texture_key": "FB_CartoonFireBlast_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_CartoonFireBlast_4x4.png", "size": "1024x1024 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "rate": 6, "size": "0.28->0" }, "leger_settings": { "rate": 3, "size": "0.25->0" } },
+          { "texture_key": "TR_CleanStreak", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_CleanStreak.png", "size": "256x256 seamless U", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "lifetime": 0.15 }, "leger_settings": { "lifetime": 0.12 } }
+        ]
+      },
+      "candidate_b": {
+        "description": "B_v2 : Traînée ardente #FF3E2E TR_CleanStreak + SP_ShardDiamond braises + pulsation d'aura cardinale (+25% vitesse) sur les 4 voisins N/S/E/O (transp 0.64->1) + flammèches.",
+        "timings_sec": { "anticipation": 0.055, "liberation_flight": 0.16, "impact": 0.26, "return_to_calm": 0.36 },
+        "roblox_params": { "highlight": 0, "camera_shake": 0, "aura_speed_bonus": 0.25, "cardinal_neighbors": ["N", "S", "E", "W"] },
+        "texture_meta": [
+          { "texture_key": "FB_CartoonFireBlast_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_CartoonFireBlast_4x4.png", "size": "1024x1024 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "rate": 8, "size": "0.30->0" }, "leger_settings": { "rate": 3, "size": "0.27->0" } },
+          { "texture_key": "TR_CleanStreak", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_CleanStreak.png", "size": "256x256 seamless U", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "lifetime": 0.15 }, "leger_settings": { "lifetime": 0.12 } },
+          { "texture_key": "SP_ShardDiamond", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShardDiamond.png", "size": "256x256", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 3, "size": "0.28->0" }, "leger_settings": { "emitCount": 1, "size": "0.25->0" } }
+        ]
+      }
+    },
+    {
+      "id": "BambouSniper",
+      "species": ["BambouSniper"],
+      "colors": { "core_hex": "#E6FCFF", "core_rgb": [230, 252, 255], "primary_hex": "#44E8FF", "primary_rgb": [68, 232, 255], "secondary_hex": "#48B85C", "secondary_rgb": [72, 184, 92] },
+      "audio_keys": ["Shoot_BambouSniper", "Impact_Crit"],
+      "candidate_a": {
+        "description": "Ajoute TR_BeamTexture sur BambouSniperLine (l.2813) + unifie couleur #44E8FF + FB_PeaPop_4x4.",
+        "timings_sec": { "anticipation": 0.055, "liberation_line": 0.18, "impact": 0.22, "return_to_calm": 0.28 },
+        "texture_meta": [
+          { "texture_key": "TR_BeamTexture", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_BeamTexture.png", "size": "512x256 seamless U", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "width0": 0.18, "width1": 0.06, "duration": 0.18 }, "leger_settings": { "width0": 0.14, "width1": 0.04, "duration": 0.14 } },
+          { "texture_key": "FB_PeaPop_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_PeaPop_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 2, "size": "0.85->1.55" }, "leger_settings": { "emitCount": 1, "size": "0.76->1.40" } }
+        ]
+      },
+      "candidate_b": {
+        "description": "FB_MuzzleStar_4x4 serré + Beam laser précis TR_BeamTexture (Width 0.16->0.01, 0.16s) + SP_ShardDiamond perce-armure à chaque traversée (pierce=2).",
+        "timings_sec": { "anticipation": 0.055, "liberation_line": 0.16, "impact": 0.22, "return_to_calm": 0.28 },
+        "roblox_params": { "highlight": 0, "camera_shake": 0, "projectile_speed": 82, "pierce_count": 2 },
+        "texture_meta": [
+          { "texture_key": "TR_BeamTexture", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_BeamTexture.png", "size": "512x256 seamless U", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "width0": 0.16, "width1": 0.06, "duration": 0.16 }, "leger_settings": { "width0": 0.12, "width1": 0.04, "duration": 0.13 } },
+          { "texture_key": "SP_ShardDiamond", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShardDiamond.png", "size": "256x256", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 4, "size": "0.34->0" }, "leger_settings": { "emitCount": 2, "size": "0.30->0" } }
+        ]
+      }
+    },
+    {
+      "id": "MaisPopcorn",
+      "species": ["MaisPopcorn"],
+      "colors": { "core_hex": "#FFFCD7", "core_rgb": [255, 252, 215], "primary_hex": "#FFCE34", "primary_rgb": [255, 206, 52], "secondary_hex": "#FF6928", "secondary_rgb": [255, 105, 40] },
+      "audio_keys": ["Shoot_MaisPopcorn", "Bomb_Explode", "Impact_Fire"],
+      "veto_cycle": "v1 VETO pour doublon exact avec 2.8 Popcorn -> Refonte _v2 : rythme 4 tirs (lueur charge dorée tirs 1-3 -> grain 1.25x au 4e tir -> FB_PopcornBurst_4x4 + 3 étoiles stun 1.5s, immunité 3.2s).",
+      "candidate_a": {
+        "description": "Tirs 1-3 grain avec charge dorée FB_PeaPop_4x4 ; tir 4 projectile 1.25x + ShockRing + FB_PopcornBurst_4x4 (5 part.) + stun 1.5s.",
+        "timings_sec": { "anticipation": 0.055, "liberation_flight": 0.24, "impact": 0.30, "return_to_calm": 0.36 },
+        "texture_meta": [
+          { "texture_key": "FB_PeaPop_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_PeaPop_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 2, "size": "0.85->1.50" }, "leger_settings": { "emitCount": 1, "size": "0.76->1.35" } },
+          { "texture_key": "FB_PopcornBurst_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_PopcornBurst_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 5, "size": "0.90->1.70" }, "leger_settings": { "emitCount": 2, "size": "0.81->1.53" } }
+        ]
+      },
+      "candidate_b": {
+        "description": "B_v2 : Tirs 1-3 lueur charge dorée croissante ; tir 4 grain beurre 1.25x + TR_CleanStreak or-orange -> FB_PopcornBurst_4x4 + SP_ShockStarburst + FB_ShockRingCartoon_4x4 + 3 étoiles stun (1.5s, immunité 3.2s).",
+        "timings_sec": { "anticipation": 0.055, "liberation_flight": 0.24, "impact": 0.30, "return_to_calm": 0.36 },
+        "roblox_params": { "highlight": 0, "camera_shake": 0, "every_n_shots": 4, "shot4_scale": 1.25, "charge_glow_shots": [1, 2, 3], "stun_sec": 1.5, "immunity_sec": 3.2, "stun_stars": 3 },
+        "texture_meta": [
+          { "texture_key": "FB_PopcornBurst_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_PopcornBurst_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 5, "size": "0.95->1.80" }, "leger_settings": { "emitCount": 2, "size": "0.85->1.62" } },
+          { "texture_key": "FB_PeaPop_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_PeaPop_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 2, "size": "0.85->1.50" }, "leger_settings": { "emitCount": 1, "size": "0.76->1.35" } },
+          { "texture_key": "SP_ShockStarburst", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShockStarburst.png", "size": "256x256", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 1, "size": "1.2->1.9->0" }, "leger_settings": { "emitCount": 1, "size": "1.08->1.71->0" } },
+          { "texture_key": "FB_ShockRingCartoon_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_ShockRingCartoon_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 1, "size": "1.2->4.5" }, "leger_settings": { "emitCount": 1, "size": "1.08->4.05" } },
+          { "texture_key": "TR_CleanStreak", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_CleanStreak.png", "size": "256x256 seamless U", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "lifetime": 0.18, "widthScale": "1.25->0" }, "leger_settings": { "lifetime": 0.14, "widthScale": "1.1->0" } }
+        ]
+      }
+    },
+    {
+      "id": "DioneeCroqueuse",
+      "species": ["DioneeCroqueuse"],
+      "colors": { "core_hex": "#FF82A0", "core_rgb": [255, 130, 160], "primary_hex": "#EB4480", "primary_rgb": [235, 68, 128], "secondary_hex": "#A5FF37", "secondary_rgb": [165, 255, 55] },
+      "audio_keys": ["Shoot_DioneeCroqueuse", "Impact_Crit"],
+      "veto_cycle": "v1 VETO pour bug SP_ChompBiteArc emitCount=2 à ±180° (le sprite contient déjà les 2 mâchoires) -> Refonte _v2 : emitCount=1 horizontal +X avec squash fermeture + indicateur mastication 4.5s.",
+      "candidate_a": {
+        "description": "Unifie #EB4480 + SP_ChompBiteArc unique (emitCount=1 horizontal +X) + FB_PeaPop_4x4 + indicateur mastication 4.5s.",
+        "timings_sec": { "anticipation": 0.075, "liberation_bite": 0.14, "impact": 0.26, "chew": 4.5, "return_to_calm": 0.34 },
+        "texture_meta": [
+          { "texture_key": "SP_ChompBiteArc", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ChompBiteArc.png", "size": "256x256", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 1, "orientation": "horizontal_+X", "size": "1.5->0.8", "lifetime": "0.14..0.18" }, "leger_settings": { "emitCount": 1, "orientation": "horizontal_+X", "size": "1.35->0.72", "lifetime": "0.13..0.16" } },
+          { "texture_key": "FB_PeaPop_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_PeaPop_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 4, "size": "0.95->1.65" }, "leger_settings": { "emitCount": 2, "size": "0.85->1.48" } }
+        ]
+      },
+      "candidate_b": {
+        "description": "B_v2 : 1 sprite horizontal SP_ChompBiteArc (contient déjà mâchoire sup+inf, emitCount=1 strict, squash fermeture 0.14s) + SP_ShockStarburst magenta-lime + 4 crocs SP_ShardDiamond #A5FF37 + indicateur mastication 4.5s.",
+        "timings_sec": { "anticipation": 0.075, "liberation_bite": 0.14, "impact": 0.26, "chew": 4.5, "return_to_calm": 0.34 },
+        "roblox_params": { "highlight": 0, "camera_shake": 0, "melee_range_st": 11, "chew_sec": 4.5, "chomp_emit_count": 1, "chomp_squash_closing": true },
+        "texture_meta": [
+          { "texture_key": "SP_ChompBiteArc", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ChompBiteArc.png", "size": "256x256", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 1, "orientation": "horizontal_+X", "squashClosing": true, "size": "1.65->0.85", "lifetime": "0.14..0.18" }, "leger_settings": { "emitCount": 1, "orientation": "horizontal_+X", "squashClosing": true, "size": "1.48->0.76", "lifetime": "0.13..0.16" } },
+          { "texture_key": "SP_ShardDiamond", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShardDiamond.png", "size": "256x256", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 4, "size": "0.38->0" }, "leger_settings": { "emitCount": 2, "size": "0.34->0" } },
+          { "texture_key": "SP_ShockStarburst", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShockStarburst.png", "size": "256x256", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 1, "size": "1.0->1.6->0" }, "leger_settings": { "emitCount": 1, "size": "0.9->1.44->0" } }
+        ]
+      }
+    }
+  ],
+  "evaluation": {
+    "critique_zone_by_zone": {
+      "A": { "core_source": 8.0, "projectile_trail": 8.4, "ground_ring": 8.2, "popups_hud": 8.5, "background": 8.5, "avg": 8.32 },
+      "B": { "core_source": 9.3, "projectile_trail": 9.4, "ground_ring": 9.1, "popups_hud": 9.0, "background": 9.1, "avg": 9.18 }
+    },
+    "judge_verdict": {
+      "A": "PASS_AFTER_FIXES",
+      "B_v1_Toxique_Rafflesia": "VETO (brouillard trop dense)",
+      "B_v2_v3_All_14": "PASS_AFTER_REDESIGN"
+    },
+    "technical_audit": { "highlight_global_ok": true, "billboards_ok": true, "network_under_2kbs": true, "mobile_800x360_zero_occlusion": true },
+    "coordinator_recommendation": "PENDING_ARBITRAGE"
+  }
+}

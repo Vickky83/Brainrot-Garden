@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>02_barre_plantes — Candidate A (GW2 Brainrot Premium)</title>
+<style>
+  :root {
+    --surface-top: #263B52;
+    --surface-bot: #162332;
+    --surface-inset: #14202E;
+    --surface-card: #24384E;
+    --border-outer: #A9BDC4;
+    --border-inner: #46617A;
+    --border-active: #FFD859;
+    --text-primary: #F4F9FF;
+    --text-secondary: #C2D6EA;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100vw; height: 100vh; overflow: hidden;
+    font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+    color: var(--text-primary); background: #1c321b;
+  }
+
+  .garden-world {
+    position: relative; width: 100%; height: 100%; overflow: hidden;
+    background: linear-gradient(180deg, #52b6f5 0%, #8cd9ff 18%, #5aa340 20%, #448830 56%, #2f6520 100%);
+  }
+  .lawn-grid-wrap {
+    position: absolute; left: 10%; right: 10%; top: 18%; bottom: 36%;
+    perspective: 760px; opacity: 0.9; pointer-events: none;
+  }
+  .lawn-grid {
+    width: 100%; height: 100%; display: grid;
+    grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(5, 1fr); gap: 2px;
+    transform: rotateX(24deg); border: 4px solid #2b591d; border-radius: 8px; background: #2b591d;
+  }
+  .tile.even { background: #5eb843; }
+  .tile.odd { background: #4c9f35; }
+  .tile.target-ghost {
+    background: rgba(255, 216, 89, 0.42); outline: 2.5px dashed #FFD859;
+  }
+
+  .gw2-panel {
+    background: linear-gradient(180deg, var(--surface-top) 0%, var(--surface-bot) 100%);
+    border: 3px solid var(--border-outer); border-radius: 12px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), inset 0 0 0 1.5px var(--border-inner), 0 8px 20px rgba(6,12,20,0.62);
+    position: relative;
+  }
+  .gw2-inset {
+    background: var(--surface-inset); border: 1.5px solid var(--border-inner); border-radius: 9px;
+  }
+  .txt-stroke {
+    text-shadow: -1.5px -1.5px 0 #121E2A, 1.5px -1.5px 0 #121E2A, -1.5px 1.5px 0 #121E2A, 1.5px 1.5px 0 #121E2A, 0 2px 0 #121E2A;
+  }
+  .font-counter { font-family: 'Montserrat', 'Arial Black', sans-serif; font-weight: 900; }
+  .font-cartoon { font-family: 'Fredoka', 'Trebuchet MS', sans-serif; font-weight: 700; }
+
+  /* MINI TOPBAR CONTEXTE */
+  .mini-top {
+    position: absolute; top: 6px; left: 14px; right: 14px; height: 42px;
+    display: flex; align-items: center; justify-content: space-between; padding: 4px 10px; z-index: 15;
+  }
+  .top-left, .top-right { display: flex; align-items: center; gap: 8px; }
+  .res-pill {
+    display: flex; align-items: center; gap: 5px; padding: 2px 9px 2px 5px; height: 30px;
+  }
+  .res-pill img { width: 22px; height: 22px; }
+  .res-val { font-size: 14px; color: #FFD859; }
+  .res-val.cyan { color: #3AE8FF; }
+  .top-hint {
+    font-size: 11px; font-weight: 700; color: #C2D6EA;
+    background: rgba(14,24,36,0.86); padding: 4px 10px; border-radius: 999px; border: 1px solid #46617A;
+  }
+
+  /* PANCARTE BOIS SEEDINFOCARD AU-DESSUS DE LA SÉLECTION */
+  .seed-info-plank {
+    position: absolute; left: 50%; transform: translateX(-50%); bottom: 168px;
+    min-width: 340px; max-width: 500px; padding: 6px 14px; z-index: 25;
+    background: linear-gradient(180deg, #CC945C 0%, #B8824C 55%, #9E6A38 100%);
+    border: 3px solid #593518; border-bottom: 5px solid #3f240e; border-radius: 10px;
+    box-shadow: inset 0 1.5px 0 rgba(255,230,190,0.45), 0 6px 16px rgba(0,0,0,0.55);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .plank-title { font-size: 13px; color: #2A1608; font-weight: 900; line-height: 1.1; }
+  .plank-desc { font-size: 10.5px; color: #3a1f0b; font-weight: 800; line-height: 1.15; }
+  .plank-badges { display: flex; align-items: center; gap: 4px; }
+  .plank-tag {
+    padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 900;
+    background: #1E3044; color: #FFD859; border: 1.5px solid #FFD859; white-space: nowrap;
+  }
+
+  /* BARRE FILTRES + OUTILS ÉPINGLÉS AU-DESSUS DU DOCK */
+  .hotbar-subbar {
+    position: absolute; bottom: 118px; left: 50%; transform: translateX(-50%);
+    width: 632px; max-width: calc(100vw - 24px);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; z-index: 22;
+  }
+  .filter-bar {
+    display: flex; align-items: center; gap: 4px; padding: 3px 6px;
+  }
+  .f-tab {
+    height: 34px; padding: 0 9px; border-radius: 7px;
+    background: #33495F; border: 1.5px solid #46617A; border-bottom: 3px solid #121E2A;
+    color: #C2D6EA; font-size: 10.5px; font-weight: 800;
+    display: flex; align-items: center; gap: 4px; white-space: nowrap;
+  }
+  .f-tab.active {
+    background: #FFD859; color: #261606; border-color: #FFF0A8; border-bottom-color: #B87A14;
+  }
+
+  .pinned-tools { display: flex; align-items: center; gap: 4px; padding: 3px 6px; }
+  .p-tool {
+    height: 38px; min-width: 52px; padding: 0 7px; border-radius: 8px;
+    background: linear-gradient(180deg, #33495F, #203040);
+    border: 1.5px solid #A9BDC4; border-bottom: 3px solid #121E2A;
+    display: flex; align-items: center; gap: 4px;
+    font-size: 10px; font-weight: 800; color: #F4F9FF; white-space: nowrap;
+  }
+  .p-tool.red { background: linear-gradient(180deg, #c23d42, #842125); border-color: #ffa1a4; }
+  .p-tool img { width: 18px; height: 18px; object-fit: contain; }
+  .p-tool b { color: #FFD859; font-size: 10px; }
+
+  /* DOCK PRINCIPAL DES 8 CARTES PLANTES (FOCUS GROS PLAN) */
+  .hotbar-dock {
+    position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+    padding: 7px 9px; display: flex; align-items: flex-end; gap: 5px; z-index: 20;
+  }
+  .leaf-sprig {
+    position: absolute; width: 24px; height: 24px; pointer-events: none; z-index: 25;
+  }
+
+  .p-card {
+    width: 63px; height: 92px; border-radius: 9px;
+    background: linear-gradient(180deg, #283e56 0%, #192838 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 3px 3px 4px; position: relative;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.48);
+  }
+  /* Raretés redondantes par bordure */
+  .rar-commun { border: 2px solid #A5AFC3; border-bottom: 4px solid #596478; }
+  .rar-rare { border: 2.5px double #46A0FF; border-bottom: 4px solid #1e5b9e; }
+  .rar-epique { border: 2.5px solid #B255FF; border-bottom: 4px solid #5d1b96; }
+  .rar-legendaire { border: 2.5px solid #FFC32D; border-bottom: 4px solid #9e7109; }
+  .rar-brainrot { border: 2.5px solid #FF41D2; border-bottom: 4px solid #8F1873; box-shadow: 0 0 10px rgba(255,65,210,0.35); }
+  .rar-hybride {
+    border: 2.5px solid #5FEBC3; border-bottom: 4px solid #B87A14;
+    background: linear-gradient(180deg, #1b4244 0%, #192838 100%);
+  }
+
+  /* État sélectionné (-8px) */
+  .p-card.selected {
+    transform: translateY(-8px);
+    border: 3px solid #FFD859; border-bottom: 5px solid #B87A14;
+    background: linear-gradient(180deg, #3c5672 0%, #24384E 100%);
+    box-shadow: 0 0 16px rgba(255,216,89,0.65), 0 8px 14px rgba(0,0,0,0.6);
+    z-index: 4;
+  }
+  .sel-check {
+    position: absolute; top: -6px; right: -4px; width: 17px; height: 17px; border-radius: 50%;
+    background: #FFD859; color: #261606; border: 1.5px solid #121E2A;
+    font-size: 10px; font-weight: 900; display: flex; align-items: center; justify-content: center;
+  }
+
+  .card-top-row {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+  }
+  .elem-pill {
+    display: flex; align-items: center; gap: 2px;
+    padding: 1px 3px; border-radius: 999px; font-size: 10px;
+    background: rgba(14,22,32,0.88); border: 1px solid #46617A;
+  }
+  .elem-pill img { width: 12px; height: 12px; }
+  .elem-txt { font-size: 10px; font-weight: 800; line-height: 1; }
+  .rar-gem { width: 14px; height: 14px; object-fit: contain; }
+
+  .port-box {
+    width: 40px; height: 38px; display: flex; align-items: center; justify-content: center; position: relative;
+  }
+  .port-box img { width: 38px; height: 38px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.6)); }
+
+  .card-rar-lbl {
+    font-size: 10px; font-weight: 900; line-height: 1; letter-spacing: 0.1px;
+    text-transform: uppercase;
+  }
+  .card-cost-bar {
+    width: 100%; text-align: center; border-radius: 5px;
+    background: #101a24; border: 1px solid #354b63; padding: 1px 0;
+    font-size: 11px; font-weight: 900; color: #FFD859; line-height: 1.05;
+  }
+
+  /* État COOLDOWN */
+  .cd-veil {
+    position: absolute; inset: 0; border-radius: 7px;
+    background: rgba(10, 16, 26, 0.78);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 3;
+  }
+  .cd-sec { font-size: 16px; color: #3AE8FF; }
+  .cd-lbl { font-size: 10px; font-weight: 800; color: #C2D6EA; }
+  .cd-track {
+    position: relative; width: 82%; height: 5px; margin-top: 4px;
+    background: #0a1018; border-radius: 999px; overflow: hidden;
+  }
+  .cd-track > span { display: block; width: 42%; height: 100%; background: #3AE8FF; }
+
+  /* État DÉSACTIVÉ ($ insuffisant) */
+  .p-card.disabled { filter: saturate(0.45); opacity: 0.92; }
+  .reason-pill {
+    position: absolute; top: 44%; left: 3px; right: 3px; transform: translateY(-50%); text-align: center;
+    background: rgba(125,30,34,0.96); border: 1px solid #FF8C90; border-radius: 5px;
+    font-size: 10px; font-weight: 900; color: #F4F9FF; padding: 2px 0; z-index: 3;
+  }
+
+  /* État VERROUILLÉ */
+  .p-card.locked .port-box img { filter: grayscale(0.9) brightness(0.45); }
+  .lock-overlay {
+    position: absolute; inset: 0; border-radius: 7px;
+    background: rgba(10,18,28,0.64);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; z-index: 3;
+  }
+  .lock-overlay img { width: 24px; height: 24px; }
+  .lock-overlay span {
+    font-size: 10px; font-weight: 900; color: #FFD859;
+    background: #121E2A; padding: 1px 4px; border-radius: 4px; border: 1px solid #FFD859;
+  }
+
+  /* SAFE ZONES MOBILE */
+  .safe-thumb, .safe-jump { display: none; }
+  @media (max-width: 900px) {
+    .safe-thumb {
+      display: flex; align-items: center; justify-content: center;
+      position: absolute; left: 10px; bottom: 10px; width: 98px; height: 98px;
+      border-radius: 50%; border: 2px dashed rgba(255,255,255,0.28);
+      background: rgba(18,30,42,0.18); color: rgba(255,255,255,0.45);
+      font-size: 10px; font-weight: 700; z-index: 8; pointer-events: none;
+    }
+    .safe-jump {
+      display: flex; align-items: center; justify-content: center;
+      position: absolute; right: 10px; bottom: 10px; width: 82px; height: 82px;
+      border-radius: 50%; border: 2px dashed rgba(255,255,255,0.28);
+      background: rgba(18,30,42,0.22); color: rgba(255,255,255,0.48);
+      font-size: 10px; font-weight: 800; z-index: 8; pointer-events: none;
+    }
+  }
+
+  /* DESKTOP 1280x720 */
+  @media (min-width: 1100px) {
+    .mini-top { top: 12px; left: 16px; right: 16px; height: 56px; padding: 6px 16px; }
+    .res-pill { height: 40px; }
+    .res-pill img { width: 28px; height: 28px; }
+    .res-val { font-size: 19px; }
+    .top-hint { font-size: 13px; padding: 6px 14px; }
+
+    .seed-info-plank { bottom: 256px; min-width: 520px; max-width: 680px; padding: 10px 18px; }
+    .plank-title { font-size: 18px; }
+    .plank-desc { font-size: 13px; }
+    .plank-tag { font-size: 12px; padding: 3px 10px; }
+
+    .hotbar-subbar { bottom: 194px; width: 980px; }
+    .f-tab { height: 38px; padding: 0 14px; font-size: 13px; }
+    .p-tool { height: 42px; min-width: 82px; padding: 0 11px; font-size: 12px; }
+    .p-tool img { width: 24px; height: 24px; }
+    .p-tool b { font-size: 12px; }
+
+    .hotbar-dock { bottom: 16px; padding: 10px 14px; gap: 10px; }
+    .p-card { width: 104px; height: 146px; padding: 6px 6px 7px; }
+    .elem-pill img { width: 16px; height: 16px; }
+    .elem-txt { font-size: 11px; }
+    .rar-gem { width: 18px; height: 18px; }
+    .port-box { width: 64px; height: 64px; }
+    .port-box img { width: 62px; height: 62px; }
+    .card-rar-lbl { font-size: 12px; }
+    .card-cost-bar { font-size: 15px; padding: 2px 0; }
+    .cd-sec { font-size: 24px; }
+    .cd-lbl, .reason-pill, .lock-overlay span { font-size: 12px; }
+    .lock-overlay img { width: 34px; height: 34px; }
+  }
+</style>
+</head>
+<body>
+<div class="garden-world">
+  <div class="lawn-grid-wrap"><div class="lawn-grid" id="lawnGrid"></div></div>
+
+  <!-- MINI TOPBAR CONTEXTE -->
+  <header class="mini-top gw2-panel">
+    <div class="top-left">
+      <div class="res-pill gw2-inset"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_BrainCash.png" alt="$"><span class="res-val font-counter txt-stroke">255 $</span></div>
+      <div class="res-pill gw2-inset"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_OrganParts.png" alt=""><span class="res-val cyan font-counter txt-stroke">4</span></div>
+    </div>
+    <span class="top-hint">Pose sélectionnée : <b style="color:#FFD859">Cactus TungTung (160 $)</b> • Touche une case libre</span>
+  </header>
+
+  <!-- PANCARTE BOIS SEEDINFOCARD -->
+  <div class="seed-info-plank">
+    <div>
+      <div class="plank-title font-cartoon">Cactus TungTung — RAFALE</div>
+      <div class="plank-desc">Double Deagles perce-armure • 2×28 dmg • Pose 160 $</div>
+    </div>
+    <div class="plank-badges">
+      <span class="plank-tag">⬢ ÉPIQUE</span>
+      <span class="plank-tag" style="color:#C2D6EA; border-color:#96AEBA;">● NEUTRE</span>
+    </div>
+  </div>
+
+  <!-- HOTBARFILTERBAR + OUTILS ÉPINGLÉS -->
+  <div class="hotbar-subbar">
+    <div class="filter-bar gw2-panel">
+      <div class="f-tab active">Tout (8)</div>
+      <div class="f-tab">Graines</div>
+      <div class="f-tab">🧬 Hybrides (1)</div>
+      <div class="f-tab">Outils</div>
+    </div>
+    <div class="pinned-tools gw2-panel">
+      <div class="p-tool"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_Tool_Arrosoir.png" alt=""><span>Arrosoir</span><b>120$</b></div>
+      <div class="p-tool"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_OrbeSolaire.png" alt=""><span>Engrais</span><b>3/3</b></div>
+      <div class="p-tool"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_Hud_Quetes_Codex.png" alt=""><span>Stats</span></div>
+      <div class="p-tool red"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_Tool_Pelle.png" alt=""><span>Pelle</span></div>
+    </div>
+  </div>
+
+  <!-- DOCK PRINCIPAL DES 8 CARTES PLANTES -->
+  <section class="hotbar-dock gw2-panel">
+    <img class="leaf-sprig" style="top:-9px; left:-9px;" src="../../../assets_nano_banana_3/finaux/frames/Deco_LeafSprig_GW2.png" alt="">
+
+    <!-- 1. Normal Commun -->
+    <div class="p-card rar-commun">
+      <div class="card-top-row">
+        <div class="elem-pill"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Neutre.png" alt=""><span class="elem-txt" style="color:#C2D6EA">●</span></div>
+        <img class="rar-gem" src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Commun.png" alt="">
+      </div>
+      <div class="port-box"><img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_TournesolSkibidi.png" alt=""></div>
+      <span class="card-rar-lbl" style="color:#C6D0E0">● COMMUN</span>
+      <div class="card-cost-bar font-counter">50 $</div>
+    </div>
+
+    <!-- 2. Normal Commun -->
+    <div class="p-card rar-commun">
+      <div class="card-top-row">
+        <div class="elem-pill"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Neutre.png" alt=""><span class="elem-txt" style="color:#C2D6EA">●</span></div>
+        <img class="rar-gem" src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Commun.png" alt="">
+      </div>
+      <div class="port-box"><img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_PistoSigma.png" alt=""></div>
+      <span class="card-rar-lbl" style="color:#C6D0E0">● COMMUN</span>
+      <div class="card-cost-bar font-counter">80 $</div>
+    </div>
+
+    <!-- 3. Rare -->
+    <div class="p-card rar-rare">
+      <div class="card-top-row">
+        <div class="elem-pill"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Neutre.png" alt=""><span class="elem-txt" style="color:#C2D6EA">●</span></div>
+        <img class="rar-gem" src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Rare.png" alt="">
+      </div>
+      <div class="port-box"><img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_NoixGigaChad.png" alt=""></div>
+      <span class="card-rar-lbl" style="color:#6BB8FF">◆ RARE</span>
+      <div class="card-cost-bar font-counter">75 $</div>
+    </div>
+
+    <!-- 4. COOLDOWN (voile sombre + secondes + Gel) -->
+    <div class="p-card rar-commun">
+      <div class="card-top-row">
+        <div class="elem-pill"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Gel.png" alt=""><span class="elem-txt" style="color:#7CE6FF">GEL</span></div>
+        <img class="rar-gem" src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Commun.png" alt="">
+      </div>
+      <div class="port-box"><img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_MentheChill.png" alt=""></div>
+      <span class="card-rar-lbl" style="color:#C6D0E0">● COMMUN</span>
+      <div class="card-cost-bar font-counter">90 $</div>
+      <div class="cd-veil">
+        <span class="cd-sec font-counter txt-stroke">4.2s</span>
+        <span class="cd-lbl">RECHARGE</span>
+        <div class="cd-track"><span></span></div>
+      </div>
+    </div>
+
+    <!-- 5. SÉLECTIONNÉ (-8 px + Or + check) -->
+    <div class="p-card rar-epique selected">
+      <span class="sel-check">✓</span>
+      <div class="card-top-row">
+        <div class="elem-pill"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Neutre.png" alt=""><span class="elem-txt" style="color:#C2D6EA">●</span></div>
+        <img class="rar-gem" src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Epique.png" alt="">
+      </div>
+      <div class="port-box"><img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_CactusTungTung.png" alt=""></div>
+      <span class="card-rar-lbl" style="color:#CA85FF">⬢ ÉPIQUE</span>
+      <div class="card-cost-bar font-counter" style="background:#FFD859; color:#261606;">160 $</div>
+    </div>
+
+    <!-- 6. HYBRIDE (x0.65 + Feu) -->
+    <div class="p-card rar-hybride">
+      <div class="card-top-row">
+        <div class="elem-pill"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Feu.png" alt=""><span class="elem-txt" style="color:#FFA04D">FEU</span></div>
+        <span style="font-size:10px; font-weight:900; color:#5FEBC3;">×.65</span>
+      </div>
+      <div class="port-box"><img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_PimentTurbo.png" alt=""></div>
+      <span class="card-rar-lbl" style="color:#5FEBC3">🧬 HYBRIDE</span>
+      <div class="card-cost-bar font-counter" style="color:#5FEBC3">52 $</div>
+    </div>
+
+    <!-- 7. DÉSACTIVÉ ($ insuffisant) -->
+    <div class="p-card rar-legendaire disabled">
+      <div class="card-top-row">
+        <div class="elem-pill"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Feu.png" alt=""><span class="elem-txt" style="color:#FFA04D">FEU</span></div>
+        <img class="rar-gem" src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Legendaire.png" alt="">
+      </div>
+      <div class="port-box"><img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_BombaBrainrot.png" alt=""></div>
+      <span class="card-rar-lbl" style="color:#FFD859">✦ LÉGEND.</span>
+      <div class="card-cost-bar font-counter">300 $</div>
+      <div class="reason-pill">-45 $</div>
+    </div>
+
+    <!-- 8. VERROUILLÉ (Rebirth 1) -->
+    <div class="p-card rar-brainrot locked">
+      <div class="card-top-row">
+        <div class="elem-pill"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Brainrot.png" alt=""><span class="elem-txt" style="color:#C67BFF">🌀</span></div>
+        <img class="rar-gem" src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Brainrot.png" alt="">
+      </div>
+      <div class="port-box"><img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_DragonfruitOmega.png" alt=""></div>
+      <span class="card-rar-lbl" style="color:#FF78E2">⚡ BRAIN.</span>
+      <div class="card-cost-bar font-counter">460 $</div>
+      <div class="lock-overlay">
+        <img src="../../../assets_nano_banana_3/finaux/icons/Icon_Lock_Padlock.png" alt="">
+        <span>Rebirth 1</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="safe-thumb">Stick</div>
+  <div class="safe-jump">Saut</div>
+</div>
+<script>
+  const g = document.getElementById('lawnGrid');
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 9; c++) {
+      const d = document.createElement('div');
+      let cls = 'tile ' + ((r + c) % 2 === 0 ? 'even' : 'odd');
+      if (r === 2 && c === 3) cls += ' target-ghost';
+      d.className = cls; g.appendChild(d);
+    }
+  }
+</script>
+</body>
+</html>

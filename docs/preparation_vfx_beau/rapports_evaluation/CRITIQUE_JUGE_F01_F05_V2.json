@@ -1,0 +1,337 @@
+{
+  "audit_meta": {
+    "round": 2,
+    "roles": ["Agent Critique Zone par Zone", "Agent Juge Beauté/Fun (Droit de VETO)"],
+    "scope": "F01-F05 (incluant les 14 sous-cas de F02)",
+    "cold_start_reaudit_post_v2_v3": true,
+    "no_game_files_modified": true,
+    "inspected_artifacts": [
+      "docs/CHARTE_JUICE_VFX_ANIMATIONS.md",
+      "SPEC.md",
+      "docs/preparation_vfx_beau/rapports_evaluation/CRITIQUE_JUGE_F01_F05.json",
+      "docs/preparation_vfx_beau/familles/F01_tir_normal.md/.json",
+      "docs/preparation_vfx_beau/familles/F02_tir_special_zone.md/.json",
+      "docs/preparation_vfx_beau/familles/F03_zombie_touche.md/.json",
+      "docs/preparation_vfx_beau/familles/F04_zombie_mort.md/.json",
+      "docs/preparation_vfx_beau/familles/F05_boss_miniboss.md/.json",
+      "docs/preparation_vfx_beau/prototypes/F01_05_VFXProfiles.luau",
+      "docs/preparation_vfx_beau/prototypes/F01_05_CombatVFXProto.luau",
+      "docs/preparation_vfx_beau/planches/planche_F01_tir_normal.png",
+      "docs/preparation_vfx_beau/planches/planche_F02_elements_feu_gel_acide_tox_aimant.png",
+      "docs/preparation_vfx_beau/planches/planche_F02_plantes_cristal_sonic_popcorn_rafflesia_lotus_piment_bambou_mais_dionee.png",
+      "docs/preparation_vfx_beau/planches/planche_F03_zombie_touche.png",
+      "docs/preparation_vfx_beau/planches/planche_F04_zombie_mort.png",
+      "docs/preparation_vfx_beau/planches/planche_F05_boss_miniboss.png"
+    ]
+  },
+  "governance_and_code_verification": {
+    "premature_retenu_labels_remaining": 0,
+    "all_6_boards_neutral_headers": true,
+    "all_json_pending_arbitrage": true,
+    "combat_proto_textures_wired": true,
+    "combat_proto_beams_wired": true,
+    "combat_proto_trove_leak_fixed": true,
+    "chomp_bite_arc_emit_count_fixed_to_1": true,
+    "toxique_biotoxique_separated": true,
+    "oignon_pleureur_dedicated_profile": true,
+    "mais_popcorn_4shot_differentiated": true,
+    "minor_doc_sync_notes": [
+      "F01_tir_normal.md §5.1-5.2 (l.181, l.189) mentionne encore d'anciens MuzzleSparks sans texture sur A alors que CombatVFXProto et planche_F01 utilisent désormais SP_ShardDiamond + FB_MuzzleStar_4x4.",
+      "F05_boss_miniboss.md §5.2 (l.169) indique A (PASS) alors que A omet toujours le télégraphe sol Titan 1.0s (VETO maintenu par le Juge)."
+    ]
+  },
+  "round1_veto_resolution": {
+    "F01_A": "RESOLVED_PASS",
+    "F02_4_Toxique_B_v3": "RESOLVED_PASS",
+    "F02_7_OignonPleureur_v2": "RESOLVED_PASS",
+    "F02_9_Rafflesia_v3": "RESOLVED_PASS",
+    "F02_10_Lotus_v2": "RESOLVED_PASS",
+    "F02_11_Piment_v2": "RESOLVED_PASS",
+    "F02_13_MaisPopcorn_v2": "RESOLVED_PASS",
+    "F02_14_Dionee_v2": "RESOLVED_PASS",
+    "F05_B_labels_vignette_v2": "RESOLVED_PASS",
+    "F05_A_no_titan_telegraph": "STILL_VETOED"
+  },
+  "families": {
+    "F01": {
+      "name": "Tir normal de plante",
+      "candidate_a": {
+        "scores": { "core_source": 7.8, "projectile_trail": 8.0, "ground_ring": 9.2, "popups_hud": 7.5, "background": 7.3 },
+        "avg": 7.96,
+        "verdict": "PASS",
+        "feedback": "Carrés blancs éliminés dans CombatVFXProto (FB_MuzzleStar_4x4 + SP_ShardDiamond + FB_PeaPop_4x4) et traînée effilée propre sur planche_F01 ; reste plus sage que B."
+      },
+      "candidate_b": {
+        "scores": { "core_source": 9.2, "projectile_trail": 9.1, "ground_ring": 9.4, "popups_hud": 8.9, "background": 8.9 },
+        "avg": 9.10,
+        "verdict": "PASS",
+        "feedback": "Signature directionnelle GW2/BfN nette (VelocityParallel + SP_ShockStarburst), 0 ShockRing sur H, zéro occlusion HUD 800x360."
+      },
+      "coordinator_recommendation": {
+        "recommended": "B",
+        "rationale": "Nettement plus nerveuse et directionnelle sur mobile 800x360 sans voler la vedette aux capacités spéciales."
+      }
+    },
+    "F02": {
+      "Feu": {
+        "candidate_a": {
+          "scores": { "core_source": 7.8, "projectile_trail": 8.0, "ground_ring": 8.1, "popups_hud": 8.0, "background": 8.1 },
+          "avg": 8.00,
+          "verdict": "PASS",
+          "feedback": "Explosion et double ShockRing propres sur planche_F02 (1/2)."
+        },
+        "candidate_b": {
+          "scores": { "core_source": 9.1, "projectile_trail": 9.0, "ground_ring": 9.1, "popups_hud": 8.9, "background": 9.1 },
+          "avg": 9.04,
+          "verdict": "PASS",
+          "feedback": "FB_CartoonFireBlast_4x4 + cœur #FFF0A8 + FB_ShockRingCartoon_4x4 + SP_ShardDiamond parfaitement lisibles et transparents."
+        },
+        "coordinator_recommendation": { "recommended": "B", "rationale": "Lisibilité maximale façon gw2-01/bfn-02 sans fumée opaque." }
+      },
+      "Gel": {
+        "candidate_a": {
+          "scores": { "core_source": 7.8, "projectile_trail": 8.2, "ground_ring": 7.9, "popups_hud": 8.0, "background": 7.9 },
+          "avg": 7.96,
+          "verdict": "PASS",
+          "feedback": "TR_GelTrail et FB_IceCristalShatter_4x4 conformes."
+        },
+        "candidate_b": {
+          "scores": { "core_source": 9.1, "projectile_trail": 9.2, "ground_ring": 9.2, "popups_hud": 9.0, "background": 9.1 },
+          "avg": 9.12,
+          "verdict": "PASS",
+          "feedback": "SP_CrystalFacet_White + micro-anneau givre sur entrée IsFrozen uniquement, excellent contraste gw1-x1/gw2-x1."
+        },
+        "coordinator_recommendation": { "recommended": "B", "rationale": "État IsFrozen lisible sans texte." }
+      },
+      "Acide": {
+        "candidate_a": {
+          "scores": { "core_source": 7.8, "projectile_trail": 8.0, "ground_ring": 7.5, "popups_hud": 7.8, "background": 7.9 },
+          "avg": 7.80,
+          "verdict": "PASS",
+          "feedback": "TR_AcidTrail + flaque désormais translucide."
+        },
+        "candidate_b": {
+          "scores": { "core_source": 8.9, "projectile_trail": 9.0, "ground_ring": 8.6, "popups_hud": 8.8, "background": 8.9 },
+          "avg": 8.84,
+          "verdict": "PASS",
+          "feedback": "Gouttelettes gravitaires + anneau cranté FB_ShockRingCartoon_4x4 + flaque 0.56->1 très propres."
+        },
+        "coordinator_recommendation": { "recommended": "B", "rationale": "Meilleure silhouette d'éclaboussure sans couvrir le terrain." }
+      },
+      "Toxique": {
+        "candidate_a": {
+          "scores": { "core_source": 7.7, "projectile_trail": 7.8, "ground_ring": 7.6, "popups_hud": 7.7, "background": 7.8 },
+          "avg": 7.72,
+          "verdict": "PASS",
+          "feedback": "Toxique pur désormais séparé de BioToxique et doté de TR_AcidTrail."
+        },
+        "candidate_b": {
+          "scores": { "core_source": 8.9, "projectile_trail": 8.8, "ground_ring": 8.8, "popups_hud": 8.6, "background": 8.9 },
+          "avg": 8.80,
+          "verdict": "PASS",
+          "feedback": "Refonte _v3 validée : bulles #A5FF37/#AE44E2 (transp >=0.45), double anneau anti-soin lisible sur planche_F02 (1/2), 0 brouillard opaque, BioToxique isolé."
+        },
+        "coordinator_recommendation": { "recommended": "B", "rationale": "Seule proposition donnant une lecture anti-soin nette sans brouillard." }
+      },
+      "Aimant": {
+        "candidate_a": {
+          "scores": { "core_source": 7.6, "projectile_trail": 7.8, "ground_ring": 7.9, "popups_hud": 7.7, "background": 7.8 },
+          "avg": 7.76,
+          "verdict": "PASS",
+          "feedback": "Corrige TR_BeamTexture sur OrchideeMagnetArc."
+        },
+        "candidate_b": {
+          "scores": { "core_source": 9.0, "projectile_trail": 9.4, "ground_ring": 8.9, "popups_hud": 9.1, "background": 9.1 },
+          "avg": 9.10,
+          "verdict": "PASS",
+          "feedback": "Double Beam sinusoïdal (±1.4, speed -4.0) + IC_ShieldBreak parfaitement rendu sur planche_F02 (1/2)."
+        },
+        "coordinator_recommendation": { "recommended": "B", "rationale": "Lecture immédiate du sens d'aspiration vers la plante." }
+      },
+      "Cristal": {
+        "candidate_a": {
+          "scores": { "core_source": 7.5, "projectile_trail": 7.7, "ground_ring": 7.4, "popups_hud": 7.5, "background": 7.7 },
+          "avg": 7.56,
+          "verdict": "PASS",
+          "feedback": "Corrige SynergyPrismBeam nil avec TR_BeamTexture et SP_PrismaticGlint_White."
+        },
+        "candidate_b": {
+          "scores": { "core_source": 8.8, "projectile_trail": 9.1, "ground_ring": 8.6, "popups_hud": 8.8, "background": 9.0 },
+          "avg": 8.86,
+          "verdict": "PASS",
+          "feedback": "Ricochet entre 2 zombies très clair sur planche_F02 (2/2) avec SP_PrismaticGlint irisé et SP_CrystalFacet_Prism."
+        },
+        "coordinator_recommendation": { "recommended": "B", "rationale": "Différenciation claire vis-à-vis du Gel et de Lotus zone." }
+      },
+      "Sonic": {
+        "candidate_a": {
+          "scores": { "core_source": 7.6, "projectile_trail": 7.4, "ground_ring": 7.6, "popups_hud": 7.6, "background": 7.6 },
+          "avg": 7.56,
+          "verdict": "PASS",
+          "feedback": "Couleurs OignonPleureur alignées + SP_WaterDroplet_Clean."
+        },
+        "candidate_b": {
+          "scores": { "core_source": 8.9, "projectile_trail": 9.2, "ground_ring": 8.8, "popups_hud": 8.8, "background": 9.0 },
+          "avg": 8.94,
+          "verdict": "PASS",
+          "feedback": "Triple arc TR_SonicRibbon sur 3 lignes (AnanasBass) + profil dédié OignonPleureur (#E4AEF5 + 5 larmes SP_WaterDroplet_Clean) vérifiés dans VFXProfiles, CombatVFXProto et planche."
+        },
+        "coordinator_recommendation": { "recommended": "B", "rationale": "Couvre fidèlement à la fois le balayage 3 lignes et l'identité larme d'OignonPleureur." }
+      },
+      "Popcorn": {
+        "candidate_a": {
+          "scores": { "core_source": 7.5, "projectile_trail": 7.6, "ground_ring": 7.8, "popups_hud": 7.6, "background": 7.7 },
+          "avg": 7.64,
+          "verdict": "PASS",
+          "feedback": "FB_PopcornBurst_4x4 propre pour détonation AoE générique."
+        },
+        "candidate_b": {
+          "scores": { "core_source": 8.7, "projectile_trail": 8.7, "ground_ring": 8.8, "popups_hud": 8.6, "background": 8.8 },
+          "avg": 8.72,
+          "verdict": "PASS",
+          "feedback": "Flocons gravitaires + SP_ShockStarburst + FB_ShockRingCartoon_4x4 très lisibles."
+        },
+        "coordinator_recommendation": { "recommended": "B", "rationale": "Meilleur impact comic AoE sans camera shake." }
+      },
+      "Rafflesia": {
+        "candidate_a": {
+          "scores": { "core_source": 7.5, "projectile_trail": 7.6, "ground_ring": 7.4, "popups_hud": 7.6, "background": 7.6 },
+          "avg": 7.54,
+          "verdict": "PASS",
+          "feedback": "Cône opaque supprimé sur la planche, souffle de bulles propre."
+        },
+        "candidate_b": {
+          "scores": { "core_source": 8.8, "projectile_trail": 8.9, "ground_ring": 8.6, "popups_hud": 8.6, "background": 8.9 },
+          "avg": 8.76,
+          "verdict": "PASS",
+          "feedback": "Refonte _v3 validée : éventail +X de TR_AcidTrail + 4 bulles bicolores + anneau anti-soin recalibré hors du label."
+        },
+        "coordinator_recommendation": { "recommended": "B", "rationale": "Souffle directionnel bfn-13 sans occlusion ni chevauchement UI." }
+      },
+      "Lotus": {
+        "candidate_a": {
+          "scores": { "core_source": 7.4, "projectile_trail": 7.6, "ground_ring": 7.4, "popups_hud": 7.5, "background": 7.6 },
+          "avg": 7.50,
+          "verdict": "PASS",
+          "feedback": "Anneau hexagonal + indicateur +20% ajoutés."
+        },
+        "candidate_b": {
+          "scores": { "core_source": 8.9, "projectile_trail": 8.8, "ground_ring": 9.0, "popups_hud": 8.7, "background": 8.9 },
+          "avg": 8.86,
+          "verdict": "PASS",
+          "feedback": "Refonte _v2 validée : anneau hexagonal à pétales cyan-lavande + 3 SP_PrismaticGlint lévitants + tag +20% ZONE dans CombatVFXProto et planche."
+        },
+        "coordinator_recommendation": { "recommended": "B", "rationale": "Ne peut plus être confondue avec F02.6 Cristal." }
+      },
+      "Piment": {
+        "candidate_a": {
+          "scores": { "core_source": 7.4, "projectile_trail": 7.6, "ground_ring": 7.1, "popups_hud": 7.5, "background": 7.7 },
+          "avg": 7.46,
+          "verdict": "PASS",
+          "feedback": "Unifie rouge #FF3E2E et remplace SparkleBubble."
+        },
+        "candidate_b": {
+          "scores": { "core_source": 8.8, "projectile_trail": 8.8, "ground_ring": 9.1, "popups_hud": 8.7, "background": 8.8 },
+          "avg": 8.84,
+          "verdict": "PASS",
+          "feedback": "Polish _v2 validé : 4 anneaux cardinaux N/S/E/O + +25% NSEO implémentés dans CombatVFXProto et rendus clairement sur planche_F02 (2/2)."
+        },
+        "coordinator_recommendation": { "recommended": "B", "rationale": "Seule candidate rendant lisible la portée cardinale +25%." }
+      },
+      "BambouSniper": {
+        "candidate_a": {
+          "scores": { "core_source": 7.8, "projectile_trail": 7.9, "ground_ring": 8.1, "popups_hud": 7.8, "background": 7.9 },
+          "avg": 7.90,
+          "verdict": "PASS",
+          "feedback": "Assigne TR_BeamTexture sur BambouSniperLine et unifie #44E8FF."
+        },
+        "candidate_b": {
+          "scores": { "core_source": 9.1, "projectile_trail": 9.2, "ground_ring": 8.9, "popups_hud": 8.9, "background": 8.9 },
+          "avg": 9.00,
+          "verdict": "PASS",
+          "feedback": "Laser précis + double traversée pierce=2 clairement illustrée avec 2 zombies et éclats SP_ShardDiamond."
+        },
+        "coordinator_recommendation": { "recommended": "B", "rationale": "Lecture sniper haute précision conforme gw2-02." }
+      },
+      "MaisPopcorn": {
+        "candidate_a": {
+          "scores": { "core_source": 7.5, "projectile_trail": 7.6, "ground_ring": 7.6, "popups_hud": 7.7, "background": 7.7 },
+          "avg": 7.62,
+          "verdict": "PASS",
+          "feedback": "Tirs 1-3 avec charge dorée + tir 4 1.25x + stun."
+        },
+        "candidate_b": {
+          "scores": { "core_source": 8.7, "projectile_trail": 8.8, "ground_ring": 8.7, "popups_hud": 8.8, "background": 8.7 },
+          "avg": 8.74,
+          "verdict": "PASS",
+          "feedback": "Refonte _v2 validée : compteur 4 tirs CHARGE 1/3..3/3, grain 1.25x, SP_ShockStarburst et 3 étoiles stun tournoyantes."
+        },
+        "coordinator_recommendation": { "recommended": "B", "rationale": "Rompt totalement le doublon avec F02.8 Popcorn." }
+      },
+      "DioneeCroqueuse": {
+        "candidate_a": {
+          "scores": { "core_source": 7.6, "projectile_trail": 7.5, "ground_ring": 7.8, "popups_hud": 7.6, "background": 7.7 },
+          "avg": 7.64,
+          "verdict": "PASS",
+          "feedback": "Corrigée à SP_ChompBiteArc emitCount=1 horizontal +X + indicateur mastication 4.5s."
+        },
+        "candidate_b": {
+          "scores": { "core_source": 9.0, "projectile_trail": 8.8, "ground_ring": 9.0, "popups_hud": 8.8, "background": 8.9 },
+          "avg": 8.90,
+          "verdict": "PASS",
+          "feedback": "Refonte _v2 validée : 1 sprite horizontal SP_ChompBiteArc squash fermeture + 4 crocs #A5FF37 + SP_ShockStarburst + MASTICATION 4.5s."
+        },
+        "coordinator_recommendation": { "recommended": "B", "rationale": "Cohérence totale entre sprite, spec, proto et planche." }
+      }
+    },
+    "F03": {
+      "name": "Zombie touché",
+      "candidate_a": {
+        "scores": { "core_source": 8.5, "projectile_trail": 8.2, "ground_ring": 8.8, "popups_hud": 8.4, "background": 8.3 },
+        "avg": 8.44,
+        "verdict": "PASS",
+        "feedback": "0 Highlight, flash SurfaceAppearance.Color 0.075s, badges IC_CritStarBadge/IC_ShieldBreak et 5 cas rendus proprement."
+      },
+      "candidate_b": {
+        "scores": { "core_source": 9.3, "projectile_trail": 9.4, "ground_ring": 9.2, "popups_hud": 9.2, "background": 9.1 },
+        "avg": 9.24,
+        "verdict": "PASS",
+        "feedback": "6 réactions immédiatement lisibles (SP_CrystalFacet_White S brisé, SP_PrismaticGlint Miroir, Fumee translucide >=0.56, ChefMetal acier, badges PNG) sur planche_F03 et CombatVFXProto."
+      },
+      "coordinator_recommendation": { "recommended": "B", "rationale": "Feedback tactile supérieur sur les 6 sous-types sans bouillie visuelle." }
+    },
+    "F04": {
+      "name": "Zombie mort",
+      "candidate_a": {
+        "scores": { "core_source": 8.3, "projectile_trail": 8.2, "ground_ring": 8.4, "popups_hud": 8.2, "background": 8.5 },
+        "avg": 8.32,
+        "verdict": "PASS",
+        "feedback": "Shrink-pop 0.18s, IC_CashSpark et double teinte BarilTox présents sur planche_F04."
+      },
+      "candidate_b": {
+        "scores": { "core_source": 9.3, "projectile_trail": 9.4, "ground_ring": 9.1, "popups_hud": 9.1, "background": 9.2 },
+        "avg": 9.22,
+        "verdict": "PASS",
+        "feedback": "Vanquish GW2 complet : IC_CashSpark + SP_PrismaticGlint sur Trésor, anneau lime+violet #732DB9 sur BarilTox, scission Gigogne 1->2 + vecteurs latéraux."
+      },
+      "coordinator_recommendation": { "recommended": "B", "rationale": "Meilleure lisibilité des morts spéciales et récompenses." }
+    },
+    "F05": {
+      "name": "Boss & Mini-Boss",
+      "candidate_a": {
+        "scores": { "core_source": 7.0, "projectile_trail": 7.2, "ground_ring": 4.5, "popups_hud": 7.0, "background": 6.8 },
+        "avg": 6.50,
+        "verdict": "VETO",
+        "blocking_reason": "Aucun télégraphe sol pendant la charge 1.0s ZAnticipate du ZombieTitanChantier (CombatVFXProto l.1095 & planche_F05) : attaque punitive/confuse sur mobile 800x360, malgré la mention erronée A (PASS) dans F05_boss_miniboss.md l.169.",
+        "feedback": "Incomplète pour le Titan ; arrivée Boss trop sage."
+      },
+      "candidate_b": {
+        "scores": { "core_source": 9.3, "projectile_trail": 9.2, "ground_ring": 9.2, "popups_hud": 9.1, "background": 9.1 },
+        "avg": 9.18,
+        "verdict": "PASS",
+        "feedback": "Polish _v2 validé : télégraphe sol Titan 2 cases avec bandeau sombre lisible, BossArrivalBeam vertical, gravats paraboliques, 3 étoiles + IC_CritStarBadge sur ETOURDIE!, et BossVignetteOverlay >=0.76/0.86 sans occlusion 800x360."
+      },
+      "coordinator_recommendation": { "recommended": "B", "rationale": "Seule candidate passant le seuil de lisibilité mobile grâce au télégraphe Titan et à la vignette contrôlée." }
+    }
+  }
+}

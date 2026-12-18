@@ -1,0 +1,33 @@
+{
+  "name": "BrainrotGarden",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$ignoreUnknownInstances": true,
+      "Shared": {
+        "$path": "src/shared",
+        "$ignoreUnknownInstances": true
+      }
+    },
+    "ServerScriptService": {
+      "$ignoreUnknownInstances": true,
+      "Modules": {
+        "$path": "src/server",
+        "$ignoreUnknownInstances": true
+      }
+    },
+    "StarterPlayer": {
+      "$ignoreUnknownInstances": true,
+      "StarterPlayerScripts": {
+        "$ignoreUnknownInstances": true,
+        "GardenClient": {
+          "$path": "src/client/GardenClient.client.luau"
+        },
+        "Modules": {
+          "$path": "src/client/modules",
+          "$ignoreUnknownInstances": true
+        }
+      }
+    }
+  }
+}

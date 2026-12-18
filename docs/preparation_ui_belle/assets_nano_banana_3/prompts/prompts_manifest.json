@@ -1,0 +1,855 @@
+{
+  "version": "1.0.0",
+  "project": "Brainrot Garden — Refonte UI Préparatoire Isolée",
+  "total_sheets": 15,
+  "waves": 3,
+  "sheets_per_wave": 5,
+  "sheets": [
+    {
+      "id": "nb3_01_frames_panels",
+      "wave": 1,
+      "filename": "nb3_grid_frames_panels.png",
+      "aspect_ratio": "1:1",
+      "grid_cols": 2,
+      "grid_rows": 2,
+      "bg_key": "#FF00FF",
+      "prompt": "2x2 evenly spaced game UI asset grid on a flat solid pure magenta #FF00FF background, no grid lines, no shadows on background, no text, no letters, no numbers. Cartoon premium stylized vector-3D UI frames with crisp dark navy #121E2A outlines and clean beveled highlights. Top-left: square 9-slice UI panel frame in brushed mint-steel metallic trim with subtle corner rivets around a solid deep slate #1C2B3A interior. Top-right: recessed inset square UI container frame in dark slate #16222E with soft inner bevel and steel-blue rim. Bottom-left: active selected square card slot frame with thick glowing warm gold #FFD859 border and bright chamfered corners around a dark slate center. Bottom-right: stylized cartoon warm wood plank header banner with brushed steel end-caps and metal rivets. Clean sharp edges, generous padding around each item.",
+      "outputs": [
+        {
+          "name": "Panel_GW2_Steel",
+          "cell": [1, 1],
+          "final_path": "finaux/frames/Panel_GW2_Steel.png",
+          "target_size": [256, 256],
+          "slice_center": [56, 56, 200, 200],
+          "states": ["normal"],
+          "consumers": ["01_hud_combat", "03_boutique", "04_labo", "05_codex", "06_game_over", "07_recompenses", "08_parametres", "09_tutoriel", "10_ecrans_futurs"]
+        },
+        {
+          "name": "Panel_GW2_Inset",
+          "cell": [2, 1],
+          "final_path": "finaux/frames/Panel_GW2_Inset.png",
+          "target_size": [256, 256],
+          "slice_center": [36, 36, 220, 220],
+          "states": ["normal", "verrouille"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex", "06_game_over", "08_parametres", "10_ecrans_futurs"]
+        },
+        {
+          "name": "Slot_GW2_Gold",
+          "cell": [1, 2],
+          "final_path": "finaux/frames/Slot_GW2_Gold.png",
+          "target_size": [256, 256],
+          "slice_center": [44, 44, 212, 212],
+          "states": ["selectionne", "recompense"],
+          "consumers": ["02_barre_plantes", "03_boutique", "04_labo", "05_codex", "07_recompenses", "10_ecrans_futurs"]
+        },
+        {
+          "name": "WoodPlank_GW2",
+          "cell": [2, 2],
+          "final_path": "finaux/frames/WoodPlank_GW2.png",
+          "target_size": [512, 128],
+          "slice_center": [56, 30, 456, 82],
+          "states": ["normal"],
+          "consumers": ["02_barre_plantes", "05_codex", "09_tutoriel", "10_ecrans_futurs"]
+        }
+      ]
+    },
+    {
+      "id": "nb3_02_buttons_cta",
+      "wave": 1,
+      "filename": "nb3_grid_buttons_cta.png",
+      "aspect_ratio": "1:1",
+      "grid_cols": 2,
+      "grid_rows": 2,
+      "bg_key": "#FF00FF",
+      "prompt": "2x2 evenly spaced game UI button grid on a flat solid pure magenta #FF00FF background, no grid lines, no shadows on background, no text, no letters, no numbers. Stylized cartoon premium Roblox game UI buttons with crisp dark #121E2A outline, clean top specular bevel and glossy rim. Top-left: wide horizontal pill-rectangle CTA button in vibrant garden green #49C652 with bright lime top highlight. Top-right: wide horizontal pill-rectangle CTA button in warm golden yellow #FFD859 with rich amber bevel. Bottom-left: wide horizontal pill-rectangle neutral button in matte slate blue #33495F with brushed mint-steel trim. Bottom-right: square rounded close button in coral red #D04448 framed with riveted mint-steel border and a bold crisp white X symbol in the center. Sharp edges, high contrast, generous margin inside each cell.",
+      "outputs": [
+        {
+          "name": "Btn_GW2_Green",
+          "cell": [1, 1],
+          "final_path": "finaux/frames/Btn_GW2_Green.png",
+          "target_size": [512, 160],
+          "slice_center": [54, 34, 458, 94],
+          "states": ["normal", "recompense"],
+          "consumers": ["01_hud_combat", "03_boutique", "04_labo", "06_game_over", "07_recompenses", "10_ecrans_futurs"]
+        },
+        {
+          "name": "Btn_GW2_Gold",
+          "cell": [2, 1],
+          "final_path": "finaux/frames/Btn_GW2_Gold.png",
+          "target_size": [512, 160],
+          "slice_center": [54, 34, 458, 94],
+          "states": ["selectionne", "alerte"],
+          "consumers": ["01_hud_combat", "03_boutique", "04_labo", "06_game_over", "07_recompenses", "09_tutoriel", "10_ecrans_futurs"]
+        },
+        {
+          "name": "Btn_GW2_Slate",
+          "cell": [1, 2],
+          "final_path": "finaux/frames/Btn_GW2_Slate.png",
+          "target_size": [512, 160],
+          "slice_center": [54, 34, 458, 94],
+          "states": ["normal", "desactive"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex", "06_game_over", "07_recompenses", "08_parametres", "09_tutoriel", "10_ecrans_futurs"]
+        },
+        {
+          "name": "Btn_GW2_Close",
+          "cell": [2, 2],
+          "final_path": "finaux/frames/Btn_GW2_Close.png",
+          "target_size": [160, 160],
+          "slice_center": [36, 36, 124, 124],
+          "states": ["normal", "alerte"],
+          "consumers": ["03_boutique", "04_labo", "05_codex", "06_game_over", "08_parametres", "10_ecrans_futurs"]
+        }
+      ]
+    },
+    {
+      "id": "nb3_03_hud_resources",
+      "wave": 1,
+      "filename": "nb3_grid_hud_resources.png",
+      "aspect_ratio": "3:2",
+      "grid_cols": 3,
+      "grid_rows": 2,
+      "bg_key": "#FF00FF",
+      "prompt": "3x2 grid of 6 isolated cartoon premium game UI resource icons on a flat solid pure magenta #FF00FF background, no grid lines, no cast shadows, no text, no letters, no numbers, no currency symbols. Bold silhouette, thick dark #121E2A outline, saturated vibrant colors, readable at small mobile sizes. Top-left: shiny golden coin featuring an embossed playful cartoon brain emblem in the center. Top-center: bio-mechanical cyan steel gear cog surrounding a glowing DNA helix core. Top-right: glossy ruby red heart framed with a crisp bright green garden leaf sprouting from the top-right. Bottom-left: mischievous acid-green cartoon zombie skull crest with a sleek emerald wave banner behind it. Bottom-center: glowing electric yellow and cyan energy canister with a dynamic lightning bolt burst. Bottom-right: transparent glossy gacha capsule with golden metallic cap and neon magenta core containing a glowing mystery sprout. Clean edges, centered in each cell.",
+      "outputs": [
+        {
+          "name": "Icon_BrainCash",
+          "cell": [1, 1],
+          "final_path": "finaux/icons/Icon_BrainCash.png",
+          "target_size": [256, 256],
+          "states": ["normal", "recompense"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex", "06_game_over", "07_recompenses", "09_tutoriel", "10_ecrans_futurs"]
+        },
+        {
+          "name": "Icon_OrganParts",
+          "cell": [2, 1],
+          "final_path": "finaux/icons/Icon_OrganParts.png",
+          "target_size": [256, 256],
+          "states": ["normal", "recompense"],
+          "consumers": ["01_hud_combat", "04_labo", "05_codex", "07_recompenses", "09_tutoriel", "10_ecrans_futurs"]
+        },
+        {
+          "name": "Icon_VieJardin",
+          "cell": [3, 1],
+          "final_path": "finaux/icons/Icon_VieJardin.png",
+          "target_size": [256, 256],
+          "states": ["normal", "alerte"],
+          "consumers": ["01_hud_combat", "06_game_over", "09_tutoriel", "10_ecrans_futurs"]
+        },
+        {
+          "name": "Icon_Vague",
+          "cell": [1, 2],
+          "final_path": "finaux/icons/Icon_Vague.png",
+          "target_size": [256, 256],
+          "states": ["normal", "alerte"],
+          "consumers": ["01_hud_combat", "05_codex", "06_game_over", "09_tutoriel"]
+        },
+        {
+          "name": "Icon_CoupDeJus",
+          "cell": [2, 2],
+          "final_path": "finaux/icons/Icon_CoupDeJus.png",
+          "target_size": [256, 256],
+          "states": ["normal", "cooldown", "selectionne", "alerte"],
+          "consumers": ["01_hud_combat", "07_recompenses", "09_tutoriel"]
+        },
+        {
+          "name": "Icon_CapsuleRare",
+          "cell": [3, 2],
+          "final_path": "finaux/icons/Icon_CapsuleRare.png",
+          "target_size": [256, 256],
+          "states": ["normal", "recompense"],
+          "consumers": ["01_hud_combat", "03_boutique", "07_recompenses", "10_ecrans_futurs"]
+        }
+      ]
+    },
+    {
+      "id": "nb3_04_hud_nav_tools",
+      "wave": 1,
+      "filename": "nb3_grid_hud_nav_tools.png",
+      "aspect_ratio": "3:2",
+      "grid_cols": 3,
+      "grid_rows": 2,
+      "bg_key": "#FF00FF",
+      "prompt": "3x2 grid of 6 isolated cartoon premium game UI navigation and tool icons on a flat solid pure magenta #FF00FF background, no grid lines, no drop shadows on background, no text, no letters, no numbers. Bold readable silhouettes, crisp dark #121E2A outlines, vibrant toy-like 3D shading. Top-left: glowing glass laboratory beaker flask bubbling with electric cyan and magenta DNA liquid. Top-center: cute cartoon garden market stall awning in green and gold with shiny golden coins peeking out. Top-right: festive golden gift box tied with a bright coral red ribbon and sparkling stars. Bottom-left: ornate leather-and-gold garden almanac spellbook with a fresh green leaf bookmark sticking out. Bottom-center: diagonal red and chrome-steel garden shovel tool with bright specular shine. Bottom-right: glossy sky-blue garden watering can with a bright water droplet and a golden fertilizer leaf badge beside it. Centered in each cell with safe margins.",
+      "outputs": [
+        {
+          "name": "Icon_Hud_Labo",
+          "cell": [1, 1],
+          "final_path": "finaux/icons/Icon_Hud_Labo.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "alerte"],
+          "consumers": ["01_hud_combat", "04_labo", "06_game_over", "09_tutoriel", "10_ecrans_futurs"]
+        },
+        {
+          "name": "Icon_Hud_Shop",
+          "cell": [2, 1],
+          "final_path": "finaux/icons/Icon_Hud_Shop.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne"],
+          "consumers": ["01_hud_combat", "03_boutique", "10_ecrans_futurs"]
+        },
+        {
+          "name": "Icon_Hud_Bonus",
+          "cell": [3, 1],
+          "final_path": "finaux/icons/Icon_Hud_Bonus.png",
+          "target_size": [256, 256],
+          "states": ["normal", "recompense", "alerte"],
+          "consumers": ["01_hud_combat", "07_recompenses", "09_tutoriel"]
+        },
+        {
+          "name": "Icon_Hud_Quetes_Codex",
+          "cell": [1, 2],
+          "final_path": "finaux/icons/Icon_Hud_Quetes_Codex.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne"],
+          "consumers": ["01_hud_combat", "05_codex", "09_tutoriel"]
+        },
+        {
+          "name": "Icon_Tool_Pelle",
+          "cell": [2, 2],
+          "final_path": "finaux/icons/Icon_Tool_Pelle.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "alerte"],
+          "consumers": ["01_hud_combat", "02_barre_plantes"]
+        },
+        {
+          "name": "Icon_Tool_Arrosoir_Engrais",
+          "cell": [3, 2],
+          "final_path": "finaux/icons/Icon_Tool_Arrosoir_Engrais.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "cooldown"],
+          "consumers": ["01_hud_combat", "02_barre_plantes"]
+        }
+      ]
+    },
+    {
+      "id": "nb3_05_organs_6",
+      "wave": 1,
+      "filename": "nb3_grid_organs_6.png",
+      "aspect_ratio": "3:2",
+      "grid_cols": 3,
+      "grid_rows": 2,
+      "bg_key": "#FF00FF",
+      "prompt": "3x2 grid of 6 isolated cartoon premium botanical-tech organ icons on a flat solid pure magenta #FF00FF background, no grid lines, no shadows on background, no text, no letters, no numbers. Thick dark #121E2A outline, distinct silhouette per organ, vibrant colors. Top-left: golden spiky crown-hat topped with a fresh green sprout leaf (Hat organ). Top-center: radiant ring of vibrant coral-pink and sunny-orange flower petals forming a collar (Head petals organ). Top-right: sturdy armored emerald-green plant stem torso with ribbed leaf plates (Stem organ). Bottom-left: muscular cartoon green-cyan plant arm flexing while holding a tiny toy blaster (Limbs arms organ). Bottom-center: glowing neon magenta-and-cyan energy heart core wearing tiny cool pixel sunglasses (Core heart organ). Bottom-right: intertwined golden-brown garden roots gripping a bright green turf clump (Base roots organ). Clean edges, centered.",
+      "outputs": [
+        {
+          "name": "Icon_Organ_Hat",
+          "cell": [1, 1],
+          "final_path": "finaux/cards_badges/Icon_Organ_Hat.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne"],
+          "consumers": ["04_labo", "05_codex", "06_game_over"]
+        },
+        {
+          "name": "Icon_Organ_Head",
+          "cell": [2, 1],
+          "final_path": "finaux/cards_badges/Icon_Organ_Head.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne"],
+          "consumers": ["04_labo", "05_codex", "06_game_over"]
+        },
+        {
+          "name": "Icon_Organ_Stem",
+          "cell": [3, 1],
+          "final_path": "finaux/cards_badges/Icon_Organ_Stem.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne"],
+          "consumers": ["04_labo", "05_codex", "06_game_over"]
+        },
+        {
+          "name": "Icon_Organ_Limbs",
+          "cell": [1, 2],
+          "final_path": "finaux/cards_badges/Icon_Organ_Limbs.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne"],
+          "consumers": ["04_labo", "05_codex", "06_game_over"]
+        },
+        {
+          "name": "Icon_Organ_Core",
+          "cell": [2, 2],
+          "final_path": "finaux/cards_badges/Icon_Organ_Core.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne"],
+          "consumers": ["04_labo", "05_codex", "06_game_over"]
+        },
+        {
+          "name": "Icon_Organ_Base",
+          "cell": [3, 2],
+          "final_path": "finaux/cards_badges/Icon_Organ_Base.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne"],
+          "consumers": ["04_labo", "05_codex", "06_game_over"]
+        }
+      ]
+    },
+    {
+      "id": "nb3_06_elements_5_plus_orb",
+      "wave": 2,
+      "filename": "nb3_grid_elements_5_plus_orb.png",
+      "aspect_ratio": "3:2",
+      "grid_cols": 3,
+      "grid_rows": 2,
+      "bg_key": "#FF00FF",
+      "prompt": "3x2 grid of 6 isolated cartoon premium elemental emblems and solar orb on a flat solid pure magenta #FF00FF background, no grid lines, no shadows on background, no text, no letters. Bold dark #121E2A outline, high-contrast saturated shading. Top-left: dynamic blazing orange-red flame with bright yellow core (Fire). Top-center: crisp faceted ice-blue snowflake crystal with glowing cyan core (Frost). Top-right: bubbling neon lime-green toxic acid droplet with small rising bubbles (Acid). Bottom-left: swirling electric violet-magenta brain-energy vortex with lightning sparks (Brainrot). Bottom-center: clean fresh emerald-green botanical leaf with crisp central vein (Neutral). Bottom-right: radiant glowing golden solar energy orb sphere with warm luminous ring (Solar Orb). Centered with generous margin.",
+      "outputs": [
+        {
+          "name": "Icon_Elem_Feu",
+          "cell": [1, 1],
+          "final_path": "finaux/cards_badges/Icon_Elem_Feu.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex", "06_game_over"]
+        },
+        {
+          "name": "Icon_Elem_Gel",
+          "cell": [2, 1],
+          "final_path": "finaux/cards_badges/Icon_Elem_Gel.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex", "06_game_over"]
+        },
+        {
+          "name": "Icon_Elem_Acide",
+          "cell": [3, 1],
+          "final_path": "finaux/cards_badges/Icon_Elem_Acide.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex", "06_game_over"]
+        },
+        {
+          "name": "Icon_Elem_Brainrot",
+          "cell": [1, 2],
+          "final_path": "finaux/cards_badges/Icon_Elem_Brainrot.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex", "06_game_over"]
+        },
+        {
+          "name": "Icon_Elem_Neutre",
+          "cell": [2, 2],
+          "final_path": "finaux/cards_badges/Icon_Elem_Neutre.png",
+          "target_size": [256, 256],
+          "states": ["normal"],
+          "consumers": ["02_barre_plantes", "03_boutique", "04_labo", "05_codex"]
+        },
+        {
+          "name": "Icon_OrbeSolaire",
+          "cell": [3, 2],
+          "final_path": "finaux/icons/Icon_OrbeSolaire.png",
+          "target_size": [256, 256],
+          "states": ["normal", "recompense"],
+          "consumers": ["01_hud_combat", "07_recompenses", "09_tutoriel"]
+        }
+      ]
+    },
+    {
+      "id": "nb3_07_rarities_6",
+      "wave": 2,
+      "filename": "nb3_grid_rarities_6.png",
+      "aspect_ratio": "3:2",
+      "grid_cols": 3,
+      "grid_rows": 2,
+      "bg_key": "#FF00FF",
+      "prompt": "3x2 grid of 6 isolated cartoon premium rarity gem badges, each with a completely unique geometric silhouette, on a flat solid pure magenta #FF00FF background, no grid lines, no shadows on background, no text, no letters, no numbers. Bold #121E2A outline, jewel-like glossy bevels. Top-left: smooth round beveled silver-slate pebble gem #A5AFC3 (Common - circle). Top-center: tall sharp diamond lozenge gem in bright sapphire blue #46A0FF (Rare - diamond). Top-right: faceted hexagon shield gem in vibrant neon violet #B255FF (Epic - hexagon). Bottom-left: five-pointed golden star crown gem in warm gold #FFC32D (Legendary - 5-point star). Bottom-center: octagonal prism crystal gem shimmering cyan-blue and white #3AEEFF (Mythic - octagon prism). Bottom-right: crowned electric brain-shaped jewel in vibrant hot pink #FF41D2 and cyan lightning aura (Brainrot - crowned emblem). Clean crisp edges.",
+      "outputs": [
+        {
+          "name": "Badge_Rarity_Commun",
+          "cell": [1, 1],
+          "final_path": "finaux/cards_badges/Badge_Rarity_Commun.png",
+          "target_size": [256, 256],
+          "states": ["normal"],
+          "consumers": ["02_barre_plantes", "03_boutique", "04_labo", "05_codex", "07_recompenses"]
+        },
+        {
+          "name": "Badge_Rarity_Rare",
+          "cell": [2, 1],
+          "final_path": "finaux/cards_badges/Badge_Rarity_Rare.png",
+          "target_size": [256, 256],
+          "states": ["normal"],
+          "consumers": ["02_barre_plantes", "03_boutique", "04_labo", "05_codex", "07_recompenses"]
+        },
+        {
+          "name": "Badge_Rarity_Epique",
+          "cell": [3, 1],
+          "final_path": "finaux/cards_badges/Badge_Rarity_Epique.png",
+          "target_size": [256, 256],
+          "states": ["normal"],
+          "consumers": ["02_barre_plantes", "03_boutique", "04_labo", "05_codex", "07_recompenses"]
+        },
+        {
+          "name": "Badge_Rarity_Legendaire",
+          "cell": [1, 2],
+          "final_path": "finaux/cards_badges/Badge_Rarity_Legendaire.png",
+          "target_size": [256, 256],
+          "states": ["normal", "recompense"],
+          "consumers": ["02_barre_plantes", "03_boutique", "04_labo", "05_codex", "07_recompenses"]
+        },
+        {
+          "name": "Badge_Rarity_Mythique",
+          "cell": [2, 2],
+          "final_path": "finaux/cards_badges/Badge_Rarity_Mythique.png",
+          "target_size": [256, 256],
+          "states": ["normal", "recompense"],
+          "consumers": ["02_barre_plantes", "03_boutique", "04_labo", "05_codex", "07_recompenses"]
+        },
+        {
+          "name": "Badge_Rarity_Brainrot",
+          "cell": [3, 2],
+          "final_path": "finaux/cards_badges/Badge_Rarity_Brainrot.png",
+          "target_size": [256, 256],
+          "states": ["normal", "recompense"],
+          "consumers": ["02_barre_plantes", "03_boutique", "04_labo", "05_codex", "07_recompenses", "10_ecrans_futurs"]
+        }
+      ]
+    },
+    {
+      "id": "nb3_08_future_boss_leagues",
+      "wave": 2,
+      "filename": "nb3_grid_future_boss_leagues.png",
+      "aspect_ratio": "3:2",
+      "grid_cols": 3,
+      "grid_rows": 2,
+      "bg_key": "#FF00FF",
+      "prompt": "3x2 grid of 6 isolated cartoon premium game emblems and hologram pedestal on a flat solid pure magenta #FF00FF background, no grid lines, no shadows on background, no text, no letters, no numbers. Bold #121E2A outlines, crisp toy-3D shading. Top-left: fierce armored colossal zombie boss head emblem with glowing crimson eyes and steel horns (World Boss). Top-center: bronze-and-leaf circular league shield crest cradling a cute sprouting green seed (Seed League). Top-right: winged golden shield crest adorned with a gleaming laurel leaf (Gold League). Bottom-left: platinum-and-violet elite shield crest crowned with neon cyan lightning bolts (Brainrot League). Bottom-center: gleaming golden trophy cup holding a miniature stylized colorful hybrid flower (Hybrid Contest Trophy). Bottom-right: three-quarter view circular glowing cyan-mint sci-fi holographic projector pad pedestal ring (Holo Pedestal). Centered in each cell.",
+      "outputs": [
+        {
+          "name": "Icon_Boss_Mondial",
+          "cell": [1, 1],
+          "final_path": "finaux/cards_badges/Icon_Boss_Mondial.png",
+          "target_size": [512, 512],
+          "states": ["normal", "alerte"],
+          "consumers": ["01_hud_combat", "10_ecrans_futurs"]
+        },
+        {
+          "name": "Badge_League_Graine",
+          "cell": [2, 1],
+          "final_path": "finaux/cards_badges/Badge_League_Graine.png",
+          "target_size": [512, 512],
+          "states": ["normal"],
+          "consumers": ["10_ecrans_futurs"]
+        },
+        {
+          "name": "Badge_League_Or",
+          "cell": [3, 1],
+          "final_path": "finaux/cards_badges/Badge_League_Or.png",
+          "target_size": [512, 512],
+          "states": ["normal", "recompense"],
+          "consumers": ["10_ecrans_futurs"]
+        },
+        {
+          "name": "Badge_League_Brainrot",
+          "cell": [1, 2],
+          "final_path": "finaux/cards_badges/Badge_League_Brainrot.png",
+          "target_size": [512, 512],
+          "states": ["normal", "recompense"],
+          "consumers": ["10_ecrans_futurs"]
+        },
+        {
+          "name": "Icon_Trophy_HybridContest",
+          "cell": [2, 2],
+          "final_path": "finaux/cards_badges/Icon_Trophy_HybridContest.png",
+          "target_size": [512, 512],
+          "states": ["normal", "recompense"],
+          "consumers": ["10_ecrans_futurs"]
+        },
+        {
+          "name": "HoloPedestal_GW2",
+          "cell": [3, 2],
+          "final_path": "finaux/frames/HoloPedestal_GW2.png",
+          "target_size": [512, 512],
+          "states": ["normal"],
+          "consumers": ["04_labo", "05_codex", "10_ecrans_futurs"]
+        }
+      ]
+    },
+    {
+      "id": "nb3_09_frutiger_aero_kit",
+      "wave": 2,
+      "filename": "nb3_frutiger_aero_kit.png",
+      "aspect_ratio": "1:1",
+      "grid_cols": 2,
+      "grid_rows": 2,
+      "bg_key": "#FF00FF",
+      "prompt": "2x2 evenly spaced Frutiger Aero UI kit on a flat solid pure magenta #FF00FF background, no grid lines, no text, no letters, no numbers. Glossy 2000s-modern aquatic glassmorphism aesthetic, crystal clear cyan, aqua, fresh lime and bright white specular highlights. Top-left: rounded square frosted aqua-glass 9-slice UI panel with luminous white top specular gloss and crisp teal-cyan rim over semi-translucent ocean blue tint. Top-right: cluster of 4 crystal-clear glossy soap and water bubbles with rainbow-aqua rim reflections and sharp white specular glints. Bottom-left: wide glossy gel-capsule pill button in luminous turquoise-aqua gradient with liquid glass shine and crisp white-cyan border. Bottom-right: full square tileable sunlit clear turquoise water caustics and bright sky-blue underwater light rays background texture filling its quadrant cleanly. High clarity, sharp edges.",
+      "outputs": [
+        {
+          "name": "Panel_Frutiger_Glass",
+          "cell": [1, 1],
+          "final_path": "finaux/frutiger_aero/Panel_Frutiger_Glass.png",
+          "target_size": [256, 256],
+          "slice_center": [48, 48, 208, 208],
+          "states": ["normal"],
+          "consumers": ["03_boutique", "04_labo", "05_codex", "10_ecrans_futurs"]
+        },
+        {
+          "name": "Deco_Frutiger_Bubbles",
+          "cell": [2, 1],
+          "final_path": "finaux/frutiger_aero/Deco_Frutiger_Bubbles.png",
+          "target_size": [256, 256],
+          "states": ["normal", "recompense"],
+          "consumers": ["03_boutique", "05_codex", "07_recompenses", "10_ecrans_futurs"]
+        },
+        {
+          "name": "Btn_Frutiger_AquaPill",
+          "cell": [1, 2],
+          "final_path": "finaux/frutiger_aero/Btn_Frutiger_AquaPill.png",
+          "target_size": [512, 160],
+          "slice_center": [64, 40, 448, 120],
+          "states": ["normal", "selectionne"],
+          "consumers": ["01_hud_combat", "03_boutique", "04_labo", "10_ecrans_futurs"]
+        },
+        {
+          "name": "Bg_Frutiger_CausticWater",
+          "cell": [2, 2],
+          "final_path": "finaux/frutiger_aero/Bg_Frutiger_CausticWater.png",
+          "target_size": [512, 512],
+          "states": ["normal"],
+          "consumers": ["03_boutique", "05_codex", "10_ecrans_futurs"]
+        }
+      ]
+    },
+    {
+      "id": "nb3_10_ui_decors_leaves_sunburst",
+      "wave": 2,
+      "filename": "nb3_ui_decors_leaves_sunburst.png",
+      "aspect_ratio": "1:1",
+      "grid_cols": 2,
+      "grid_rows": 2,
+      "bg_key": "#FF00FF",
+      "prompt": "2x2 grid of 4 isolated cartoon premium UI decorative elements on a flat solid pure magenta #FF00FF background, no grid lines, no shadows on background, no text, no letters, no numbers. Crisp dark #121E2A outlines where appropriate, vibrant clean colors. Top-left: cheerful sprig of 3 stylized fresh green garden leaves curved nicely to decorate a UI panel corner. Top-right: radial golden-yellow and bright cream-white geometric sunburst light rays star burst fading cleanly outward toward the edges. Bottom-left: chunky cartoon shiny steel and gold padlock closed tightly with clear keyhole. Bottom-right: vibrant golden-orange ribbon banner emblem with small sparkling star accents, completely blank center with no text. Sharp clean edges.",
+      "outputs": [
+        {
+          "name": "Deco_LeafSprig_GW2",
+          "cell": [1, 1],
+          "final_path": "finaux/frames/Deco_LeafSprig_GW2.png",
+          "target_size": [256, 256],
+          "states": ["normal"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex", "09_tutoriel"]
+        },
+        {
+          "name": "Deco_Sunburst_GW2",
+          "cell": [2, 1],
+          "final_path": "finaux/frames/Deco_Sunburst_GW2.png",
+          "target_size": [512, 512],
+          "states": ["recompense"],
+          "consumers": ["03_boutique", "07_recompenses", "10_ecrans_futurs"]
+        },
+        {
+          "name": "Icon_Lock_Padlock",
+          "cell": [1, 2],
+          "final_path": "finaux/icons/Icon_Lock_Padlock.png",
+          "target_size": [256, 256],
+          "states": ["verrouille"],
+          "consumers": ["02_barre_plantes", "03_boutique", "04_labo", "05_codex", "10_ecrans_futurs"]
+        },
+        {
+          "name": "Deco_Ribbon_Badge",
+          "cell": [2, 2],
+          "final_path": "finaux/frames/Deco_Ribbon_Badge.png",
+          "target_size": [512, 128],
+          "states": ["alerte", "recompense"],
+          "consumers": ["01_hud_combat", "03_boutique", "07_recompenses", "09_tutoriel", "10_ecrans_futurs"]
+        }
+      ]
+    },
+    {
+      "id": "nb3_11_portraits_plants_1",
+      "wave": 3,
+      "filename": "nb3_grid_portraits_plants_1.png",
+      "aspect_ratio": "3:2",
+      "grid_cols": 3,
+      "grid_rows": 2,
+      "bg_key": "#FF00FF",
+      "prompt": "3x2 grid of 6 isolated cartoon premium bust portraits of quirky monster garden plants facing three-quarter right, on a flat solid pure magenta #FF00FF background, no grid lines, no ground shadows, no text, no letters. Bold #121E2A outline, vinyl-toy 3D shading, expressive faces readable at 48px. Top-left (TournesolSkibidi): cheerful square-headed golden sunflower wearing black pixel sunglasses, floating golden halo and gold sun chain. Top-center (PistoSigma): confident emerald-green pea warrior with chiseled GigaChad square jaw, smug eyebrows, leafy sprout on top and leaf cape. Top-right (NoixGigaChad): ultra-muscular angry-brow brown walnut tank wearing a gleaming ruby-studded gold crown. Bottom-left (MentheChill): super relaxed ice-blue mint plant wearing frosted cool shades with chilly mint mist swirls. Bottom-center (AloeDocteur): friendly mint-green aloe succulent wearing a cute medical headband with green cross and mini stethoscope. Bottom-right (PimentTurbo): hyper-energetic bright red chili pepper plant with flame hair and sporty speed visor. Centered bust crop.",
+      "outputs": [
+        {
+          "name": "Portrait_TournesolSkibidi",
+          "cell": [1, 1],
+          "final_path": "finaux/portraits/plants/Portrait_TournesolSkibidi.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "cooldown", "verrouille"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex", "06_game_over", "07_recompenses", "09_tutoriel"]
+        },
+        {
+          "name": "Portrait_PistoSigma",
+          "cell": [2, 1],
+          "final_path": "finaux/portraits/plants/Portrait_PistoSigma.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "cooldown", "verrouille"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex", "06_game_over", "07_recompenses", "09_tutoriel"]
+        },
+        {
+          "name": "Portrait_NoixGigaChad",
+          "cell": [3, 1],
+          "final_path": "finaux/portraits/plants/Portrait_NoixGigaChad.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "cooldown", "verrouille"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex", "06_game_over", "07_recompenses"]
+        },
+        {
+          "name": "Portrait_MentheChill",
+          "cell": [1, 2],
+          "final_path": "finaux/portraits/plants/Portrait_MentheChill.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "cooldown", "verrouille"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex", "06_game_over", "10_ecrans_futurs"]
+        },
+        {
+          "name": "Portrait_AloeDocteur",
+          "cell": [2, 2],
+          "final_path": "finaux/portraits/plants/Portrait_AloeDocteur.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "cooldown", "verrouille"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex", "10_ecrans_futurs"]
+        },
+        {
+          "name": "Portrait_PimentTurbo",
+          "cell": [3, 2],
+          "final_path": "finaux/portraits/plants/Portrait_PimentTurbo.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "cooldown", "verrouille"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex"]
+        }
+      ]
+    },
+    {
+      "id": "nb3_12_portraits_plants_2",
+      "wave": 3,
+      "filename": "nb3_grid_portraits_plants_2.png",
+      "aspect_ratio": "3:2",
+      "grid_cols": 3,
+      "grid_rows": 2,
+      "bg_key": "#FF00FF",
+      "prompt": "3x2 grid of 6 isolated cartoon premium bust portraits of quirky monster garden plants facing three-quarter right, on a flat solid pure magenta #FF00FF background, no grid lines, no ground shadows, no text, no letters. Bold #121E2A outline, vinyl-toy 3D shading, expressive faces readable at 48px. Top-left (CactusTungTung): manic grinning green cactus wearing a backwards black-and-red cap, holding two shiny golden pistols and a wooden bat. Top-center (BambouSniper): sleek crystal-green bamboo sharpshooter wearing a tactical beret and glowing cyan targeting monocle. Top-right (OignonPleureur): dramatic purple-pink round onion with huge watery crying anime eyes and puffed cheeks. Bottom-left (TrefleStonks): smug emerald four-leaf clover wearing a tiny suit tie with a shiny golden upward arrow pin. Bottom-center (DioneeCroqueuse): fierce magenta-and-lime carnivorous flytrap plant with huge chomping white teeth and neon green drool. Bottom-right (ChampiAcide): cheeky purple toxic mushroom with glowing lime-green spots, twin shoulder spore nozzles and glowing green eyes. Centered bust crop.",
+      "outputs": [
+        {
+          "name": "Portrait_CactusTungTung",
+          "cell": [1, 1],
+          "final_path": "finaux/portraits/plants/Portrait_CactusTungTung.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "cooldown", "verrouille"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex", "06_game_over"]
+        },
+        {
+          "name": "Portrait_BambouSniper",
+          "cell": [2, 1],
+          "final_path": "finaux/portraits/plants/Portrait_BambouSniper.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "cooldown", "verrouille"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex", "06_game_over"]
+        },
+        {
+          "name": "Portrait_OignonPleureur",
+          "cell": [3, 1],
+          "final_path": "finaux/portraits/plants/Portrait_OignonPleureur.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "cooldown", "verrouille"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex"]
+        },
+        {
+          "name": "Portrait_TrefleStonks",
+          "cell": [1, 2],
+          "final_path": "finaux/portraits/plants/Portrait_TrefleStonks.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "cooldown", "verrouille"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex", "10_ecrans_futurs"]
+        },
+        {
+          "name": "Portrait_DioneeCroqueuse",
+          "cell": [2, 2],
+          "final_path": "finaux/portraits/plants/Portrait_DioneeCroqueuse.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "cooldown", "verrouille"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex", "06_game_over"]
+        },
+        {
+          "name": "Portrait_ChampiAcide",
+          "cell": [3, 2],
+          "final_path": "finaux/portraits/plants/Portrait_ChampiAcide.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "cooldown", "verrouille"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex", "06_game_over"]
+        }
+      ]
+    },
+    {
+      "id": "nb3_13_portraits_plants_3",
+      "wave": 3,
+      "filename": "nb3_grid_portraits_plants_3.png",
+      "aspect_ratio": "3:2",
+      "grid_cols": 3,
+      "grid_rows": 2,
+      "bg_key": "#FF00FF",
+      "prompt": "3x2 grid of 6 isolated cartoon premium bust portraits of quirky monster garden plants facing three-quarter right, on a flat solid pure magenta #FF00FF background, no grid lines, no ground shadows, no text, no letters. Bold #121E2A outline, vinyl-toy 3D shading, expressive faces readable at 48px. Top-left (CitrouilleBunker): stoic armored orange pumpkin fortress wearing riveted dark-steel bunker helmet and visor. Top-center (OrchideeAimant): sleek neon pink-and-silver orchid flower shaped like a glowing horseshoe magnet with floating sparkle arcs. Top-right (MaisPopcorn): cheerful golden corn cob character with explosive fluffy buttered popcorn popping out on top of its head. Bottom-left (BombaBrainrot): crazy-grinning crimson cherry-bomb head with sparking lit fuse, leaf sprout and black-yellow hazard armor chest. Bottom-center (AnanasBass): groovy golden pineapple DJ wearing oversized glowing neon-cyan headphones and golden shutter shades. Bottom-right (LotusCristal): serene translucent ice-blue geometric crystal lotus flower glowing with prismatic white highlights. Centered bust crop.",
+      "outputs": [
+        {
+          "name": "Portrait_CitrouilleBunker",
+          "cell": [1, 1],
+          "final_path": "finaux/portraits/plants/Portrait_CitrouilleBunker.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "cooldown", "verrouille"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex", "06_game_over"]
+        },
+        {
+          "name": "Portrait_OrchideeAimant",
+          "cell": [2, 1],
+          "final_path": "finaux/portraits/plants/Portrait_OrchideeAimant.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "cooldown", "verrouille"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex", "06_game_over"]
+        },
+        {
+          "name": "Portrait_MaisPopcorn",
+          "cell": [3, 1],
+          "final_path": "finaux/portraits/plants/Portrait_MaisPopcorn.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "cooldown", "verrouille"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex"]
+        },
+        {
+          "name": "Portrait_BombaBrainrot",
+          "cell": [1, 2],
+          "final_path": "finaux/portraits/plants/Portrait_BombaBrainrot.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "cooldown", "verrouille"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex", "06_game_over"]
+        },
+        {
+          "name": "Portrait_AnanasBass",
+          "cell": [2, 2],
+          "final_path": "finaux/portraits/plants/Portrait_AnanasBass.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "cooldown", "verrouille"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex", "06_game_over"]
+        },
+        {
+          "name": "Portrait_LotusCristal",
+          "cell": [3, 2],
+          "final_path": "finaux/portraits/plants/Portrait_LotusCristal.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "cooldown", "verrouille"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex", "10_ecrans_futurs"]
+        }
+      ]
+    },
+    {
+      "id": "nb3_14_portraits_plants_4_and_weeds",
+      "wave": 3,
+      "filename": "nb3_grid_portraits_plants_4.png",
+      "aspect_ratio": "3:2",
+      "grid_cols": 3,
+      "grid_rows": 2,
+      "bg_key": "#FF00FF",
+      "prompt": "3x2 grid of 6 isolated cartoon premium bust portraits of quirky monster plants and screaming weeds facing three-quarter right, on a flat solid pure magenta #FF00FF background, no grid lines, no ground shadows, no text, no letters. Bold #121E2A outline, vinyl-toy 3D shading, expressive faces readable at 48px. Top-left (BananeGlissade): cheeky bright yellow banana character half-peeled like a mischievous trap with cool grin. Top-center (RafflesiaToxique): cyberpunk neon purple-and-lime giant rafflesia blossom bubbling with toxic green glow in its center. Top-right (DragonfruitOmega): majestic mythic dragonfruit warrior with hot-pink scales, golden horns and swirling cosmic brainrot aura. Bottom-left (Paniquille): hysterical pink-and-green screaming garden weed with popping wide eyes and open panicked mouth. Bottom-center (PitiePousse): adorable trembling pale-green baby sprout weed with giant watery pleading puppy eyes and a tiny dew drop. Bottom-right (TruffeRoi): smug royal violet-black truffle mushroom weed wearing a gleaming spiked neon-gold crown. Centered bust crop.",
+      "outputs": [
+        {
+          "name": "Portrait_BananeGlissade",
+          "cell": [1, 1],
+          "final_path": "finaux/portraits/plants/Portrait_BananeGlissade.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "cooldown", "verrouille"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex", "06_game_over"]
+        },
+        {
+          "name": "Portrait_RafflesiaToxique",
+          "cell": [2, 1],
+          "final_path": "finaux/portraits/plants/Portrait_RafflesiaToxique.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "cooldown", "verrouille"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex", "06_game_over"]
+        },
+        {
+          "name": "Portrait_DragonfruitOmega",
+          "cell": [3, 1],
+          "final_path": "finaux/portraits/plants/Portrait_DragonfruitOmega.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "cooldown", "verrouille", "recompense"],
+          "consumers": ["01_hud_combat", "02_barre_plantes", "03_boutique", "04_labo", "05_codex", "07_recompenses", "10_ecrans_futurs"]
+        },
+        {
+          "name": "Portrait_Weed_Paniquille",
+          "cell": [1, 2],
+          "final_path": "finaux/portraits/weeds/Portrait_Weed_Paniquille.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "alerte"],
+          "consumers": ["05_codex", "09_tutoriel"]
+        },
+        {
+          "name": "Portrait_Weed_PitiePousse",
+          "cell": [2, 2],
+          "final_path": "finaux/portraits/weeds/Portrait_Weed_PitiePousse.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne"],
+          "consumers": ["05_codex"]
+        },
+        {
+          "name": "Portrait_Weed_TruffeRoi",
+          "cell": [3, 2],
+          "final_path": "finaux/portraits/weeds/Portrait_Weed_TruffeRoi.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "recompense"],
+          "consumers": ["05_codex", "07_recompenses"]
+        }
+      ]
+    },
+    {
+      "id": "nb3_15_portraits_zombies_6",
+      "wave": 3,
+      "filename": "nb3_grid_portraits_zombies_6.png",
+      "aspect_ratio": "3:2",
+      "grid_cols": 3,
+      "grid_rows": 2,
+      "bg_key": "#FF00FF",
+      "prompt": "3x2 grid of 6 isolated cartoon premium vinyl-pop bust portraits of goofy Brainrot zombies facing three-quarter left, on a flat solid pure magenta #FF00FF background, no grid lines, no ground shadows, no text, no letters. Bold #121E2A outline, saturated colors, distinct silhouettes readable at 48px. Top-left (ZombieBasique): goofy olive-green classic cartoon zombie with huge mismatched popping eyes, crooked teeth and messy red tie. Top-center (ZombieBouclier): armored green-grey riot zombie holding a thick metallic steel-blue riot shield plate in front. Top-right (ZombieParkour): energetic athletic zombie wearing a bright yellow headband and holding a striped vaulting pole. Bottom-left (ZombieCatapulte): sneaky red-capped zombie grinning beside a miniature wooden catapult loaded with a hot cheesy pizza slice. Bottom-center (ZombieTitanChantier): massive bulky construction titan zombie wearing a yellow hard hat and gripping a heavy jackhammer. Bottom-right (ZombieBoss): imposing colossal purple-tinted zombie boss wearing spiky neon-violet shoulder armor and a cracked golden crown. Centered bust crop.",
+      "outputs": [
+        {
+          "name": "Portrait_ZombieBasique",
+          "cell": [1, 1],
+          "final_path": "finaux/portraits/zombies/Portrait_ZombieBasique.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne"],
+          "consumers": ["01_hud_combat", "05_codex", "06_game_over"]
+        },
+        {
+          "name": "Portrait_ZombieBouclier",
+          "cell": [2, 1],
+          "final_path": "finaux/portraits/zombies/Portrait_ZombieBouclier.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "alerte"],
+          "consumers": ["01_hud_combat", "05_codex", "06_game_over"]
+        },
+        {
+          "name": "Portrait_ZombieParkour",
+          "cell": [3, 1],
+          "final_path": "finaux/portraits/zombies/Portrait_ZombieParkour.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "alerte"],
+          "consumers": ["01_hud_combat", "05_codex", "06_game_over"]
+        },
+        {
+          "name": "Portrait_ZombieCatapulte",
+          "cell": [1, 2],
+          "final_path": "finaux/portraits/zombies/Portrait_ZombieCatapulte.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "alerte"],
+          "consumers": ["01_hud_combat", "05_codex", "06_game_over"]
+        },
+        {
+          "name": "Portrait_ZombieTitanChantier",
+          "cell": [2, 2],
+          "final_path": "finaux/portraits/zombies/Portrait_ZombieTitanChantier.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "alerte"],
+          "consumers": ["01_hud_combat", "05_codex", "06_game_over", "10_ecrans_futurs"]
+        },
+        {
+          "name": "Portrait_ZombieBoss",
+          "cell": [3, 2],
+          "final_path": "finaux/portraits/zombies/Portrait_ZombieBoss.png",
+          "target_size": [256, 256],
+          "states": ["normal", "selectionne", "alerte", "recompense"],
+          "consumers": ["01_hud_combat", "05_codex", "06_game_over", "07_recompenses", "10_ecrans_futurs"]
+        }
+      ]
+    }
+  ]
+}

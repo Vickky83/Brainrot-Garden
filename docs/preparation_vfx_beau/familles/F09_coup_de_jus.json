@@ -1,0 +1,129 @@
+{
+  "family_id": "F09",
+  "family_name": "Coup de Jus / Survoltage (4.0 s)",
+  "target_juice_level": 4,
+  "target_profile": "B",
+  "arbitration_status": "PENDING_COORDINATOR",
+  "candidates_evaluated": ["Agent_A", "Agent_B_v2"],
+  "strict_constraints": {
+    "highlight_count": 0,
+    "existing_audio_key": "Plant_Fertilize",
+    "future_audio_recommendation": "Juice_Activate [RECOMMANDATION FUTURE NON APPLIQUÉE]",
+    "gameplay_stat_changes": "NONE"
+  },
+  "gw_references": [
+    {
+      "file": "gw1/gw1-07-plants-vs-zombies-garden-warfare-sunflower-he.jpg",
+      "source": "s1.dmcdn.net (1280x720)",
+      "principle_transposed": "Rayons radiaux dorés centrés sur la plante sans éblouir."
+    },
+    {
+      "file": "gw2/gw2-04-plants-vs-zombies-garden-warfare-2-gameplay-e.jpg",
+      "source": "wallpapercave.com (1920x1080)",
+      "principle_transposed": "Énergie haute intensité avec contraste cœur/périphérie net."
+    },
+    {
+      "file": "gw2/gw2-12-plants-vs-zombies-garden-warfare-2-rose-arcan.png",
+      "source": "content.pulse.ea.com (1920x1080)",
+      "principle_transposed": "Anneaux orbitaux fins lisibles autour du personnage boosté."
+    },
+    {
+      "file": "gw2/gw2-x3-garden-warfare-2-frozen-zombie-ice-effec.jpg",
+      "source": "gravenoisemedia.com (1800x1013)",
+      "principle_transposed": "Arcs de contour teintés par élément laissant la cible visible."
+    },
+    {
+      "file": "bfn/bfn-04-plants-vs-zombies-garden-warfare-battle-for-neighborville-ga.jpg",
+      "source": "i.ytimg.com (1280x720)",
+      "principle_transposed": "Burst d'activation court puis lecture fluide de l'état."
+    },
+    {
+      "file": "bfn/bfn-11-plants-vs-zombies-battle-for-neighborville-ni.jpg",
+      "source": "cdn.allware.com (1920x1080)",
+      "principle_transposed": "Étincelles prismatiques propres en suspension."
+    }
+  ],
+  "candidates": {
+    "Agent_A": {
+      "title": "Fidèle Amélioré",
+      "highlight_count": 0,
+      "audio_used": "Plant_Fertilize (Juice_Activate = [RECOMMANDATION FUTURE NON APPLIQUÉE])",
+      "phases_sec": {
+        "phase1_gauge_full": "Jauge 100/100 : bouton Green + pulse <= 1.08x",
+        "phase2_activation": "0.00..0.35s : Plant_Fertilize + ShockRing + CoreFlash + 6x FB_JuiceOverdrive_4x4",
+        "phase3_spectacular_4s": "0.35..3.75s : émetteur FB_JuiceOverdrive_4x4 (Rate 9 Eleve / 4 Leger) teinté élément",
+        "phase4_clean_end": "3.75..4.00+s : Enabled=false à 3.75s, calme complet <= 4.35s"
+      },
+      "critique_scores": { "core": 7.6, "projectiles": 7.2, "ground": 8.0, "hud": 7.8, "clean_end": 7.9, "average": 7.7 },
+      "judge_verdict": "PASS"
+    },
+    "Agent_B_v1": {
+      "title": "Dôme Survolté (Rejeté par VETO)",
+      "judge_verdict": "VETO",
+      "veto_reasons": [
+        "Dôme sphérique complet occulte la plante sur 800x360",
+        "Rate=18 particules/s trop dense en combat",
+        "Pulse HUD 1.32x dépasse la limite <= 1.26x"
+      ]
+    },
+    "Agent_B_v2": {
+      "title": "Anneaux Orbitaux Évidés & Éclairs Élémentaires (Corrigé)",
+      "highlight_count": 0,
+      "audio_used": "Plant_Fertilize (Juice_Activate = [RECOMMANDATION FUTURE NON APPLIQUÉE])",
+      "phases_sec": {
+        "phase1_gauge_full": "Jauge 100/100 : JuiceBoostBtn Green + pulse 1.12x (<= 1.26x) + MiniCompass prêt",
+        "phase2_activation": "0.00..0.35s : Plant_Fertilize + FB_ShockRingCartoon_4x4 + VFXMesh_ImpactBurst + 6x FB_JuiceOverdrive_4x4 + Motor6D.C0",
+        "phase3_spectacular_4s": "0.35..3.75s : 2 anneaux évidés VFXMesh_ShockRing (±18°, 1 en Leger) + FB_JuiceOverdrive_4x4 (Rate 6/s Eleve, 3/s Leger, burst <= 6, cap parcelle <= 45/s) + TR_SonicRibbon projectiles",
+        "phase4_clean_end": "3.75..4.00+s : Enabled=false + contraction anneaux 0.25s + micro-flash clôture 0.14s -> GetActiveVFXCount()==0"
+      },
+      "critique_scores": { "core": 9.3, "projectiles": 9.1, "ground": 9.2, "hud": 9.0, "clean_end": 9.4, "average": 9.2 },
+      "judge_verdict": "PASS_CANDIDATE"
+    }
+  },
+  "textures": [
+    {
+      "texture_key": "FB_JuiceOverdrive_4x4",
+      "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_JuiceOverdrive_4x4.png",
+      "existing_vfxassets_ref": "Nouvelle clé VFXAssets.Flipbooks.JuiceOverdrive",
+      "size": "1024x1024 (4x4, 256x256/cellule)",
+      "alpha_mode": "Straight RGBA, bords nets anti-aliasés, #FFFFFF tintable",
+      "eleve_settings": { "emitCountActivation": 6, "rateSustain": 6, "size": "0.52 -> 0.06", "lifetime": "0.28..0.46", "lightEmission": 0.88 },
+      "leger_settings": { "emitCountActivation": 3, "rateSustain": 3, "size": "0.47 -> 0.05", "lifetime": "0.24..0.38", "lightEmission": 0.85 }
+    },
+    {
+      "texture_key": "FB_ShockRingCartoon_4x4",
+      "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_ShockRingCartoon_4x4.png",
+      "existing_vfxassets_ref": "VFXAssets.Flipbooks.ShockRing",
+      "size": "512x512 (4x4, 128x128/cellule)",
+      "alpha_mode": "Straight RGBA, #FFFFFF tintable",
+      "eleve_settings": { "emitCount": 1, "size": "1.6 -> 5.0", "lifetime": "0.26..0.35", "lightEmission": 0.84 },
+      "leger_settings": { "emitCount": 1, "size": "1.44 -> 4.5", "lifetime": "0.22..0.30", "lightEmission": 0.80 }
+    },
+    {
+      "texture_key": "SP_PrismaticGlint",
+      "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_PrismaticGlint.png",
+      "existing_vfxassets_ref": "Nouvelle clé VFXAssets.Sprites.PrismaticGlint",
+      "size": "256x256",
+      "alpha_mode": "Straight RGBA, irisé + variante _White #FFFFFF",
+      "eleve_settings": { "rateSustain": 2, "size": "0.38 -> 0.04", "lifetime": "0.24..0.40", "lightEmission": 0.90 },
+      "leger_settings": { "rateSustain": 0, "emitCountActivation": 2, "size": "0.34 -> 0.04", "lifetime": "0.22..0.32" }
+    },
+    {
+      "texture_key": "TR_SonicRibbon",
+      "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_SonicRibbon.png",
+      "existing_vfxassets_ref": "Nouvelle clé VFXAssets.Trails.SonicRibbon",
+      "size": "256x256 seamless U",
+      "alpha_mode": "Straight RGBA, #FFFFFF tintable",
+      "eleve_settings": { "lifetime": 0.20, "widthScale": "1.25 -> 0", "lightEmission": 0.88 },
+      "leger_settings": { "lifetime": 0.16, "widthScale": "1.10 -> 0", "lightEmission": 0.80 }
+    }
+  ],
+  "budgets_800x360": {
+    "eleve": { "highlight": 0, "orbital_rings": 2, "rate_sustain": 6, "burst_max": 6, "plot_rate_cap": 45, "max_concurrent_vfx": 120 },
+    "leger": { "highlight": 0, "orbital_rings": 1, "rate_sustain": 3, "burst_max": 3, "plot_rate_cap": 22, "max_concurrent_vfx": 60 }
+  },
+  "risks": [
+    "Plant_Fertilize déjà utilisé ailleurs : priorité 3 + attenuationCurve Plot60 évite la saturation du pool 24 voix 3D.",
+    "Résidus d'anneaux orbitaux si la plante meurt avant 4s : évité en attachant les anneaux à un Trove lié à plantModel.Destroying et au timer 4s."
+  ]
+}

@@ -1,0 +1,94 @@
+# ==============================================================================
+# .gitignore — Brainrot Garden (Roblox Studio + Rojo + Blender 5.3)
+# Objectif : versionner le code (.luau, .py, .ps1), les configs (.toml, .json)
+# et la documentation (.md), tout en excluant les ~6 Go d'assets binaires lourds
+# (sauvegardés via Roblox Studio et Google Drive).
+# ==============================================================================
+
+# --- Fichiers binaires Roblox Studio ---
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+*.rbxl.lock
+*.rbxlx.lock
+
+# --- Fichiers 3D & sauvegardes Blender ---
+*.blend
+*.blend1
+*.blend2
+*.glb
+*.gltf
+*.fbx
+*.obj
+*.mtl
+*.stl
+*.dae
+*.usd
+*.usdc
+*.usda
+*.abc
+
+# --- Médias lourds (textures, rendus, captures, vidéos, sons, PDF) ---
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.bmp
+*.tga
+*.tif
+*.tiff
+*.exr
+*.hdr
+*.psd
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+*.wav
+*.ogg
+*.mp3
+*.flac
+*.pdf
+
+# --- Dossiers d'archives, d'assets générés, de moodboards & de références ---
+archive/
+assets/
+blender/assets/
+blender/exports/
+blender/renders/
+blender/refs/
+blender/templates/
+docs/previews/
+moodboard/
+moodboard_fusion/
+moodboard_v2/
+PvZ-Garden-Warfare-references-*/
+
+# --- Gros fichiers auto-générés & copies temporaires de travail ---
+uv_layout*.json
+BASELINE_SHA256.json
+baseline_hashes.csv
+docs/preparation_*/copies_*/
+
+# --- Python / caches / environnements virtuels ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# --- Systèmes d'exploitation, éditeurs & fichiers temporaires ---
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.tmp
+*.temp
+*.bak
+*.log
+.vscode/
+.idea/

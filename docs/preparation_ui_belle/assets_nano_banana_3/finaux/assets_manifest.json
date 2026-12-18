@@ -1,0 +1,755 @@
+{
+  "frames/Panel_GW2_Steel.png": {
+    "source": "sources_raw/nb3_grid_frames_panels.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 92081
+  },
+  "frames/Panel_GW2_Inset.png": {
+    "source": "sources_raw/nb3_grid_frames_panels.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 73920
+  },
+  "frames/Slot_GW2_Gold.png": {
+    "source": "sources_raw/nb3_grid_frames_panels.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 91974
+  },
+  "frames/WoodPlank_GW2.png": {
+    "source": "sources_raw/nb3_grid_frames_panels.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      512,
+      144
+    ],
+    "bytes": 80187
+  },
+  "frames/Btn_GW2_Green.png": {
+    "source": "sources_raw/nb3_grid_buttons_cta.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      512,
+      160
+    ],
+    "bytes": 79466
+  },
+  "frames/Btn_GW2_Red.png": {
+    "source": "derived from Btn_GW2_Green.png (NB3)",
+    "origin": "Nano Banana 3 (recolor)",
+    "size": [
+      512,
+      160
+    ],
+    "bytes": 75620
+  },
+  "frames/Btn_GW2_Gold.png": {
+    "source": "sources_raw/nb3_grid_buttons_cta.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      512,
+      160
+    ],
+    "bytes": 83078
+  },
+  "frames/Btn_GW2_Slate.png": {
+    "source": "sources_raw/nb3_grid_buttons_cta.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      512,
+      160
+    ],
+    "bytes": 79135
+  },
+  "frames/Btn_GW2_Close.png": {
+    "source": "sources_raw/nb3_grid_buttons_cta.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      160,
+      160
+    ],
+    "bytes": 55208
+  },
+  "icons/Icon_BrainCash.png": {
+    "source": "sources_raw/nb3_grid_hud_resources.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 117518
+  },
+  "icons/Icon_OrganParts.png": {
+    "source": "sources_raw/nb3_grid_hud_resources.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 110648
+  },
+  "icons/Icon_VieJardin.png": {
+    "source": "sources_raw/nb3_grid_hud_resources.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 85414
+  },
+  "icons/Icon_Vague.png": {
+    "source": "sources_raw/nb3_grid_hud_resources.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 88009
+  },
+  "icons/Icon_CoupDeJus.png": {
+    "source": "sources_raw/nb3_grid_hud_resources.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 97691
+  },
+  "icons/Icon_CapsuleRare.png": {
+    "source": "sources_raw/nb3_grid_hud_resources.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 101106
+  },
+  "icons/Icon_Hud_Labo.png": {
+    "source": "sources_raw/nb3_grid_hud_nav_tools.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 90630
+  },
+  "icons/Icon_Hud_Shop.png": {
+    "source": "sources_raw/nb3_grid_hud_nav_tools.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 96393
+  },
+  "icons/Icon_Hud_Bonus.png": {
+    "source": "sources_raw/nb3_grid_hud_nav_tools.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 106396
+  },
+  "icons/Icon_Hud_Quetes_Codex.png": {
+    "source": "sources_raw/nb3_grid_hud_nav_tools.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 105520
+  },
+  "icons/Icon_Tool_Pelle.png": {
+    "source": "sources_raw/nb3_grid_hud_nav_tools.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 56625
+  },
+  "icons/Icon_Tool_Arrosoir.png": {
+    "source": "sources_raw/nb3_grid_hud_nav_tools.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 92468
+  },
+  "cards_badges/Icon_Organ_Hat.png": {
+    "source": "sources_raw/nb3_grid_organs_6.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 96850
+  },
+  "cards_badges/Icon_Organ_Head.png": {
+    "source": "sources_raw/nb3_grid_organs_6.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 98711
+  },
+  "cards_badges/Icon_Organ_Stem.png": {
+    "source": "sources_raw/nb3_grid_organs_6.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 102193
+  },
+  "cards_badges/Icon_Organ_Limbs.png": {
+    "source": "sources_raw/nb3_grid_organs_6.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 101061
+  },
+  "cards_badges/Icon_Organ_Core.png": {
+    "source": "sources_raw/nb3_grid_organs_6.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 111288
+  },
+  "cards_badges/Icon_Organ_Base.png": {
+    "source": "sources_raw/nb3_grid_organs_6.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 94320
+  },
+  "cards_badges/Icon_Elem_Feu.png": {
+    "source": "sources_raw/nb3_grid_elements_5_plus_orb.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 78862
+  },
+  "cards_badges/Icon_Elem_Gel.png": {
+    "source": "sources_raw/nb3_grid_elements_5_plus_orb.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 85232
+  },
+  "cards_badges/Icon_Elem_Acide.png": {
+    "source": "sources_raw/nb3_grid_elements_5_plus_orb.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 93434
+  },
+  "cards_badges/Icon_Elem_Brainrot.png": {
+    "source": "sources_raw/nb3_grid_elements_5_plus_orb.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 109372
+  },
+  "cards_badges/Icon_Elem_Neutre.png": {
+    "source": "sources_raw/nb3_grid_elements_5_plus_orb.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 71244
+  },
+  "icons/Icon_OrbeSolaire.png": {
+    "source": "sources_raw/nb3_grid_elements_5_plus_orb.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 102308
+  },
+  "cards_badges/Badge_Rarity_Commun.png": {
+    "source": "sources_raw/nb3_grid_rarities_6.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 99435
+  },
+  "cards_badges/Badge_Rarity_Rare.png": {
+    "source": "sources_raw/nb3_grid_rarities_6.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 62177
+  },
+  "cards_badges/Badge_Rarity_Epique.png": {
+    "source": "sources_raw/nb3_grid_rarities_6.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 96591
+  },
+  "cards_badges/Badge_Rarity_Legendaire.png": {
+    "source": "sources_raw/nb3_grid_rarities_6.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 87854
+  },
+  "cards_badges/Badge_Rarity_Mythique.png": {
+    "source": "sources_raw/nb3_grid_rarities_6.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 119912
+  },
+  "cards_badges/Badge_Rarity_Brainrot.png": {
+    "source": "sources_raw/nb3_grid_rarities_6.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 104019
+  },
+  "cards_badges/Icon_Boss_Mondial.png": {
+    "source": "sources_raw/nb3_grid_future_boss_leagues.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 104812
+  },
+  "cards_badges/Badge_League_Graine.png": {
+    "source": "sources_raw/nb3_grid_future_boss_leagues.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 127078
+  },
+  "cards_badges/Badge_League_Or.png": {
+    "source": "sources_raw/nb3_grid_future_boss_leagues.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 85463
+  },
+  "cards_badges/Badge_League_Brainrot.png": {
+    "source": "sources_raw/nb3_grid_future_boss_leagues.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 115744
+  },
+  "cards_badges/Icon_Trophy_HybridContest.png": {
+    "source": "sources_raw/nb3_grid_future_boss_leagues.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 71063
+  },
+  "frames/HoloPedestal_GW2.png": {
+    "source": "sources_raw/nb3_grid_future_boss_leagues.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 92931
+  },
+  "frutiger_aero/Panel_Frutiger_Glass.png": {
+    "source": "sources_raw/nb3_frutiger_aero_kit.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 115823
+  },
+  "frutiger_aero/Deco_Frutiger_Bubbles.png": {
+    "source": "sources_raw/nb3_frutiger_aero_kit.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 84149
+  },
+  "frutiger_aero/Btn_Frutiger_AquaPill.png": {
+    "source": "sources_raw/nb3_frutiger_aero_kit.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      512,
+      160
+    ],
+    "bytes": 105245
+  },
+  "frutiger_aero/Bg_Frutiger_CausticWater.png": {
+    "source": "sources_raw/nb3_frutiger_aero_kit.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      512,
+      512
+    ],
+    "bytes": 582001
+  },
+  "frames/Deco_LeafSprig_GW2.png": {
+    "source": "sources_raw/nb3_ui_decors_leaves_sunburst.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 84314
+  },
+  "frames/Deco_Sunburst_GW2.png": {
+    "source": "sources_raw/nb3_ui_decors_leaves_sunburst.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      512,
+      512
+    ],
+    "bytes": 262416
+  },
+  "icons/Icon_Lock_Padlock.png": {
+    "source": "sources_raw/nb3_ui_decors_leaves_sunburst.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 85997
+  },
+  "frames/Deco_Ribbon_Badge.png": {
+    "source": "sources_raw/nb3_ui_decors_leaves_sunburst.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      512,
+      160
+    ],
+    "bytes": 60298
+  },
+  "portraits/plants/Portrait_TournesolSkibidi.png": {
+    "source": "sources_raw/nb3_grid_portraits_plants_1.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 90248
+  },
+  "portraits/plants/Portrait_PistoSigma.png": {
+    "source": "sources_raw/nb3_grid_portraits_plants_1.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 79933
+  },
+  "portraits/plants/Portrait_NoixGigaChad.png": {
+    "source": "sources_raw/nb3_grid_portraits_plants_1.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 87355
+  },
+  "portraits/plants/Portrait_MentheChill.png": {
+    "source": "sources_raw/nb3_grid_portraits_plants_1.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 99607
+  },
+  "portraits/plants/Portrait_AloeDocteur.png": {
+    "source": "sources_raw/nb3_grid_portraits_plants_1.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 91314
+  },
+  "portraits/plants/Portrait_PimentTurbo.png": {
+    "source": "sources_raw/nb3_grid_portraits_plants_1.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 71777
+  },
+  "portraits/plants/Portrait_CactusTungTung.png": {
+    "source": "sources_raw/nb3_grid_portraits_plants_2.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 105151
+  },
+  "portraits/plants/Portrait_BambouSniper.png": {
+    "source": "sources_raw/nb3_grid_portraits_plants_2.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 97043
+  },
+  "portraits/plants/Portrait_OignonPleureur.png": {
+    "source": "sources_raw/nb3_grid_portraits_plants_2.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 84554
+  },
+  "portraits/plants/Portrait_TrefleStonks.png": {
+    "source": "sources_raw/nb3_grid_portraits_plants_2.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 90771
+  },
+  "portraits/plants/Portrait_DioneeCroqueuse.png": {
+    "source": "sources_raw/nb3_grid_portraits_plants_2.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 113759
+  },
+  "portraits/plants/Portrait_ChampiAcide.png": {
+    "source": "sources_raw/nb3_grid_portraits_plants_2.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 116778
+  },
+  "portraits/plants/Portrait_CitrouilleBunker.png": {
+    "source": "sources_raw/nb3_grid_portraits_plants_3.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 112641
+  },
+  "portraits/plants/Portrait_OrchideeAimant.png": {
+    "source": "sources_raw/nb3_grid_portraits_plants_3.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 103004
+  },
+  "portraits/plants/Portrait_MaisPopcorn.png": {
+    "source": "sources_raw/nb3_grid_portraits_plants_3.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 101118
+  },
+  "portraits/plants/Portrait_BombaBrainrot.png": {
+    "source": "sources_raw/nb3_grid_portraits_plants_3.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 99579
+  },
+  "portraits/plants/Portrait_AnanasBass.png": {
+    "source": "sources_raw/nb3_grid_portraits_plants_3.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 92217
+  },
+  "portraits/plants/Portrait_LotusCristal.png": {
+    "source": "sources_raw/nb3_grid_portraits_plants_3.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 111011
+  },
+  "portraits/zombies/Portrait_ZombieBasique.png": {
+    "source": "sources_raw/nb3_grid_portraits_zombies_6.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 84304
+  },
+  "portraits/zombies/Portrait_ZombieBouclier.png": {
+    "source": "sources_raw/nb3_grid_portraits_zombies_6.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 108536
+  },
+  "portraits/zombies/Portrait_ZombieParkour.png": {
+    "source": "sources_raw/nb3_grid_portraits_zombies_6.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 87291
+  },
+  "portraits/zombies/Portrait_ZombieCatapulte.png": {
+    "source": "sources_raw/nb3_grid_portraits_zombies_6.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 96998
+  },
+  "portraits/zombies/Portrait_ZombieTitanChantier.png": {
+    "source": "sources_raw/nb3_grid_portraits_zombies_6.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 107050
+  },
+  "portraits/zombies/Portrait_ZombieBoss.png": {
+    "source": "sources_raw/nb3_grid_portraits_zombies_6.png",
+    "origin": "Nano Banana 3",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 105959
+  },
+  "portraits/weeds/Portrait_Weed_Paniquille.png": {
+    "source": "copies_reference/fallback_sources/Paniquille.png",
+    "origin": "Existing Nano Banana 3 render (fallback quota 429)",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 79651,
+    "pending_nb3_sheet": "nb3_grid_portraits_plants_4.png"
+  },
+  "portraits/weeds/Portrait_Weed_PitiePousse.png": {
+    "source": "copies_reference/fallback_sources/PitiePousse.png",
+    "origin": "Existing Nano Banana 3 render (fallback quota 429)",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 89678,
+    "pending_nb3_sheet": "nb3_grid_portraits_plants_4.png"
+  },
+  "portraits/weeds/Portrait_Weed_TruffeRoi.png": {
+    "source": "copies_reference/fallback_sources/TruffeRoi.png",
+    "origin": "Existing Nano Banana 3 render (fallback quota 429)",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 74314,
+    "pending_nb3_sheet": "nb3_grid_portraits_plants_4.png"
+  },
+  "portraits/plants/Portrait_BananeGlissade.png": {
+    "source": "copies_reference/fallback_sources/Portrait_BananeGlissade.png",
+    "origin": "Blender 5.3 film_transparent render of kit (fallback quota 429)",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 64681,
+    "pending_nb3_sheet": "nb3_grid_portraits_plants_4.png"
+  },
+  "portraits/plants/Portrait_RafflesiaToxique.png": {
+    "source": "copies_reference/fallback_sources/Portrait_RafflesiaToxique.png",
+    "origin": "Blender 5.3 film_transparent render of kit (fallback quota 429)",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 73422,
+    "pending_nb3_sheet": "nb3_grid_portraits_plants_4.png"
+  },
+  "portraits/plants/Portrait_DragonfruitOmega.png": {
+    "source": "copies_reference/fallback_sources/Portrait_DragonfruitOmega.png",
+    "origin": "Blender 5.3 film_transparent render of kit (fallback quota 429)",
+    "size": [
+      256,
+      256
+    ],
+    "bytes": 66337,
+    "pending_nb3_sheet": "nb3_grid_portraits_plants_4.png"
+  }
+}

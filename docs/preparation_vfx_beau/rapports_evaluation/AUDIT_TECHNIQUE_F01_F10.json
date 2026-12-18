@@ -1,0 +1,377 @@
+{
+  "audit_meta": {
+    "role": "Agent Technique — Auditeur Mobile 800x360, Budgets, Réseau & Intégration",
+    "scope": "F01-F10 (dont 14 sous-cas F02), Candidates A et B, prototypes/*.luau, textures/TEXTURES_MANIFEST.json",
+    "target_chart": "CHARTE_JUICE_VFX_ANIMATIONS.md — Niveau 4 (Abusé Contrôlé, Profil B)",
+    "target_resolution": "Mobile 800x360 (ScreenGui 705x280)",
+    "read_only_compliance": true
+  },
+  "cli_checks": {
+    "selene": {
+      "target": "docs/preparation_vfx_beau/prototypes",
+      "exit_code": 0,
+      "errors": 0,
+      "warnings": 0,
+      "parse_errors": 0,
+      "status": "PASS"
+    },
+    "stylua_check": {
+      "target": "docs/preparation_vfx_beau/prototypes",
+      "exit_code": 0,
+      "diffs": 0,
+      "status": "PASS"
+    },
+    "family_json_validation": {
+      "files_checked": 10,
+      "parse_errors": 0,
+      "missing_texture_paths_on_disk": 0,
+      "texture_paths_not_in_manifest": 0,
+      "total_texture_path_refs": 92,
+      "status": "PASS"
+    },
+    "manifest_textures_audit": {
+      "manifest_count": 34,
+      "missing_on_disk": 0,
+      "quality_notes": [
+        {
+          "id": "FB_JuiceOverdrive_4x4",
+          "issue": "empty_frames = [15] (dernière cellule de la grille 4x4 vide en fin de OneShot)"
+        },
+        {
+          "id": "FB_FrutigerBubbles_4x4",
+          "issue": "magenta_halo_pixels = 57 (résidu chroma-key mineur sur la version irisée; variante _White = 0)"
+        },
+        {
+          "id": "SP_PrismaticGlint",
+          "issue": "magenta_halo_pixels = 1"
+        }
+      ]
+    },
+    "prototype_static_audit": {
+      "F01_05_CombatVFXProto.luau": {
+        "status": "CONDITIONAL",
+        "issues": [
+          "L162-166 tryAcquireVFXSlot(true) autorise maxConcurrentVFX + 8 (128 en Eleve, 68 en Leger) au lieu de plafonner strictement à 120 / 60 comme VFXManager.luau L378-381.",
+          "L258-270 emitBurst et L443 ProtoF02Beam n'assignent pas .Texture (les identifiants sont placés dans emitter.Name uniquement)."
+        ]
+      },
+      "F01_05_VFXProfiles.luau": {
+        "status": "PASS",
+        "issues": []
+      },
+      "F06_10_WorldVFXProto.luau": {
+        "status": "CONDITIONAL",
+        "issues": [
+          "TEXTURE_PATHS L109-111 référence 3 chemins absents du disque et de TEXTURES_MANIFEST.json : TR_EnergyRibbon.png, FB_ShockRing_4x4.png (réel: FB_ShockRingCartoon_4x4.png), FB_CoinBurst_4x4.png.",
+          "WEED_PROFILES L128-229 utilise 10 clés audio inexistantes dans AudioConfig.Sounds (Weed_Scream, Weed_CryScream, Weed_SnoreScream, Weed_ShyScream, Weed_LaughScream, Weed_RageScream, Weed_GrabScream, Weed_ElectroScream, Weed_OperaScream, Weed_KingScream) au lieu des clés exactes Weed_*Scream.",
+          "WEED_PROFILES L150-228 diverge de GameConfig.WEED_TYPES / F06_herbe_criarde.json sur HoldDuration (ex: CramponPousse 0.56 vs 0.75).",
+          "PlayJuiceSurgeSequence L740-836 n'implémente pas les 2 anneaux orbitaux évidés (±18°), FB_JuiceOverdrive_4x4 ni TR_SonicRibbon décrits dans F09 Agent B_v2.",
+          "Aucun CULL_DISTANCE_STUDS = 90 ni compteur global maxConcurrentVFX / maxActiveBillboards dans le prototype."
+        ]
+      },
+      "F06_10_LabAndWeatherProto.luau": {
+        "status": "CONDITIONAL",
+        "issues": [
+          "WORLD_TEXTURE_PATHS L114-115 référence 2 chemins absents du disque et de TEXTURES_MANIFEST.json : FB_ShockRing_4x4.png (réel: FB_ShockRingCartoon_4x4.png) et SP_PeaCore_White.png.",
+          "L718 catEm reste actif en qualité Leger (Rate = cat.RateEleve * 0.5) alors que VFXConfig.QUALITY_PRESETS.Leger.allowAmbientCategoryParticles == false.",
+          "L618 overlapScale reste 0.65 en Leger au lieu de 0.55 spécifié dans F10_meteo_frutiger_aero.json, sans check CULL_DISTANCE."
+        ]
+      }
+    }
+  },
+  "global_engine_and_network_checks": {
+    "network_budget_20_plots": {
+      "status": "PASS",
+      "evidence": "CombatEngine.luau (ANIM_PROXIMITY_STUDS=95, ANIM_BATCH_WINDOW=0.06, CombatVFXBatch UnreliableRemoteEvent), 0 trafic client->serveur ajouté, < 2 Ko/s (mesuré ~0.09 Ko/s dans la Charte).",
+      "verified_in_families": "F01-F10"
+    },
+    "viewport_frame_zero_particle_emitter": {
+      "status": "PASS",
+      "evidence": "OrganViewportPreview.luau, F08_labo_3d.json, F06_10_LabAndWeatherProto.luau L153-157 détruit tout ParticleEmitter dans ViewportFrame ; 3D Mesh/Part + TweenService uniquement."
+    },
+    "zero_scaleto_on_motor6d_plants": {
+      "status": "PASS",
+      "evidence": "PlantAnimationController.luau pilote Motor6D.C0 = baseC0 * finalCF uniquement. Seul F06_10_WorldVFXProto.luau L487 appelle ScaleTo() sur un clone client d'herbe (non Motor6D) pendant 0.38 s."
+    },
+    "return_to_calm_under_5s": {
+      "status": "PASS",
+      "max_observed_sec": {
+        "F01": 0.40,
+        "F02": 0.45,
+        "F03": 0.42,
+        "F04": 0.85,
+        "F05": 2.24,
+        "F06": 1.45,
+        "F07": 2.50,
+        "F08": 1.58,
+        "F09": 4.45,
+        "F10": 1.60
+      },
+      "weed_pivot_restore_0_0000_st": true,
+      "surface_appearance_restore_sec": 0.075
+    },
+    "audio_config_accuracy": {
+      "status": "CONDITIONAL",
+      "family_json_keys_verified": 56,
+      "family_json_missing_keys": [],
+      "future_keys_properly_flagged": [
+        "Juice_Activate ([RECOMMANDATION FUTURE NON APPLIQUÉE] -> repli Plant_Fertilize)",
+        "Weather_SolarOverdrive (déjà dans AudioConfig.FutureEvents -> fallback Weather_Alert)"
+      ],
+      "proto_discrepancies": [
+        "F06_10_WorldVFXProto.luau WEED_PROFILES contient 10 clés Weed_*Scream inexistantes dans AudioConfig.Sounds."
+      ]
+    }
+  },
+  "per_family_audit": [
+    {
+      "family_id": "F01",
+      "name": "Tir normal de plante",
+      "spec_verdict": "PASS",
+      "proto_verdict": "CONDITIONAL",
+      "overall_verdict": "CONDITIONAL",
+      "candidates_checked": ["A", "B"],
+      "recommended_candidate": "B",
+      "checks": {
+        "max_concurrent_vfx": "120 Eleve / 60 Leger (spec OK; proto F01_05 L163 +8 non déclenché car isPriority=false)",
+        "max_billboards": "28 / 14",
+        "highlight_count": 0,
+        "leger_multipliers": "0.48 count / 0.90 size / 0 shake",
+        "no_opaque_smoke_no_white_flash": true,
+        "no_shockring_on_normal_hit": true,
+        "return_to_calm_s": 0.40,
+        "mobile_800x360_zero_occlusion": true
+      },
+      "findings": [
+        "F01_05_CombatVFXProto.luau L258 emitBurst ne renseigne pas .Texture (à câbler lors de l'intégration sur VFXAssets)."
+      ],
+      "integration_risks": [
+        "Supprimer SPECIES_VFX_STYLES dans VFXManager.luau L153-226 pour éliminer la dérive avec VFXConfig.SPECIES_VFX_PROFILES.",
+        "Ajouter VFXAssets.Sprites.ShardDiamond et ShockStarburst + mettre à jour VFXAssets.GetAllAssetIds()."
+      ]
+    },
+    {
+      "family_id": "F02",
+      "name": "Tir spécial / explosif / zone (14 sous-cas)",
+      "spec_verdict": "CONDITIONAL",
+      "proto_verdict": "CONDITIONAL",
+      "overall_verdict": "CONDITIONAL",
+      "candidates_checked": ["A", "B (B_v2 sur Toxique/Rafflesia)"],
+      "recommended_candidate": "B",
+      "subcases_verified": [
+        { "id": "Feu", "a_status": "PASS", "b_status": "PASS", "shake_eleve": 0.28, "shake_leger": 0, "highlight": 0, "return_to_calm_s": 0.40 },
+        { "id": "Gel", "a_status": "CONDITIONAL_META_OMITTED_IN_JSON", "b_status": "PASS", "shake_eleve": 0, "shake_leger": 0, "highlight": 0, "return_to_calm_s": 0.34 },
+        { "id": "Acide", "a_status": "CONDITIONAL_META_OMITTED_IN_JSON", "b_status": "PASS", "shake_eleve": 0, "shake_leger": 0, "highlight": 0, "return_to_calm_s": 0.42 },
+        { "id": "Toxique", "a_status": "CONDITIONAL_META_OMITTED_IN_JSON", "b_status": "PASS (B_v2 après VETO v1)", "shake_eleve": 0, "shake_leger": 0, "highlight": 0, "return_to_calm_s": 0.38 },
+        { "id": "Aimant", "a_status": "CONDITIONAL_META_OMITTED_IN_JSON", "b_status": "PASS", "shake_eleve": 0, "shake_leger": 0, "highlight": 0, "return_to_calm_s": 0.34 },
+        { "id": "Cristal", "a_status": "CONDITIONAL_META_OMITTED_IN_JSON", "b_status": "PASS", "shake_eleve": 0, "shake_leger": 0, "highlight": 0, "return_to_calm_s": 0.35 },
+        { "id": "Sonic", "a_status": "CONDITIONAL_META_OMITTED_IN_JSON", "b_status": "PASS", "shake_eleve": 0, "shake_leger": 0, "highlight": 0, "return_to_calm_s": 0.40 },
+        { "id": "Popcorn", "a_status": "CONDITIONAL_META_OMITTED_IN_JSON", "b_status": "PASS", "shake_eleve": 0, "shake_leger": 0, "highlight": 0, "return_to_calm_s": 0.36 },
+        { "id": "Rafflesia", "a_status": "CONDITIONAL_META_OMITTED_IN_JSON", "b_status": "PASS (B_v2 après VETO v1)", "shake_eleve": 0, "shake_leger": 0, "highlight": 0, "return_to_calm_s": 0.38 },
+        { "id": "Lotus", "a_status": "CONDITIONAL_META_OMITTED_IN_JSON", "b_status": "PASS", "shake_eleve": 0, "shake_leger": 0, "highlight": 0, "return_to_calm_s": 0.45 },
+        { "id": "Piment", "a_status": "CONDITIONAL_META_OMITTED_IN_JSON", "b_status": "PASS", "shake_eleve": 0, "shake_leger": 0, "highlight": 0, "return_to_calm_s": 0.36 },
+        { "id": "BambouSniper", "a_status": "CONDITIONAL_META_OMITTED_IN_JSON", "b_status": "PASS", "shake_eleve": 0, "shake_leger": 0, "highlight": 0, "return_to_calm_s": 0.28 },
+        { "id": "MaisPopcorn", "a_status": "CONDITIONAL_META_OMITTED_IN_JSON", "b_status": "PASS", "shake_eleve": 0, "shake_leger": 0, "highlight": 0, "return_to_calm_s": 0.36 },
+        { "id": "DioneeCroqueuse", "a_status": "CONDITIONAL_META_OMITTED_IN_JSON", "b_status": "PASS", "shake_eleve": 0, "shake_leger": 0, "highlight": 0, "return_to_calm_s": 0.34 }
+      ],
+      "findings": [
+        "F02_tir_special_zone.json omet le bloc texture_meta dans candidate_a pour 13/14 sous-cas (seul Feu le possède; B est complet sur 14/14).",
+        "F01_05_CombatVFXProto.luau L163 (+8 sur maxConcurrentVFX) permet 128/68 VFX simultanés sur Feu/Sonic/Popcorn (isPriority=true)."
+      ],
+      "integration_risks": [
+        "Ajouter TR_BeamTexture, TR_AcidTrail, TR_GelTrail, TR_SonicRibbon dans VFXAssets.Trails avant d'activer InfirmierHealBeam (L2508), SynergyPrismBeam (L3510), AloeHealBeam (L2733), BambouSniperLine (L2813) et OrchideeMagnetArc (L2931).",
+        "Nettoyer la dérive des 8+ espèces entre VFXConfig.SPECIES_VFX_PROFILES et VFXManager.SPECIES_VFX_STYLES."
+      ]
+    },
+    {
+      "family_id": "F03",
+      "name": "Zombie touché",
+      "spec_verdict": "PASS",
+      "proto_verdict": "CONDITIONAL",
+      "overall_verdict": "CONDITIONAL",
+      "candidates_checked": ["A", "B"],
+      "recommended_candidate": "B",
+      "checks": {
+        "highlight_count": 0,
+        "surface_appearance_no_111_lerp": true,
+        "flash_duration_s": 0.075,
+        "bone_flinch_duration_s": 0.18,
+        "max_billboards": "28 / 14",
+        "return_to_calm_s": 0.42
+      },
+      "findings": [
+        "F01_05_CombatVFXProto.luau L163 autorise 128/68 VFX simultanés sur Crit/ShieldBreak (isPriority=true)."
+      ],
+      "integration_risks": [
+        "Remplacer les préfixes emoji texte (💥, 🛡️) dans VisualFXController.luau L890-903 et L1308 par IC_CritStarBadge et IC_ShieldBreak.",
+        "Remplacer SparkleBubble/IceShatter génériques sur ZombieFumee (L3355) et ZombieMiroir (L3327) tout en conservant Transparency >= 0.48."
+      ]
+    },
+    {
+      "family_id": "F04",
+      "name": "Zombie mort",
+      "spec_verdict": "PASS",
+      "proto_verdict": "CONDITIONAL",
+      "overall_verdict": "CONDITIONAL",
+      "candidates_checked": ["A", "B"],
+      "recommended_candidate": "B",
+      "checks": {
+        "highlight_count": 0,
+        "shrink_pop_duration_s": 0.18,
+        "max_particles_burst": "5-7 (8 ZombieTresor)",
+        "return_to_calm_s": 0.85
+      },
+      "findings": [
+        "F01_05_CombatVFXProto.luau L163 autorise 128/68 VFX simultanés sur playF04ZombieDeath (isPriority=true)."
+      ],
+      "integration_risks": [
+        "Dédupliquer le double événement ZombieBarilTox (ZAB ToxicSplash + X Acide) dans CombatEngine / VFXManager.",
+        "Remplacer emojis 💥/🪙 et SparkleBubble sur TreasureCoinShower (L2167) et GigogneSplitSparkles (L3378)."
+      ]
+    },
+    {
+      "family_id": "F05",
+      "name": "Boss & Mini-Boss",
+      "spec_verdict": "PASS",
+      "proto_verdict": "CONDITIONAL",
+      "overall_verdict": "CONDITIONAL",
+      "candidates_checked": ["A", "B"],
+      "recommended_candidate": "B",
+      "checks": {
+        "highlight_count_vfx": 0,
+        "camera_shake_eleve": "0.34-0.40",
+        "camera_shake_leger": 0,
+        "vignette_transparency": ">= 0.76 Eleve / >= 0.86 Leger",
+        "titan_warning_transparency": "0.68..0.82",
+        "return_to_calm_s": 2.24
+      },
+      "findings": [
+        "F01_05_CombatVFXProto.luau L163 autorise 128/68 VFX simultanés sur playF05BossEvent (isPriority=true)."
+      ],
+      "integration_risks": [
+        "Câbler le télégraphe sol TitanWarningZone sur l'événement ZAnticipate de ZombieAbilities.luau (L467-473) avec nettoyage Trove garanti si le Titan meurt pendant la charge 1.0 s.",
+        "Assigner VFXAssets.Trails.BeamTexture sur BossShockBeam et BossArrivalBeam."
+      ]
+    },
+    {
+      "family_id": "F06",
+      "name": "Herbe criarde arrachée",
+      "spec_verdict": "PASS",
+      "proto_verdict": "CONDITIONAL",
+      "overall_verdict": "CONDITIONAL",
+      "candidates_checked": ["Agent_A", "Agent_B"],
+      "recommended_candidate": "Agent_B",
+      "checks": {
+        "highlight_count": 0,
+        "weed_pivot_restore_exact": "0.0000 st",
+        "billboards_per_pull": "3-4 (A) / 2 fusionnés (B)",
+        "audio_keys_spec_valid": "12/12 présentes dans AudioConfig.Sounds",
+        "return_to_calm_s": 1.45
+      },
+      "findings": [
+        "F06_10_WorldVFXProto.luau utilise 10 AudioKey inexistantes (Weed_Scream..Weed_KingScream), 2 chemins textures invalides (FB_ShockRing_4x4.png, TR_EnergyRibbon.png), des HoldDuration divergents de GameConfig.WEED_TYPES, et aucun check de culling 90 st / pool billboards."
+      ],
+      "integration_risks": [
+        "Fusionner les popups en <= 2 billboards dans VisualFXController.luau (handleVisualFX 'WeedScream') pour éviter la saturation du plafond mobile 14 en combo rapide.",
+        "Sécuriser la restauration 0.0000 st sur PromptButtonHoldEnded + AncestryChanged lors de l'ajout de l'anneau de tension sol."
+      ]
+    },
+    {
+      "family_id": "F07",
+      "name": "Récompenses (BrainCash, GoldenHarvest, Organes, LootCapsule)",
+      "spec_verdict": "PASS",
+      "proto_verdict": "CONDITIONAL",
+      "overall_verdict": "CONDITIONAL",
+      "candidates_checked": ["Agent_A", "Agent_B_v2"],
+      "recommended_candidate": "Agent_B_v2",
+      "checks": {
+        "highlight_count": "0 orbes/faisceau, cap <= 5 sur capsules rares",
+        "hud_pulse_max": "1.24-1.26x (<= 1.26x strict)",
+        "owner_filter": "isOwner == true strict",
+        "return_to_calm_s": 2.50
+      },
+      "findings": [
+        "F06_10_WorldVFXProto.luau L109 & L111 utilisent TR_EnergyRibbon.png et FB_CoinBurst_4x4.png (inexistants) et omettent le Distance Culling <= 90 st."
+      ],
+      "integration_risks": [
+        "Ajouter VFXAssets.Trails.BeamTexture pour corriger LootCapsuleBeam (L4624) et les orbes Organes ⚙️ (L1371).",
+        "Conserver l'anti-double-pulse (0.24 s) et le filtre isOwner == true dans HudLayoutController / VFXManager."
+      ]
+    },
+    {
+      "family_id": "F08",
+      "name": "Labo 3D (OrganViewportPreview & LabFusion Monde)",
+      "spec_verdict": "PASS",
+      "proto_verdict": "CONDITIONAL",
+      "overall_verdict": "CONDITIONAL",
+      "candidates_checked": ["Agent_A", "Agent_B"],
+      "recommended_candidate": "Agent_B",
+      "checks": {
+        "particle_emitters_in_viewport_frame": 0,
+        "highlight_count": 0,
+        "close_under_0_4s_cleanup": "Trove cancelSequences() / Destroy()",
+        "return_to_calm_s": 1.58
+      },
+      "findings": [
+        "F06_10_LabAndWeatherProto.luau L114 référence FB_ShockRing_4x4.png (réel: FB_ShockRingCartoon_4x4.png) pour LabFusion monde."
+      ],
+      "integration_risks": [
+        "Vérifier la présence de VFXMesh_ShockRing et VFXMesh_ImpactBurst dans ReplicatedStorage.Assets.VFX avec repli automatique Part cylindre/prisme si absent.",
+        "Ne jamais insérer de ParticleEmitter dans PreviewWorld / ViewportFrame."
+      ]
+    },
+    {
+      "family_id": "F09",
+      "name": "Coup de Jus / Survoltage (4.0 s)",
+      "spec_verdict": "PASS",
+      "proto_verdict": "CONDITIONAL",
+      "overall_verdict": "CONDITIONAL",
+      "candidates_checked": ["Agent_A", "Agent_B_v2"],
+      "recommended_candidate": "Agent_B_v2",
+      "checks": {
+        "highlight_count": 0,
+        "hud_pulse_max": "1.12x (<= 1.26x)",
+        "audio_existing_key": "Plant_Fertilize",
+        "audio_future_key": "Juice_Activate [RECOMMANDATION FUTURE NON APPLIQUÉE]",
+        "zero_scaleto_zero_stat_changes": true,
+        "return_to_calm_s": 4.45
+      },
+      "findings": [
+        "F06_10_WorldVFXProto.luau L110 référence FB_ShockRing_4x4.png inexistant et PlayJuiceSurgeSequence n'implémente pas les 2 anneaux orbitaux (±18°), FB_JuiceOverdrive_4x4 ni TR_SonicRibbon décrits dans F09 B_v2.",
+        "TEXTURES_MANIFEST.json signale empty_frames=[15] sur FB_JuiceOverdrive_4x4.png (cellule 16 vide)."
+      ],
+      "integration_risks": [
+        "AudioConfig.luau ne contient pas Juice_Activate (VFXManager.luau L3430 retombe sur Plant_Fertilize) : ajouter Juice_Activate ou maintenir le fallback Plant_Fertilize.",
+        "Attacher les 2 anneaux orbitaux VFXMesh_ShockRing à un Trove lié à plantModel.Destroying pour éviter tout anneau orphelin si la plante est arrachée/détruite pendant les 4 s.",
+        "Ajouter VFXAssets.Flipbooks.JuiceOverdrive et VFXAssets.Trails.SonicRibbon."
+      ]
+    },
+    {
+      "family_id": "F10",
+      "name": "Météo, Ambiance, Catégories & Frutiger Aero",
+      "spec_verdict": "CONDITIONAL",
+      "proto_verdict": "CONDITIONAL",
+      "overall_verdict": "CONDITIONAL",
+      "candidates_checked": ["Agent_A", "Agent_B (v2)"],
+      "recommended_candidate": "Agent_B",
+      "checks": {
+        "highlight_count": 0,
+        "texture_empty_string_eliminated": true,
+        "roughness_matte_velvet_range": "0.72..0.92",
+        "frutiger_bubbles_transparency": "0.35..0.75",
+        "lightning_exposure_cap_eleve": 0.18,
+        "lightning_leger": false,
+        "return_to_calm_s": 1.60
+      },
+      "findings": [
+        "F06_10_LabAndWeatherProto.luau L115 et F10_meteo_frutiger_aero.md L47/L75 citent SP_PeaCore_White (absent de TEXTURES_MANIFEST.json; F10 JSON utilise FB_PeaPop_4x4).",
+        "F06_10_LabAndWeatherProto.luau L718 laisse catEm actif en qualité Leger (Rate * 0.5) alors que VFXConfig.QUALITY_PRESETS.Leger.allowAmbientCategoryParticles == false.",
+        "TEXTURES_MANIFEST.json note magenta_halo_pixels=57 sur FB_FrutigerBubbles_4x4.png (variante _White à 0)."
+      ],
+      "integration_risks": [
+        "MaterialVariant BaseMaterial : VFXConfig.CATEGORIES.FrutigerAero utilise Enum.Material.Plastic (fallback mat-velouté, jamais Glass) ; les MaterialVariants BG_* dans MaterialService doivent avoir exactement le même BaseMaterial (SmoothPlastic/Plastic/Metal/Ice) sinon le variant ne s'applique pas.",
+        "Respecter VFXConfig.QUALITY_PRESETS.Leger.allowAmbientCategoryParticles = false lors de l'intégration de catEm dans VFXManager / WeatherVisuals."
+      ]
+    }
+  ]
+}

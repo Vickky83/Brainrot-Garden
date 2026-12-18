@@ -1,0 +1,234 @@
+{
+  "archive_version": "1.0.0",
+  "milestone": "M4",
+  "generated_date": "2026-12-18",
+  "summary": {
+    "candidates_a_archived": 10,
+    "candidates_a_vetoed": 2,
+    "candidates_a_non_retained_pass": 8,
+    "f02_a_subcases_archived": 14,
+    "round1_vetoed_iterations": 18,
+    "rejected_nano_banana_3_textures": 13
+  },
+  "candidates_a_non_retained": [
+    {
+      "family_id": "F01",
+      "candidate_id": "F01_A",
+      "label": "Agent A — Fidèle amélioré",
+      "round1_verdict": "VETO (6.70/10)",
+      "round2_verdict": "PASS (7.96/10)",
+      "selected_instead": "F01_B (9.10/10)",
+      "board_ref": "docs/preparation_vfx_beau/planches/planche_F01_tir_normal.png",
+      "spec_ref": "docs/preparation_vfx_beau/familles/F01_tir_normal.json",
+      "rejection_reason": "Plus sage et moins directionnel que B à 800x360 : pas d'aiguilles VelocityParallel SP_ShardDiamond ni de flash impact SP_ShockStarburst.",
+      "params": {
+        "highlight_count": 0,
+        "shock_ring_on_normal_hit": false,
+        "camera_shake": 0,
+        "anticipation_s": 0.055,
+        "recoil_s": 0.34,
+        "trail": { "texture": "TR_CleanStreak", "lifetime": 0.16, "widthScale": "0.9->0", "lightEmission": 0.65 },
+        "muzzle_flipbook": { "texture": "FB_MuzzleStar_4x4", "emitCount": "1/1", "size": "0.65->1.15", "lifetime": "0.10..0.15" },
+        "impact_flipbook": { "texture": "FB_PeaPop_4x4", "emitCount": "2/1", "size": "0.95->1.75", "lifetime": "0.18..0.26" }
+      }
+    },
+    {
+      "family_id": "F02",
+      "candidate_id": "F02_A_14_Subcases",
+      "label": "Agent A — Fidèle amélioré (14 sous-cas)",
+      "round1_verdict": "CONDITIONAL (6 VETO: Toxique, Sonic, Rafflesia, Lotus, Piment, MaisPopcorn, Dionee = 7 VETO)",
+      "round2_verdict": "PASS (7.46..8.00/10)",
+      "selected_instead": "F02_B (8.72..9.12/10)",
+      "board_refs": [
+        "docs/preparation_vfx_beau/planches/planche_F02_elements_feu_gel_acide_tox_aimant.png",
+        "docs/preparation_vfx_beau/planches/planche_F02_plantes_cristal_sonic_popcorn_rafflesia_lotus_piment_bambou_mais_dionee.png"
+      ],
+      "spec_ref": "docs/preparation_vfx_beau/familles/F02_tir_special_zone.json",
+      "rejection_reason": "Moins expressif que B : pas de couronne FB_ShockRingCartoon_4x4 + 6 traits vitesse sur Feu, pas d'arc sinusoïdal CurveSize ±1.4 sur Aimant, pas de SP_PrismaticGlint irisé + lévitation sur Cristal/Lotus, pas de 4 anneaux cardinaux N/S/E/O lisibles sur Piment.",
+      "subcases": [
+        { "id": "Feu", "round2_avg": 8.00, "textures": ["FB_CartoonFireBlast_4x4"], "shake_eleve": 0.28 },
+        { "id": "Gel", "round2_avg": 7.96, "textures": ["TR_GelTrail", "FB_IceCristalShatter_4x4"] },
+        { "id": "Acide", "round2_avg": 7.80, "textures": ["TR_AcidTrail", "FB_AcidToxicBubble_4x4"], "puddle_s": 0.38 },
+        { "id": "Toxique", "round2_avg": 7.72, "textures": ["FB_AcidToxicBubble_4x4", "TR_AcidTrail", "FB_HealLeafCross_4x4(BioToxique)"] },
+        { "id": "Aimant", "round2_avg": 7.76, "textures": ["TR_BeamTexture", "FB_MagnetGlitchArc_4x4"] },
+        { "id": "Cristal", "round2_avg": 7.56, "textures": ["TR_BeamTexture", "FB_IceCristalShatter_4x4", "SP_PrismaticGlint_White"] },
+        { "id": "Sonic", "round2_avg": 7.56, "textures": ["FB_SonicPulseRing_4x4", "SP_WaterDroplet_Clean"] },
+        { "id": "Popcorn", "round2_avg": 7.64, "textures": ["FB_PopcornBurst_4x4"] },
+        { "id": "Rafflesia", "round2_avg": 7.54, "textures": ["FB_AcidToxicBubble_4x4"] },
+        { "id": "Lotus", "round2_avg": 7.50, "textures": ["TR_GelTrail", "FB_IceCristalShatter_4x4"] },
+        { "id": "Piment", "round2_avg": 7.46, "textures": ["FB_CartoonFireBlast_4x4", "TR_CleanStreak"] },
+        { "id": "BambouSniper", "round2_avg": 7.90, "textures": ["TR_BeamTexture", "FB_PeaPop_4x4"] },
+        { "id": "MaisPopcorn", "round2_avg": 7.62, "textures": ["FB_PeaPop_4x4", "FB_PopcornBurst_4x4"] },
+        { "id": "DioneeCroqueuse", "round2_avg": 7.64, "textures": ["SP_ChompBiteArc", "FB_PeaPop_4x4"] }
+      ]
+    },
+    {
+      "family_id": "F03",
+      "candidate_id": "F03_A",
+      "label": "Agent A — Fidèle amélioré",
+      "round1_verdict": "PASS (8.20/10)",
+      "round2_verdict": "PASS (8.44/10)",
+      "selected_instead": "F03_B (9.24/10)",
+      "board_ref": "docs/preparation_vfx_beau/planches/planche_F03_zombie_touche.png",
+      "spec_ref": "docs/preparation_vfx_beau/familles/F03_zombie_touche.json",
+      "rejection_reason": "Plus sobre sur les réactions spéciales (pas de bouclier frontal S bloqué, pas d'éclats SP_CrystalFacet_White sur S brisé ni de différenciation fine ChefMetal/Miroir/Fumee).",
+      "params": {
+        "highlight_count": 0,
+        "flash_sec": 0.075,
+        "lerp_alpha": 0.62,
+        "flinch_sec": 0.18,
+        "textures": ["SP_ShardDiamond", "IC_CritStarBadge", "IC_ShieldBreak"]
+      }
+    },
+    {
+      "family_id": "F04",
+      "candidate_id": "F04_A",
+      "label": "Agent A — Fidèle amélioré",
+      "round1_verdict": "PASS (8.10/10)",
+      "round2_verdict": "PASS (8.32/10)",
+      "selected_instead": "F04_B (9.22/10)",
+      "board_ref": "docs/preparation_vfx_beau/planches/planche_F04_zombie_mort.png",
+      "spec_ref": "docs/preparation_vfx_beau/familles/F04_zombie_mort.json",
+      "rejection_reason": "Moins lisible sur la scission Gigogne 1->2 et sur Standard D (pas d'onde crantée FB_ShockRingCartoon_4x4 ni de SP_PrismaticGlint sur ZombieTresor).",
+      "params": {
+        "highlight_count": 0,
+        "shrink_pop_sec": 0.18,
+        "shrink_pop_start": 0.62,
+        "textures": ["FB_PeaPop_4x4", "IC_CashSpark", "FB_AcidToxicBubble_4x4", "FB_PopcornBurst_4x4"]
+      }
+    },
+    {
+      "family_id": "F05",
+      "candidate_id": "F05_A",
+      "label": "Agent A — Fidèle amélioré",
+      "round1_verdict": "VETO (6.50/10)",
+      "round2_verdict": "VETO (6.50/10)",
+      "selected_instead": "F05_B_v2 (9.18/10)",
+      "board_ref": "docs/preparation_vfx_beau/planches/planche_F05_boss_miniboss.png",
+      "spec_ref": "docs/preparation_vfx_beau/familles/F05_boss_miniboss.json",
+      "rejection_reason": "VETO maintenu : aucun télégraphe sol pendant la charge 1.0 s ZAnticipate du ZombieTitanChantier (attaque injuste/illisible sur mobile 800x360), 0 colonne d'arrivée et seulement 2 hexagones de stun.",
+      "params": {
+        "highlight_count": 0,
+        "camera_shake_eleve": { "arrival": 0.38, "stomp": 0.40, "death": 0.34 },
+        "camera_shake_leger": 0,
+        "titan_warning_zone": null,
+        "textures": ["FB_ShockRingCartoon_4x4", "TR_BeamTexture"]
+      }
+    },
+    {
+      "family_id": "F06",
+      "candidate_id": "F06_A",
+      "label": "Agent A — Fidèle amélioré",
+      "round1_verdict": "PASS (7.18/10)",
+      "round2_verdict": "PASS (7.56/10)",
+      "selected_instead": "F06_B_v2 (9.06/10)",
+      "board_ref": "docs/preparation_vfx_beau/planches/planche_F06_herbe_criarde.png",
+      "spec_ref": "docs/preparation_vfx_beau/familles/F06_herbe_criarde.json",
+      "rejection_reason": "Émet 3-4 billboards par arrachage (risque de saturer le plafond 14 billboards en combo rapide sur mobile) et n'inclut pas l'anneau de progression Hold ni la traînée de vrille.",
+      "params": {
+        "highlight_count": 0,
+        "billboards_per_pull": 3,
+        "trail_on_eject": false,
+        "hold_progress_ring": false
+      }
+    },
+    {
+      "family_id": "F07",
+      "candidate_id": "F07_A",
+      "label": "Agent A — Fidèle amélioré",
+      "round1_verdict": "PASS (7.72/10)",
+      "round2_verdict": "PASS (7.80/10)",
+      "selected_instead": "F07_B_v2 (9.12/10)",
+      "board_ref": "docs/preparation_vfx_beau/planches/planche_F07_recompenses.png",
+      "spec_ref": "docs/preparation_vfx_beau/familles/F07_recompenses.json",
+      "rejection_reason": "Faisceau LootCapsule plus large (2.3->0.85, 26 st), OrbHudBurst encore en Frame bruts au lieu d'IC_CashSpark, et absence de distinction gyroscopique cyan sur les orbes Organes.",
+      "params": {
+        "highlight_count": 0,
+        "hud_pulse_max": 1.26,
+        "loot_capsule_beam": { "width0": 2.3, "width1": 0.85, "height": 26 }
+      }
+    },
+    {
+      "family_id": "F08",
+      "candidate_id": "F08_A",
+      "label": "Agent A — Fidèle amélioré",
+      "round1_verdict": "PASS (7.72/10)",
+      "round2_verdict": "PASS (7.80/10)",
+      "selected_instead": "F08_B_v2 (9.16/10)",
+      "board_ref": "docs/preparation_vfx_beau/planches/planche_F08_labo_3d.png",
+      "spec_ref": "docs/preparation_vfx_beau/familles/F08_labo_3d.json",
+      "rejection_reason": "Cylindres pleins et cubes Block datés dans PreviewWorld (au lieu de VFXMesh_ShockRing évidé et VFXMesh_ImpactBurst facetté) et absence de faisceau TR_BeamTexture sur LabFusion monde.",
+      "params": {
+        "viewport_particle_emitters": 0,
+        "burst_mesh": "Part_Block",
+        "ring_mesh": "Cylinder_Solid",
+        "graft_bridge_flash_s": 0.18
+      }
+    },
+    {
+      "family_id": "F09",
+      "candidate_id": "F09_A",
+      "label": "Agent A — Fidèle amélioré",
+      "round1_verdict": "VETO (7.06/10)",
+      "round2_verdict": "VETO (7.06/10)",
+      "selected_instead": "F09_B_v2 (9.20/10)",
+      "board_ref": "docs/preparation_vfx_beau/planches/planche_F09_coup_de_jus.png",
+      "spec_ref": "docs/preparation_vfx_beau/familles/F09_coup_de_jus.json",
+      "rejection_reason": "VETO maintenu : simple anneau vert plat au sol sans anneaux orbitaux ±18°, sans traînée boostée TR_SonicRibbon sur projectiles, ni séquence de clôture 0.25+0.14 s.",
+      "params": {
+        "highlight_count": 0,
+        "audio_used": "Plant_Fertilize",
+        "orbital_rings": 0,
+        "emitter_rate_eleve_leger": "9 / 4",
+        "clean_end": "Enabled=false brutal à 3.75 s"
+      }
+    },
+    {
+      "family_id": "F10",
+      "candidate_id": "F10_A",
+      "label": "Agent A — Fidèle amélioré",
+      "round1_verdict": "PASS (8.18/10)",
+      "round2_verdict": "PASS (8.18/10)",
+      "selected_instead": "F10_B_v2 (9.02/10)",
+      "board_ref": "docs/preparation_vfx_beau/planches/planche_F10_meteo_frutiger_aero.png",
+      "spec_ref": "docs/preparation_vfx_beau/familles/F10_meteo_frutiger_aero.json",
+      "rejection_reason": "Repli sain qui corrige Texture='' mais n'apporte pas la couche signature de bulles Frutiger Aero glossy translucides dans la bande haute Y=6..18 ni la micro-signature des 4 catégories.",
+      "params": {
+        "highlight_count": 0,
+        "bubble_band_layer": false,
+        "roughness_range": [0.72, 0.92]
+      }
+    }
+  ],
+  "round1_vetoed_iterations": [
+    { "id": "F01_A_v1", "family": "F01", "board": "planche_F01_tir_normal.png", "reason": "Particules MuzzleSparks/ImpactSparks sans texture (carrés blancs) + traînée tubulaire opaque + header prématuré (RETENU) sur B." },
+    { "id": "F02_4_Toxique_B_v1", "family": "F02.4", "board": "planche_F02_elements_feu_gel_acide_tox_aimant.png", "reason": "Nuage persistant 12 particules / 1.2 s (Transparency 0.25) créant un brouillard opaque devant les zombies." },
+    { "id": "F02_4_Toxique_B_v2", "family": "F02.4", "board": "planche_F02_elements_feu_gel_acide_tox_aimant.png", "reason": "Anneau beige terne quasi invisible + mélange FB_HealLeafCross_4x4 (BioToxique) dans Toxique pur." },
+    { "id": "F02_4_Toxique_A_v1", "family": "F02.4", "board": "planche_F02_elements_feu_gel_acide_tox_aimant.png", "reason": "Trop fade et confondu avec Acide et BioToxique (2 bulles génériques)." },
+    { "id": "F02_7_Sonic_A_v1_Oignon_v1", "family": "F02.7", "board": "planche_F02_plantes_cristal_sonic_popcorn_rafflesia_lotus_piment_bambou_mais_dionee.png", "reason": "Anneau sol unique trop générique ; OignonPleureur aliasé sur Sonic doré sans larmes ni lavande #E4AEF5." },
+    { "id": "F02_9_Rafflesia_A_v1_B_v1_v2", "family": "F02.9", "board": "planche_F02_plantes_cristal_sonic_popcorn_rafflesia_lotus_piment_bambou_mais_dionee.png", "reason": "Triangle/cône plat opaque beige-olive identique A/B + anneau violet coupant le label." },
+    { "id": "F02_10_Lotus_A_v1_B_v1", "family": "F02.10", "board": "planche_F02_plantes_cristal_sonic_popcorn_rafflesia_lotus_piment_bambou_mais_dionee.png", "reason": "Simple anneau gris-blanc indiscernable de F02.6 Cristal sans lecture de la zone amplificatrice +20%." },
+    { "id": "F02_11_Piment_A_v1_B_v1", "family": "F02.11", "board": "planche_F02_plantes_cristal_sonic_popcorn_rafflesia_lotus_piment_bambou_mais_dionee.png", "reason": "A et B identiques sur planche sans lecture des 4 voisins cardinaux N/S/E/O +25%." },
+    { "id": "F02_13_MaisPopcorn_A_v1_B_v1", "family": "F02.13", "board": "planche_F02_plantes_cristal_sonic_popcorn_rafflesia_lotus_piment_bambou_mais_dionee.png", "reason": "Doublon exact de F02.8 Popcorn sur planche et dans VFXProfiles." },
+    { "id": "F02_14_Dionee_A_v1_B_v1", "family": "F02.14", "board": "planche_F02_plantes_cristal_sonic_popcorn_rafflesia_lotus_piment_bambou_mais_dionee.png", "reason": "Bug critique SP_ChompBiteArc emitCount=2 à ±180° superposant 4 mâchoires en croix + losanges verticaux sur planche." },
+    { "id": "F05_B_v1", "family": "F05", "board": "planche_F05_boss_miniboss.png", "reason": "Labels blanc/beige faible contraste, 2 hexagones stun identiques A/B, 0 preview vignette 800x360, label prématuré (RETENU)." },
+    { "id": "F07_B_v1", "family": "F07", "board": "planche_F07_recompenses.png", "reason": "Pulse HUD 1.34x (> 1.26x), 8 sparks saturants, pilier jaune épais opaque devant zombie, textures inexistantes (TR_EnergyRibbon, FB_CoinBurst_4x4) et tween cumulatif hudBadge.Size." },
+    { "id": "F09_B_v1", "family": "F09", "board": "planche_F09_coup_de_jus.png", "reason": "Dôme sphérique occultant / confettis plats sur planche, omission des anneaux orbitaux ±18°, de FB_JuiceOverdrive_4x4 et TR_SonicRibbon, coupure sèche, taux 14/s incohérent." },
+    { "id": "F10_B_v1", "family": "F10", "board": "planche_F10_meteo_frutiger_aero.png", "reason": "Dalles plastiques sur gazon rompant le mat-velouté, bulles mates opaques, émission hors-champ Y=+20, SP_PeaCore_White inexistant, cumul 48.1/s > 34/s, pas de verrou Metalness=0." }
+  ],
+  "rejected_nano_banana_3_textures": [
+    { "file": "docs/preparation_vfx_beau/textures/rejetees/rej_FB_FrutigerBubbles_4x4_v1.png", "bytes": 1180871, "reason": "Brouillon v1 avant recalibrage grille 4x4 et chroma magenta pur." },
+    { "file": "docs/preparation_vfx_beau/textures/rejetees/rej_FB_FrutigerBubbles_4x4_v2.png", "bytes": 1257244, "reason": "Brouillon v2 présentant des halos/débordements de cellules nécessitant re-génération v3 + despill." },
+    { "file": "docs/preparation_vfx_beau/textures/rejetees/rej_FB_HealLeafCross_4x4_v1.png", "bytes": 549619, "reason": "Brouillon v1 croix/feuilles moins lisible à 128x128 mobile." },
+    { "file": "docs/preparation_vfx_beau/textures/rejetees/rej_FB_JuiceOverdrive_4x4_v1.png", "bytes": 602059, "reason": "Brouillon v1 survoltage trop dense/brouillon pour lecture mobile." },
+    { "file": "docs/preparation_vfx_beau/textures/rejetees/rej_FB_JuiceOverdrive_4x4_v2.png", "bytes": 530132, "reason": "Brouillon v2 remanié en v3 1024x1024 pour contours électriques nets." },
+    { "file": "docs/preparation_vfx_beau/textures/rejetees/rej_FB_MagnetGlitchArc_4x4_v1.png", "bytes": 511367, "reason": "Brouillon v1 arcs/pixels moins réguliers dans la grille 4x4." },
+    { "file": "docs/preparation_vfx_beau/textures/rejetees/rej_SP_CombatSprites_2x2_v1.png", "bytes": 311331, "reason": "Brouillon v1 grille 2x2 combat remplacé pour meilleure netteté SP_ChompBiteArc / SP_ShardDiamond." },
+    { "file": "docs/preparation_vfx_beau/textures/rejetees/rej_SP_FrutigerAero_2x2_v1.png", "bytes": 1144077, "reason": "Contamination rose/magenta #FF00FF dans le verre translucide ; conservée en archive + récupération déterministe cyan Straight RGBA dans process_vfx_textures.py (quota HTTP 429 atteint après 32 appels)." },
+    { "file": "docs/preparation_vfx_beau/textures/rejetees/rej_TR_AcidTrail_v1.png", "bytes": 384320, "reason": "Brouillon v1 traînée acide avec raccord U ou marges perfectibles." },
+    { "file": "docs/preparation_vfx_beau/textures/rejetees/rej_TR_CleanStreak_v1.png", "bytes": 425758, "reason": "Brouillon v1 traînée rapide trop épaisse/bavante." },
+    { "file": "docs/preparation_vfx_beau/textures/rejetees/rej_TR_CleanStreak_v2.png", "bytes": 328688, "reason": "Brouillon v2 affiné ensuite en v3 seamless U centrée." },
+    { "file": "docs/preparation_vfx_beau/textures/rejetees/rej_TR_SonicRibbon_v1.png", "bytes": 560353, "reason": "Brouillon v1 ruban sinusoïdal trop chargé." },
+    { "file": "docs/preparation_vfx_beau/textures/rejetees/rej_TR_SonicRibbon_v2.png", "bytes": 294833, "reason": "Brouillon v2 remplacé par v3 plus propre en wrap U." }
+  ]
+}

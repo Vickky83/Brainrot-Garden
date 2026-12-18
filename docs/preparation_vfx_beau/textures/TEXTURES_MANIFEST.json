@@ -1,0 +1,883 @@
+{
+  "generated_utc": "2026-12-18T01:02:47Z",
+  "source_prompt_count": 20,
+  "missing_sources": [],
+  "final_count": 34,
+  "recovery_notes": {
+    "summary": "Récupération déterministe Frutiger Aero sans attente du reset quota API.",
+    "quota_status": "Nano Banana 3 a atteint le plafond HTTP 429 (cooldown 3h38m35s après 32 générations). Archive v1 conservée dans textures/rejetees/rej_SP_FrutigerAero_2x2_v1.png.",
+    "despill_recovery": "SP_FrutigerBubble_Prism (+ _White) : suppression dominante rose/magenta vers cyan cristal #68EEFF + reflets #FFFFFF purs et alpha verre Straight RGBA (0.22–0.45 au centre creux, 0.85–1.0 sur reflets fenêtre & bord cyan). SP_PrismaticGlint (+ _White) : feathering radial luminance->alpha + r = min(r, g) hors cœur blanc pour zéro frange violette. FB_FrutigerBubbles_4x4 : neutralisation complète des 57 pixels lavande résiduels (magenta_halo_pixels == 0 sur les 34 PNG finaux).",
+    "optional_reroll_ref": "Prompt fond noir #000000 SP_FrutigerAero_2x2_v2 archivé sous optional_reroll_after_quota dans textures/prompts/NANO_BANANA_3_PROMPTS.json et NANO_BANANA_3_PROMPTS.md."
+  },
+  "textures": [
+    {
+      "id": "FB_PeaPop_4x4",
+      "source_id": "FB_PeaPop_4x4",
+      "type": "flipbook_4x4",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_PeaPop_4x4.png",
+      "metrics": {
+        "width": 512,
+        "height": 512,
+        "cell_size": "128×128 (4×4)",
+        "alpha_mode": "Straight RGBA (luma_black)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 5.99,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.703,
+        "straight_rgba_ok": true,
+        "tintable_white": true,
+        "empty_frames": [],
+        "rescaled_frames_for_margin": [],
+        "bleed_frames_detected_pre_fix": 0
+      },
+      "roblox_params": {
+        "eleve": "`ParticleEmitter` Grid4x4 • `OneShot` • `FlipbookFramerate=28-32` • `LightEmission=0.75`, `LightInfluence=0` • `Emit(2-4)`",
+        "leger": "`ParticleEmitter` Grid4x4 • `OneShot` • `FlipbookFramerate=24` • `LightEmission=0.7` • `Emit(1)`"
+      },
+      "notes": "Tir normal & impact pois/balle net (F01, F03)"
+    },
+    {
+      "id": "FB_MuzzleStar_4x4",
+      "source_id": "FB_MuzzleStar_4x4",
+      "type": "flipbook_4x4",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_MuzzleStar_4x4.png",
+      "metrics": {
+        "width": 512,
+        "height": 512,
+        "cell_size": "128×128 (4×4)",
+        "alpha_mode": "Straight RGBA (luma_black)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 8.83,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.453,
+        "straight_rgba_ok": true,
+        "tintable_white": true,
+        "empty_frames": [],
+        "rescaled_frames_for_margin": [],
+        "bleed_frames_detected_pre_fix": 0
+      },
+      "roblox_params": {
+        "eleve": "`ParticleEmitter` Grid4x4 • `OneShot` • `FlipbookFramerate=28-32` • `LightEmission=0.75`, `LightInfluence=0` • `Emit(2-4)`",
+        "leger": "`ParticleEmitter` Grid4x4 • `OneShot` • `FlipbookFramerate=24` • `LightEmission=0.7` • `Emit(1)`"
+      },
+      "notes": "Flash de bouche 3-lames cartoon vif (F01, F02)"
+    },
+    {
+      "id": "FB_CartoonFireBlast_4x4",
+      "source_id": "FB_CartoonFireBlast_4x4",
+      "type": "flipbook_4x4",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_CartoonFireBlast_4x4.png",
+      "metrics": {
+        "width": 1024,
+        "height": 1024,
+        "cell_size": "256×256 (4×4)",
+        "alpha_mode": "Straight RGBA (luma_black)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 11.38,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.424,
+        "straight_rgba_ok": true,
+        "tintable_white": true,
+        "empty_frames": [],
+        "rescaled_frames_for_margin": [],
+        "bleed_frames_detected_pre_fix": 0
+      },
+      "roblox_params": {
+        "eleve": "`ParticleEmitter` Grid4x4 • `OneShot` • `FlipbookFramerate=30` • `LightEmission=0.85`, `LightInfluence=0`, `ZOffset=0.5` • `Emit(3-5)`",
+        "leger": "`ParticleEmitter` Grid4x4 • `OneShot` • `FlipbookFramerate=24` • `LightEmission=0.8` • `Emit(1-2)`"
+      },
+      "notes": "Explosion feu / Bomba X / PimentTurbo (F02, F05)"
+    },
+    {
+      "id": "FB_IceCristalShatter_4x4",
+      "source_id": "FB_IceCristalShatter_4x4",
+      "type": "flipbook_4x4",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_IceCristalShatter_4x4.png",
+      "metrics": {
+        "width": 512,
+        "height": 512,
+        "cell_size": "128×128 (4×4)",
+        "alpha_mode": "Straight RGBA (luma_black)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 10.19,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.597,
+        "straight_rgba_ok": true,
+        "tintable_white": true,
+        "empty_frames": [],
+        "rescaled_frames_for_margin": [],
+        "bleed_frames_detected_pre_fix": 0
+      },
+      "roblox_params": {
+        "eleve": "`ParticleEmitter` Grid4x4 • `OneShot` • `FlipbookFramerate=28-32` • `LightEmission=0.75`, `LightInfluence=0` • `Emit(2-4)`",
+        "leger": "`ParticleEmitter` Grid4x4 • `OneShot` • `FlipbookFramerate=24` • `LightEmission=0.7` • `Emit(1)`"
+      },
+      "notes": "Éclats facettés Gel / LotusCristal / Bouclier brisé (F02, F03, F10)"
+    },
+    {
+      "id": "FB_AcidToxicBubble_4x4",
+      "source_id": "FB_AcidToxicBubble_4x4",
+      "type": "flipbook_4x4",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_AcidToxicBubble_4x4.png",
+      "metrics": {
+        "width": 512,
+        "height": 512,
+        "cell_size": "128×128 (4×4)",
+        "alpha_mode": "Straight RGBA (luma_black)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 7.24,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.587,
+        "straight_rgba_ok": true,
+        "tintable_white": true,
+        "empty_frames": [],
+        "rescaled_frames_for_margin": [],
+        "bleed_frames_detected_pre_fix": 0
+      },
+      "roblox_params": {
+        "eleve": "`ParticleEmitter` Grid4x4 • `OneShot` • `FlipbookFramerate=28-32` • `LightEmission=0.75`, `LightInfluence=0` • `Emit(2-4)`",
+        "leger": "`ParticleEmitter` Grid4x4 • `OneShot` • `FlipbookFramerate=24` • `LightEmission=0.7` • `Emit(1)`"
+      },
+      "notes": "Éclaboussure + bulles acides/toxiques ChampiAcide / Rafflesia / ZombieBarilTox (F02, F04)"
+    },
+    {
+      "id": "FB_HealLeafCross_4x4",
+      "source_id": "FB_HealLeafCross_4x4",
+      "type": "flipbook_4x4",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_HealLeafCross_4x4.png",
+      "metrics": {
+        "width": 512,
+        "height": 512,
+        "cell_size": "128×128 (4×4)",
+        "alpha_mode": "Straight RGBA (luma_black)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 12.51,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.45,
+        "straight_rgba_ok": true,
+        "tintable_white": true,
+        "empty_frames": [],
+        "rescaled_frames_for_margin": [],
+        "bleed_frames_detected_pre_fix": 0
+      },
+      "roblox_params": {
+        "eleve": "`ParticleEmitter` Grid4x4 • `OneShot` • `FlipbookFramerate=24` • `LightEmission=0.65`, `LightInfluence=0` • `Emit(5-8)`",
+        "leger": "`ParticleEmitter` Grid4x4 • `OneShot` • `FlipbookFramerate=20` • `LightEmission=0.6` • `Emit(2-3)`"
+      },
+      "notes": "Croix douces & feuilles montantes AloeDocteur / BioToxique / ZombieInfirmier (F02, F07)"
+    },
+    {
+      "id": "FB_PopcornBurst_4x4",
+      "source_id": "FB_PopcornBurst_4x4",
+      "type": "flipbook_4x4",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_PopcornBurst_4x4.png",
+      "metrics": {
+        "width": 512,
+        "height": 512,
+        "cell_size": "128×128 (4×4)",
+        "alpha_mode": "Straight RGBA (luma_black)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 11.31,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.696,
+        "straight_rgba_ok": true,
+        "tintable_white": true,
+        "empty_frames": [],
+        "rescaled_frames_for_margin": [],
+        "bleed_frames_detected_pre_fix": 0
+      },
+      "roblox_params": {
+        "eleve": "`ParticleEmitter` Grid4x4 • `OneShot` • `FlipbookFramerate=28-32` • `LightEmission=0.75`, `LightInfluence=0` • `Emit(2-4)`",
+        "leger": "`ParticleEmitter` Grid4x4 • `OneShot` • `FlipbookFramerate=24` • `LightEmission=0.7` • `Emit(1)`"
+      },
+      "notes": "Éclatement grain/beurre cartoon MaisPopcorn (F02)"
+    },
+    {
+      "id": "FB_SonicPulseRing_4x4",
+      "source_id": "FB_SonicPulseRing_4x4",
+      "type": "flipbook_4x4",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_SonicPulseRing_4x4.png",
+      "metrics": {
+        "width": 512,
+        "height": 512,
+        "cell_size": "128×128 (4×4)",
+        "alpha_mode": "Straight RGBA (luma_black)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 11.0,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.584,
+        "straight_rgba_ok": true,
+        "tintable_white": true,
+        "empty_frames": [],
+        "rescaled_frames_for_margin": [],
+        "bleed_frames_detected_pre_fix": 0
+      },
+      "roblox_params": {
+        "eleve": "`ParticleEmitter` Grid4x4 • `OneShot` • `FlipbookFramerate=28-32` • `LightEmission=0.75`, `LightInfluence=0` • `Emit(2-4)`",
+        "leger": "`ParticleEmitter` Grid4x4 • `OneShot` • `FlipbookFramerate=24` • `LightEmission=0.7` • `Emit(1)`"
+      },
+      "notes": "Ondes concentriques soniques / larmes AnanasBass, OignonPleureur, Boss (F02, F05, F09)"
+    },
+    {
+      "id": "FB_MagnetGlitchArc_4x4",
+      "source_id": "FB_MagnetGlitchArc_4x4",
+      "type": "flipbook_4x4",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_MagnetGlitchArc_4x4.png",
+      "metrics": {
+        "width": 512,
+        "height": 512,
+        "cell_size": "128×128 (4×4)",
+        "alpha_mode": "Straight RGBA (luma_black)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 8.45,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.29,
+        "straight_rgba_ok": true,
+        "tintable_white": true,
+        "empty_frames": [],
+        "rescaled_frames_for_margin": [],
+        "bleed_frames_detected_pre_fix": 0
+      },
+      "roblox_params": {
+        "eleve": "`ParticleEmitter` Grid4x4 • `OneShot` • `FlipbookFramerate=28-32` • `LightEmission=0.75`, `LightInfluence=0` • `Emit(2-4)`",
+        "leger": "`ParticleEmitter` Grid4x4 • `OneShot` • `FlipbookFramerate=24` • `LightEmission=0.7` • `Emit(1)`"
+      },
+      "notes": "Étincelles magnétiques & pixels glitch OrchideeAimant, ZombieVRGlitch, DragonfruitOmega (F02, F09, F10)"
+    },
+    {
+      "id": "FB_ShockRingCartoon_4x4",
+      "source_id": "FB_ShockRingCartoon_4x4",
+      "type": "flipbook_4x4",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_ShockRingCartoon_4x4.png",
+      "metrics": {
+        "width": 512,
+        "height": 512,
+        "cell_size": "128×128 (4×4)",
+        "alpha_mode": "Straight RGBA (luma_black)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 10.11,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.57,
+        "straight_rgba_ok": true,
+        "tintable_white": true,
+        "empty_frames": [],
+        "rescaled_frames_for_margin": [],
+        "bleed_frames_detected_pre_fix": 0
+      },
+      "roblox_params": {
+        "eleve": "`ParticleEmitter` Grid4x4 • `OneShot` • `FlipbookFramerate=28-32` • `LightEmission=0.75`, `LightInfluence=0` • `Emit(2-4)`",
+        "leger": "`ParticleEmitter` Grid4x4 • `OneShot` • `FlipbookFramerate=24` • `LightEmission=0.7` • `Emit(1)`"
+      },
+      "notes": "Anneau de choc net à bord cranté cartoon (F02, F04, F05, F06, F09)"
+    },
+    {
+      "id": "FB_JuiceOverdrive_4x4",
+      "source_id": "FB_JuiceOverdrive_4x4",
+      "type": "flipbook_4x4",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_JuiceOverdrive_4x4.png",
+      "metrics": {
+        "width": 1024,
+        "height": 1024,
+        "cell_size": "256×256 (4×4)",
+        "alpha_mode": "Straight RGBA (luma_black)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 9.5,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.59,
+        "straight_rgba_ok": true,
+        "tintable_white": true,
+        "empty_frames": [
+          15
+        ],
+        "rescaled_frames_for_margin": [],
+        "bleed_frames_detected_pre_fix": 0
+      },
+      "roblox_params": {
+        "eleve": "`ParticleEmitter` Grid4x4 • `OneShot` • `FlipbookFramerate=30` • `LightEmission=0.85`, `LightInfluence=0`, `ZOffset=0.5` • `Emit(3-5)`",
+        "leger": "`ParticleEmitter` Grid4x4 • `OneShot` • `FlipbookFramerate=24` • `LightEmission=0.8` • `Emit(1-2)`"
+      },
+      "notes": "Éclairs & étoiles de survoltage Coup de Jus 4 s (F09)"
+    },
+    {
+      "id": "FB_FrutigerBubbles_4x4",
+      "source_id": "FB_FrutigerBubbles_4x4",
+      "type": "flipbook_4x4",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_FrutigerBubbles_4x4.png",
+      "metrics": {
+        "width": 512,
+        "height": 512,
+        "cell_size": "128×128 (4×4)",
+        "alpha_mode": "Straight RGBA (magenta_key + despill)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 15.95,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.901,
+        "straight_rgba_ok": true,
+        "tintable_white": false,
+        "empty_frames": [],
+        "rescaled_frames_for_margin": [],
+        "bleed_frames_detected_pre_fix": 0
+      },
+      "roblox_params": {
+        "eleve": "`ParticleEmitter` Grid4x4 • `OneShot` • `FlipbookFramerate=24` • `LightEmission=0.25`, `LightInfluence=0.3` • `Emit(6-10)` / `Rate=8`",
+        "leger": "`ParticleEmitter` Grid4x4 • `OneShot` • `FlipbookFramerate=18` • `LightEmission=0.2` • `Emit(3-4)` / `Rate=3`"
+      },
+      "notes": "Version irisée Frutiger Aero (F10, F07)"
+    },
+    {
+      "id": "FB_FrutigerBubbles_White_4x4",
+      "source_id": "FB_FrutigerBubbles_4x4",
+      "type": "flipbook_4x4",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_FrutigerBubbles_White_4x4.png",
+      "metrics": {
+        "width": 512,
+        "height": 512,
+        "cell_size": "128×128 (4×4)",
+        "alpha_mode": "Straight RGBA (#FFFFFF deriv.)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 15.92,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.892,
+        "straight_rgba_ok": true,
+        "tintable_white": true
+      },
+      "roblox_params": {
+        "eleve": "`ParticleEmitter` Grid4x4 • `OneShot` • `FlipbookFramerate=24` • `LightEmission=0.25`, `LightInfluence=0.3` • `Emit(6-10)` / `Rate=8`",
+        "leger": "`ParticleEmitter` Grid4x4 • `OneShot` • `FlipbookFramerate=18` • `LightEmission=0.2` • `Emit(3-4)` / `Rate=3`"
+      },
+      "notes": "Variante #FFFFFF tintable dérivée de FB_FrutigerBubbles_4x4"
+    },
+    {
+      "id": "TR_CleanStreak",
+      "source_id": "TR_CleanStreak",
+      "type": "trail_seamless",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/trails/TR_CleanStreak.png",
+      "metrics": {
+        "width": 256,
+        "height": 256,
+        "cell_size": "256×256 (1×1)",
+        "alpha_mode": "Straight RGBA (luma_black)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 16.44,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.359,
+        "straight_rgba_ok": true,
+        "tintable_white": true,
+        "wrap_alpha_diff_before": 0.4,
+        "wrap_alpha_diff_after": 0.22,
+        "wrap_rgb_diff_after": 0.0
+      },
+      "roblox_params": {
+        "eleve": "`Trail` / `Beam` • `TextureMode=Wrap` • `TextureLength=4` • `Lifetime=0.18-0.25` • `LightEmission=0.7`, `LightInfluence=0`",
+        "leger": "`Trail` court • `TextureMode=Stretch` • `Lifetime=0.12` • `LightEmission=0.65` (ou désactivé > 65 st)"
+      },
+      "notes": "Traînée projectile rapide (PistoSigma, Cactus, BambouSniper)"
+    },
+    {
+      "id": "TR_BeamTexture",
+      "source_id": "TR_BeamTexture",
+      "type": "trail_seamless",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/trails/TR_BeamTexture.png",
+      "metrics": {
+        "width": 512,
+        "height": 256,
+        "cell_size": "512×256 (1×1)",
+        "alpha_mode": "Straight RGBA (luma_black)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 18.97,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.64,
+        "straight_rgba_ok": true,
+        "tintable_white": true,
+        "wrap_alpha_diff_before": 2.0,
+        "wrap_alpha_diff_after": 1.37,
+        "wrap_rgb_diff_after": 1.0
+      },
+      "roblox_params": {
+        "eleve": "`Beam` `FaceCamera=true` • `TextureMode=Wrap` • `TextureSpeed=2.5` • `LightEmission=0.8`, `LightInfluence=0`, `Segments=10`",
+        "leger": "`Beam` `FaceCamera=true` • `TextureMode=Wrap` • `TextureSpeed=2.0` • `LightEmission=0.75`, `Segments=4`"
+      },
+      "notes": "Comble la clé manquante BeamTexture : faisceau énergie/soin/aimant/boss (F02, F05, F07, F08)"
+    },
+    {
+      "id": "TR_AcidTrail",
+      "source_id": "TR_AcidTrail",
+      "type": "trail_seamless",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/trails/TR_AcidTrail.png",
+      "metrics": {
+        "width": 256,
+        "height": 256,
+        "cell_size": "256×256 (1×1)",
+        "alpha_mode": "Straight RGBA (luma_black)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 14.04,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.595,
+        "straight_rgba_ok": true,
+        "tintable_white": true,
+        "wrap_alpha_diff_before": 2.36,
+        "wrap_alpha_diff_after": 3.66,
+        "wrap_rgb_diff_after": 1.99
+      },
+      "roblox_params": {
+        "eleve": "`Trail` / `Beam` • `TextureMode=Wrap` • `TextureLength=4` • `Lifetime=0.18-0.25` • `LightEmission=0.7`, `LightInfluence=0`",
+        "leger": "`Trail` court • `TextureMode=Stretch` • `Lifetime=0.12` • `LightEmission=0.65` (ou désactivé > 65 st)"
+      },
+      "notes": "Comble la clé manquante AcidTrail : gouttes & traînée acide/toxique (F02)"
+    },
+    {
+      "id": "TR_GelTrail",
+      "source_id": "TR_GelTrail",
+      "type": "trail_seamless",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/trails/TR_GelTrail.png",
+      "metrics": {
+        "width": 256,
+        "height": 256,
+        "cell_size": "256×256 (1×1)",
+        "alpha_mode": "Straight RGBA (luma_black)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 17.17,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.559,
+        "straight_rgba_ok": true,
+        "tintable_white": true,
+        "wrap_alpha_diff_before": 1.51,
+        "wrap_alpha_diff_after": 1.18,
+        "wrap_rgb_diff_after": 0.0
+      },
+      "roblox_params": {
+        "eleve": "`Trail` / `Beam` • `TextureMode=Wrap` • `TextureLength=4` • `Lifetime=0.18-0.25` • `LightEmission=0.7`, `LightInfluence=0`",
+        "leger": "`Trail` court • `TextureMode=Stretch` • `Lifetime=0.12` • `LightEmission=0.65` (ou désactivé > 65 st)"
+      },
+      "notes": "Comble la clé manquante GelTrail : ruban givre cristallin (F02)"
+    },
+    {
+      "id": "TR_SonicRibbon",
+      "source_id": "TR_SonicRibbon",
+      "type": "trail_seamless",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/trails/TR_SonicRibbon.png",
+      "metrics": {
+        "width": 256,
+        "height": 256,
+        "cell_size": "256×256 (1×1)",
+        "alpha_mode": "Straight RGBA (luma_black)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 11.93,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.459,
+        "straight_rgba_ok": true,
+        "tintable_white": true,
+        "wrap_alpha_diff_before": 0.41,
+        "wrap_alpha_diff_after": 0.73,
+        "wrap_rgb_diff_after": 0.0
+      },
+      "roblox_params": {
+        "eleve": "`Trail` / `Beam` • `TextureMode=Wrap` • `TextureLength=4` • `Lifetime=0.18-0.25` • `LightEmission=0.7`, `LightInfluence=0`",
+        "leger": "`Trail` court • `TextureMode=Stretch` • `Lifetime=0.12` • `LightEmission=0.65` (ou désactivé > 65 st)"
+      },
+      "notes": "Onde sinusoïdale/sonique & arc parkour (F02, F09)"
+    },
+    {
+      "id": "SP_FrutigerBubble_Prism",
+      "source_id": "SP_FrutigerAero_2x2",
+      "type": "sprite",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_FrutigerBubble_Prism.png",
+      "metrics": {
+        "width": 512,
+        "height": 512,
+        "cell_size": "512×512 (1×1)",
+        "alpha_mode": "Straight RGBA (magenta_key + despill)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 55.61,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.376,
+        "straight_rgba_ok": true,
+        "tintable_white": false
+      },
+      "roblox_params": {
+        "eleve": "`ParticleEmitter` • `LightEmission=0.35`, `LightInfluence=0.25` • `Rate=10-16` / `Emit(8-12)` • `Rotation=-25..25`",
+        "leger": "`ParticleEmitter` • `LightEmission=0.35` • `Rate=4-6` / `Emit(3-5)` (culled > 75 st)"
+      },
+      "notes": "Bulle verre glossy à reflet arc-en-ciel subtil + variante #FFFFFF (F10)"
+    },
+    {
+      "id": "SP_FrutigerBubble_White",
+      "source_id": "SP_FrutigerAero_2x2",
+      "type": "sprite_white_variant",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_FrutigerBubble_White.png",
+      "metrics": {
+        "width": 512,
+        "height": 512,
+        "cell_size": "512×512 (1×1)",
+        "alpha_mode": "Straight RGBA (#FFFFFF deriv.)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 55.59,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.335,
+        "straight_rgba_ok": true,
+        "tintable_white": true
+      },
+      "roblox_params": {
+        "eleve": "`ParticleEmitter` • `LightEmission=0.55`, `LightInfluence=0.25` • `Rate=10-16` / `Emit(8-12)` • `Rotation=-25..25`",
+        "leger": "`ParticleEmitter` • `LightEmission=0.55` • `Rate=4-6` / `Emit(3-5)` (culled > 75 st)"
+      },
+      "notes": "Variante #FFFFFF tintable de SP_FrutigerBubble_Prism"
+    },
+    {
+      "id": "SP_WaterDroplet_Clean",
+      "source_id": "SP_FrutigerAero_2x2",
+      "type": "sprite",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_WaterDroplet_Clean.png",
+      "metrics": {
+        "width": 256,
+        "height": 256,
+        "cell_size": "256×256 (1×1)",
+        "alpha_mode": "Straight RGBA (magenta_key + despill)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 29.87,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.979,
+        "straight_rgba_ok": true,
+        "tintable_white": false
+      },
+      "roblox_params": {
+        "eleve": "`ParticleEmitter` • `LightEmission=0.35`, `LightInfluence=0.25` • `Rate=10-16` / `Emit(8-12)` • `Rotation=-25..25`",
+        "leger": "`ParticleEmitter` • `LightEmission=0.35` • `Rate=4-6` / `Emit(3-5)` (culled > 75 st)"
+      },
+      "notes": "Gouttelette nette Aqua + variante #FFFFFF PluieFrutigerAero / PlantWatered (F10)"
+    },
+    {
+      "id": "SP_WaterDroplet_White",
+      "source_id": "SP_FrutigerAero_2x2",
+      "type": "sprite_white_variant",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_WaterDroplet_White.png",
+      "metrics": {
+        "width": 256,
+        "height": 256,
+        "cell_size": "256×256 (1×1)",
+        "alpha_mode": "Straight RGBA (#FFFFFF deriv.)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 29.85,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.974,
+        "straight_rgba_ok": true,
+        "tintable_white": true
+      },
+      "roblox_params": {
+        "eleve": "`ParticleEmitter` • `LightEmission=0.55`, `LightInfluence=0.25` • `Rate=10-16` / `Emit(8-12)` • `Rotation=-25..25`",
+        "leger": "`ParticleEmitter` • `LightEmission=0.55` • `Rate=4-6` / `Emit(3-5)` (culled > 75 st)"
+      },
+      "notes": "Variante #FFFFFF tintable de SP_WaterDroplet_Clean"
+    },
+    {
+      "id": "SP_PrismaticGlint",
+      "source_id": "SP_FrutigerAero_2x2",
+      "type": "sprite",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_PrismaticGlint.png",
+      "metrics": {
+        "width": 256,
+        "height": 256,
+        "cell_size": "256×256 (1×1)",
+        "alpha_mode": "Straight RGBA (magenta_key + despill)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 28.68,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.326,
+        "straight_rgba_ok": true,
+        "tintable_white": false
+      },
+      "roblox_params": {
+        "eleve": "`ParticleEmitter` • `LightEmission=0.35`, `LightInfluence=0.25` • `Rate=10-16` / `Emit(8-12)` • `Rotation=-25..25`",
+        "leger": "`ParticleEmitter` • `LightEmission=0.35` • `Rate=4-6` / `Emit(3-5)` (culled > 75 st)"
+      },
+      "notes": "Reflet prismatique / losange cristal 4 branches + variante #FFFFFF (F02, F07, F08, F10)"
+    },
+    {
+      "id": "SP_PrismaticGlint_White",
+      "source_id": "SP_FrutigerAero_2x2",
+      "type": "sprite_white_variant",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_PrismaticGlint_White.png",
+      "metrics": {
+        "width": 256,
+        "height": 256,
+        "cell_size": "256×256 (1×1)",
+        "alpha_mode": "Straight RGBA (#FFFFFF deriv.)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 28.14,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.325,
+        "straight_rgba_ok": true,
+        "tintable_white": true
+      },
+      "roblox_params": {
+        "eleve": "`ParticleEmitter` • `LightEmission=0.55`, `LightInfluence=0.25` • `Rate=10-16` / `Emit(8-12)` • `Rotation=-25..25`",
+        "leger": "`ParticleEmitter` • `LightEmission=0.55` • `Rate=4-6` / `Emit(3-5)` (culled > 75 st)"
+      },
+      "notes": "Variante #FFFFFF tintable de SP_PrismaticGlint"
+    },
+    {
+      "id": "SP_CrystalFacet_Prism",
+      "source_id": "SP_FrutigerAero_2x2",
+      "type": "sprite",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_CrystalFacet_Prism.png",
+      "metrics": {
+        "width": 256,
+        "height": 256,
+        "cell_size": "256×256 (1×1)",
+        "alpha_mode": "Straight RGBA (magenta_key + despill)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 26.59,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.977,
+        "straight_rgba_ok": true,
+        "tintable_white": false
+      },
+      "roblox_params": {
+        "eleve": "`ParticleEmitter` • `LightEmission=0.35`, `LightInfluence=0.25` • `Rate=10-16` / `Emit(8-12)` • `Rotation=-25..25`",
+        "leger": "`ParticleEmitter` • `LightEmission=0.35` • `Rate=4-6` / `Emit(3-5)` (culled > 75 st)"
+      },
+      "notes": "Éclat cristal facetté prismatique bonus + variante #FFFFFF (F02, F10)"
+    },
+    {
+      "id": "SP_CrystalFacet_White",
+      "source_id": "SP_FrutigerAero_2x2",
+      "type": "sprite_white_variant",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_CrystalFacet_White.png",
+      "metrics": {
+        "width": 256,
+        "height": 256,
+        "cell_size": "256×256 (1×1)",
+        "alpha_mode": "Straight RGBA (#FFFFFF deriv.)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 26.57,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.973,
+        "straight_rgba_ok": true,
+        "tintable_white": true
+      },
+      "roblox_params": {
+        "eleve": "`ParticleEmitter` • `LightEmission=0.55`, `LightInfluence=0.25` • `Rate=10-16` / `Emit(8-12)` • `Rotation=-25..25`",
+        "leger": "`ParticleEmitter` • `LightEmission=0.55` • `Rate=4-6` / `Emit(3-5)` (culled > 75 st)"
+      },
+      "notes": "Variante #FFFFFF tintable de SP_CrystalFacet_Prism"
+    },
+    {
+      "id": "SP_ShardDiamond",
+      "source_id": "SP_CombatSprites_2x2",
+      "type": "sprite",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShardDiamond.png",
+      "metrics": {
+        "width": 256,
+        "height": 256,
+        "cell_size": "256×256 (1×1)",
+        "alpha_mode": "Straight RGBA (luma_black)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 19.55,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.961,
+        "straight_rgba_ok": true,
+        "tintable_white": true
+      },
+      "roblox_params": {
+        "eleve": "`ParticleEmitter` • `LightEmission=0.75`, `LightInfluence=0` • `Emit(6-10)` • `RotSpeed=-180..180`",
+        "leger": "`ParticleEmitter` • `LightEmission=0.7`, `LightInfluence=0` • `Emit(2-4)`"
+      },
+      "notes": "Éclat directionnel pointu / mordant Dionee, Crit, Shield (F02, F03)"
+    },
+    {
+      "id": "SP_ChompBiteArc",
+      "source_id": "SP_CombatSprites_2x2",
+      "type": "sprite",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ChompBiteArc.png",
+      "metrics": {
+        "width": 256,
+        "height": 256,
+        "cell_size": "256×256 (1×1)",
+        "alpha_mode": "Straight RGBA (luma_black)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 21.35,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.919,
+        "straight_rgba_ok": true,
+        "tintable_white": true
+      },
+      "roblox_params": {
+        "eleve": "`ParticleEmitter` • `LightEmission=0.75`, `LightInfluence=0` • `Emit(6-10)` • `RotSpeed=-180..180`",
+        "leger": "`ParticleEmitter` • `LightEmission=0.7`, `LightInfluence=0` • `Emit(2-4)`"
+      },
+      "notes": "Croissant de morsure cartoon DioneeCroqueuse (F02)"
+    },
+    {
+      "id": "SP_ShockStarburst",
+      "source_id": "SP_CombatSprites_2x2",
+      "type": "sprite",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShockStarburst.png",
+      "metrics": {
+        "width": 256,
+        "height": 256,
+        "cell_size": "256×256 (1×1)",
+        "alpha_mode": "Straight RGBA (luma_black)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 19.08,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.94,
+        "straight_rgba_ok": true,
+        "tintable_white": true
+      },
+      "roblox_params": {
+        "eleve": "`ParticleEmitter` • `LightEmission=0.75`, `LightInfluence=0` • `Emit(6-10)` • `RotSpeed=-180..180`",
+        "leger": "`ParticleEmitter` • `LightEmission=0.7`, `LightInfluence=0` • `Emit(2-4)`"
+      },
+      "notes": "Étoile d'impact comic nette bonus (F01, F03)"
+    },
+    {
+      "id": "SP_HealingLeaf",
+      "source_id": "SP_CombatSprites_2x2",
+      "type": "sprite",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_HealingLeaf.png",
+      "metrics": {
+        "width": 256,
+        "height": 256,
+        "cell_size": "256×256 (1×1)",
+        "alpha_mode": "Straight RGBA (luma_black)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 26.31,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.956,
+        "straight_rgba_ok": true,
+        "tintable_white": true
+      },
+      "roblox_params": {
+        "eleve": "`ParticleEmitter` • `LightEmission=0.75`, `LightInfluence=0` • `Emit(6-10)` • `RotSpeed=-180..180`",
+        "leger": "`ParticleEmitter` • `LightEmission=0.7`, `LightInfluence=0` • `Emit(2-4)`"
+      },
+      "notes": "Feuille botanique stylisée unitaire bonus (F02, F06, F07)"
+    },
+    {
+      "id": "IC_CritStarBadge",
+      "source_id": "IC_PopBadges_2x2",
+      "type": "sprite",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/icons/IC_CritStarBadge.png",
+      "metrics": {
+        "width": 256,
+        "height": 256,
+        "cell_size": "256×256 (1×1)",
+        "alpha_mode": "Straight RGBA (magenta_key + despill)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 32.15,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.918,
+        "straight_rgba_ok": true,
+        "tintable_white": false
+      },
+      "roblox_params": {
+        "eleve": "`BillboardGui` / `ImageLabel` (ou `ParticleEmitter` `LightEmission=0.25`, `LightInfluence=0`) • Tween pop `Back.Out` `0.18 s`",
+        "leger": "`BillboardGui` / `ParticleEmitter` `Emit(1)` sans éclats secondaires • `LightInfluence=0`"
+      },
+      "notes": "Badge cartoon Crit (F03)"
+    },
+    {
+      "id": "IC_ShieldBreak",
+      "source_id": "IC_PopBadges_2x2",
+      "type": "sprite",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/icons/IC_ShieldBreak.png",
+      "metrics": {
+        "width": 256,
+        "height": 256,
+        "cell_size": "256×256 (1×1)",
+        "alpha_mode": "Straight RGBA (magenta_key + despill)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 42.7,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.956,
+        "straight_rgba_ok": true,
+        "tintable_white": false
+      },
+      "roblox_params": {
+        "eleve": "`BillboardGui` / `ImageLabel` (ou `ParticleEmitter` `LightEmission=0.25`, `LightInfluence=0`) • Tween pop `Back.Out` `0.18 s`",
+        "leger": "`BillboardGui` / `ParticleEmitter` `Emit(1)` sans éclats secondaires • `LightInfluence=0`"
+      },
+      "notes": "Badge cartoon Bouclier brisé (F03)"
+    },
+    {
+      "id": "IC_ScreamBurst",
+      "source_id": "IC_PopBadges_2x2",
+      "type": "sprite",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/icons/IC_ScreamBurst.png",
+      "metrics": {
+        "width": 256,
+        "height": 256,
+        "cell_size": "256×256 (1×1)",
+        "alpha_mode": "Straight RGBA (magenta_key + despill)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 35.01,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.897,
+        "straight_rgba_ok": true,
+        "tintable_white": false
+      },
+      "roblox_params": {
+        "eleve": "`BillboardGui` / `ImageLabel` (ou `ParticleEmitter` `LightEmission=0.25`, `LightInfluence=0`) • Tween pop `Back.Out` `0.18 s`",
+        "leger": "`BillboardGui` / `ParticleEmitter` `Emit(1)` sans éclats secondaires • `LightInfluence=0`"
+      },
+      "notes": "Badge cartoon Cri herbe (F06)"
+    },
+    {
+      "id": "IC_CashSpark",
+      "source_id": "IC_PopBadges_2x2",
+      "type": "sprite",
+      "rel_path": "docs/preparation_vfx_beau/textures/finales/icons/IC_CashSpark.png",
+      "metrics": {
+        "width": 256,
+        "height": 256,
+        "cell_size": "256×256 (1×1)",
+        "alpha_mode": "Straight RGBA (magenta_key + despill)",
+        "edge_alpha_max": 0,
+        "coverage_pct": 37.72,
+        "cell_bleed": 0,
+        "magenta_halo_pixels": 0,
+        "crispness_ratio": 0.954,
+        "straight_rgba_ok": true,
+        "tintable_white": false
+      },
+      "roblox_params": {
+        "eleve": "`BillboardGui` / `ImageLabel` (ou `ParticleEmitter` `LightEmission=0.25`, `LightInfluence=0`) • Tween pop `Back.Out` `0.18 s`",
+        "leger": "`BillboardGui` / `ParticleEmitter` `Emit(1)` sans éclats secondaires • `LightInfluence=0`"
+      },
+      "notes": "Badge cartoon BrainCash / Organe (F07)"
+    }
+  ]
+}

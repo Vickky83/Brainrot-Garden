@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>08 — Paramètres & Accessibilité (Candidate A : GW2 Brainrot Premium)</title>
+<style>
+  :root {
+    --surface-inset: #14202E;
+    --surface-card: #24384E;
+    --border-outer: #A9BDC4;
+    --border-inner: #46617A;
+    --border-active: #FFD859;
+    --accent-cta: #49C652;
+    --accent-cta-deep: #247D2C;
+    --accent-active: #FFD859;
+    --accent-bio: #3AE8FF;
+    --text-primary: #F4F9FF;
+    --text-secondary: #C2D6EA;
+    --text-muted: #9EB8D1;
+    --text-on-gold: #261606;
+    --text-on-green: #09240D;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100vw; height: 100vh; overflow: hidden;
+    font-family: 'Segoe UI', 'Plus Jakarta Sans', sans-serif;
+    background: #132219; color: var(--text-primary);
+    user-select: none;
+  }
+  .garden-bg {
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at 50% 25%, rgba(120,210,255,0.20), transparent 60%),
+                linear-gradient(180deg, #325C40 0%, #23462C 100%);
+  }
+  .lawn-grid {
+    position: absolute; left: 10%; right: 10%; top: 18%; bottom: 10%;
+    display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(5, 1fr); gap: 3px;
+    transform: perspective(900px) rotateX(18deg); opacity: 0.60; filter: blur(1.2px);
+  }
+  .lawn-tile { border-radius: 6px; background: #3E843A; }
+  .lawn-tile:nth-child(even) { background: #357532; }
+
+  .scrim {
+    position: fixed; inset: 0;
+    background: rgba(10, 18, 28, 0.70);
+    display: flex; align-items: center; justify-content: center;
+    padding: 8px 14px;
+  }
+
+  .settings-panel {
+    position: relative;
+    width: min(940px, 95vw);
+    height: min(610px, 92vh);
+    background: linear-gradient(180deg, #263B52 0%, #162332 100%);
+    border: 3px solid var(--border-outer);
+    border-radius: 16px;
+    box-shadow: 0 14px 36px rgba(6,12,20,0.75), inset 0 2px 0 rgba(255,255,255,0.22);
+    padding: 12px 16px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .rivet {
+    position: absolute; width: 8px; height: 8px; border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #DCE8ED, #586E7C);
+    border: 1px solid #121E2A;
+  }
+  .rivet.tl { top: 6px; left: 6px; } .rivet.tr { top: 6px; right: 6px; }
+  .rivet.bl { bottom: 6px; left: 6px; } .rivet.br { bottom: 6px; right: 6px; }
+  .leaf-tl { position: absolute; top: -10px; left: -8px; width: 38px; height: 38px; pointer-events: none; z-index: 4; }
+
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: linear-gradient(180deg, #28405A, #162433);
+    border: 2px solid #46617A; border-radius: 11px;
+    padding: 6px 12px; flex-shrink: 0;
+  }
+  .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .gear-badge {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: var(--surface-inset); border: 1.5px solid #3AE8FF;
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+  }
+  .header-title {
+    font-family: 'Trebuchet MS', 'Arial Black', sans-serif;
+    font-weight: 900; font-size: 20px; color: #F4F9FF; text-shadow: 0 2px 0 #121E2A;
+  }
+  .low-perf-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255, 216, 89, 0.14); border: 1.5px solid #FFD859;
+    border-radius: 8px; padding: 4px 10px; font-size: 11px; font-weight: 700; color: #FFE896;
+  }
+  .btn-close {
+    width: 44px; height: 44px; border: none; flex-shrink: 0; cursor: pointer;
+    background: url('../../../assets_nano_banana_3/finaux/frames/Btn_GW2_Close.png') center/contain no-repeat;
+    font-size: 0;
+  }
+
+  .settings-grid {
+    flex: 1; min-height: 0;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  }
+  .col-box {
+    background: var(--surface-inset); border: 2px solid var(--border-inner);
+    border-radius: 12px; padding: 10px 12px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+    min-height: 0;
+  }
+  .col-kicker {
+    font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px;
+    color: var(--text-muted); display: flex; justify-content: space-between; align-items: center;
+  }
+
+  /* Mute global */
+  .mute-btn {
+    height: 46px; width: 100%; border-radius: 10px; border: 2px solid #121E2A;
+    background: linear-gradient(180deg, #6CE175 0%, #49C652 55%, #39AA42 100%);
+    color: var(--text-on-green); font-family: 'Arial Black', sans-serif; font-size: 14px; font-weight: 900;
+    box-shadow: 0 4px 0 #247D2C, inset 0 2px 0 rgba(255,255,255,0.42);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 14px;
+    cursor: pointer;
+  }
+  .mute-pill {
+    background: #09240D; color: #8BF093; font-size: 11px; font-weight: 900;
+    padding: 3px 9px; border-radius: 999px;
+  }
+
+  /* Sliders tactiles >= 44px */
+  .sliders-stack { display: flex; flex-direction: column; gap: 8px; flex: 1; justify-content: space-between; }
+  .slider-card {
+    background: var(--surface-card); border: 1.5px solid #46617A;
+    border-radius: 10px; padding: 6px 10px;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .slider-head { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 800; }
+  .slider-pct { font-family: 'Arial Black', sans-serif; color: #FFD859; font-size: 13.5px; }
+  .slider-row { display: flex; align-items: center; gap: 8px; }
+  .step-btn {
+    width: 44px; height: 44px; border-radius: 9px; border: 2px solid #121E2A;
+    background: linear-gradient(180deg, #435D78, #2B3F54);
+    color: #F4F9FF; font-family: 'Arial Black', sans-serif; font-size: 20px; font-weight: 900;
+    box-shadow: 0 3px 0 #121E2A, inset 0 1px 0 rgba(255,255,255,0.22);
+    cursor: pointer; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .track {
+    position: relative; flex: 1; height: 14px; border-radius: 999px;
+    background: #101A26; border: 1.5px solid #46617A;
+  }
+  .fill {
+    height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, #39AA42, #74EC76);
+  }
+  .thumb {
+    position: absolute; top: 50%; transform: translate(-50%, -50%);
+    width: 22px; height: 24px; border-radius: 6px;
+    background: linear-gradient(180deg, #FFF0A8, #FFD859);
+    border: 2px solid #121E2A; box-shadow: 0 2px 4px rgba(0,0,0,0.45);
+  }
+
+  /* Colonne Droite : VFX + Accessibilité + Reset */
+  .vfx-box {
+    background: var(--surface-card); border: 1.5px solid #46617A;
+    border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 7px;
+  }
+  .vfx-head { display: flex; justify-content: space-between; align-items: center; }
+  .vfx-title { font-size: 13px; font-weight: 800; color: var(--text-primary); }
+  .vfx-active-tag { font-size: 11.5px; font-weight: 900; color: #FFD859; }
+  .vfx-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .seg-btn {
+    height: 44px; border-radius: 9px; border: 2px solid #121E2A;
+    font-family: 'Arial Black', sans-serif; font-size: 12.5px; font-weight: 900;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    line-height: 1.1;
+  }
+  .seg-btn.active {
+    background: linear-gradient(180deg, #FFE885, #FFD859);
+    color: var(--text-on-gold);
+    box-shadow: 0 4px 0 #B87A14;
+  }
+  .seg-btn.idle {
+    background: #33495F; color: #F4F9FF;
+    box-shadow: 0 4px 0 #121E2A;
+  }
+  .seg-sub { font-family: 'Segoe UI', sans-serif; font-size: 10px; font-weight: 700; opacity: 0.9; }
+  .vfx-impact {
+    background: #14202E; border: 1.5px solid #35506B; border-radius: 8px;
+    padding: 5px 8px; font-size: 11px; color: var(--text-secondary);
+    display: flex; justify-content: space-between; gap: 6px;
+  }
+  .vfx-impact strong { color: #3AE8FF; }
+
+  /* Accessibilité */
+  .a11y-box {
+    background: var(--surface-card); border: 1.5px solid #46617A;
+    border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .a11y-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: #182839; border: 1px solid #35506B; border-radius: 8px;
+    padding: 5px 8px; min-height: 44px;
+  }
+  .a11y-lbl { font-size: 12px; font-weight: 700; color: var(--text-primary); line-height: 1.15; }
+  .a11y-sub { font-size: 10.5px; color: var(--text-secondary); font-weight: 600; }
+  .toggle-chip {
+    min-width: 78px; height: 34px; border-radius: 8px; border: 1.5px solid #121E2A;
+    font-family: 'Arial Black', sans-serif; font-size: 11px; font-weight: 900;
+    cursor: pointer; padding: 0 10px; flex-shrink: 0;
+  }
+  .toggle-on { background: #FFD859; color: #261606; box-shadow: 0 2px 0 #B87A14; }
+  .toggle-off { background: #33495F; color: #C2D6EA; box-shadow: 0 2px 0 #121E2A; }
+
+  .reset-btn {
+    height: 44px; width: 100%; border-radius: 10px; border: 2px solid #121E2A;
+    background: linear-gradient(180deg, #435D78, #2B3F54);
+    color: #F4F9FF; font-family: 'Arial Black', sans-serif; font-size: 13px; font-weight: 900;
+    box-shadow: 0 4px 0 #121E2A, inset 0 1px 0 rgba(255,255,255,0.2);
+    cursor: pointer; flex-shrink: 0;
+  }
+
+  @media (max-width: 900px), (max-height: 450px) {
+    .scrim { padding: 4px 8px; }
+    .settings-panel {
+      width: 97vw; height: 96vh; max-height: 348px;
+      padding: 6px 9px; gap: 5px; border-radius: 12px;
+    }
+    .leaf-tl { width: 26px; height: 26px; top: -6px; left: -6px; }
+    .panel-header { padding: 2px 8px; }
+    .gear-badge { width: 24px; height: 24px; font-size: 14px; }
+    .header-title { font-size: 14px; }
+    .low-perf-chip { font-size: 10px; padding: 2px 7px; }
+    .btn-close { width: 44px; height: 44px; }
+
+    .settings-grid { gap: 7px; }
+    .col-box { padding: 6px 8px; gap: 4px; border-radius: 9px; }
+    .col-kicker { font-size: 10px; }
+
+    .mute-btn { height: 44px; font-size: 12px; padding: 0 10px; box-shadow: 0 2px 0 #247D2C; }
+    .mute-pill { font-size: 10px; padding: 2px 7px; }
+
+    .sliders-stack { gap: 4px; }
+    .slider-card { padding: 3px 7px; gap: 2px; border-radius: 8px; }
+    .slider-head { font-size: 10.5px; }
+    .slider-pct { font-size: 11px; }
+    .step-btn { width: 44px; height: 44px; font-size: 16px; box-shadow: 0 2px 0 #121E2A; }
+    .track { height: 10px; }
+    .thumb { width: 16px; height: 18px; }
+
+    .vfx-box { padding: 4px 7px; gap: 4px; border-radius: 8px; }
+    .vfx-title { font-size: 11px; }
+    .vfx-active-tag { font-size: 10px; }
+    .vfx-seg { gap: 6px; }
+    .seg-btn { height: 44px; font-size: 11px; box-shadow: 0 2px 0 #121E2A; }
+    .seg-btn.active { box-shadow: 0 2px 0 #B87A14; }
+    .seg-sub { font-size: 9.5px; }
+    .vfx-impact { padding: 3px 6px; font-size: 10px; }
+
+    .a11y-box { padding: 4px 7px; gap: 3px; border-radius: 8px; }
+    .a11y-row { padding: 2px 6px; min-height: 30px; }
+    .a11y-lbl { font-size: 10.5px; }
+    .a11y-sub { display: none; }
+    .toggle-chip { height: 26px; min-width: 68px; font-size: 10px; }
+
+    .reset-btn { height: 44px; font-size: 11.5px; box-shadow: 0 2px 0 #121E2A; }
+  }
+</style>
+</head>
+<body>
+  <div class="garden-bg" aria-hidden="true">
+    <div class="lawn-grid" id="lawnGrid"></div>
+  </div>
+
+  <div class="scrim">
+    <main class="settings-panel" role="dialog" aria-label="Paramètres et Accessibilité">
+      <span class="rivet tl"></span><span class="rivet tr"></span>
+      <span class="rivet bl"></span><span class="rivet br"></span>
+      <img class="leaf-tl" src="../../../assets_nano_banana_3/finaux/frames/Deco_LeafSprig_GW2.png" alt="" />
+
+      <header class="panel-header">
+        <div class="header-left">
+          <span class="gear-badge">⚙️</span>
+          <div class="header-title">PARAMÈTRES & ACCESSIBILITÉ</div>
+          <span class="low-perf-chip">📱 Mobile : mode Léger dispo si &lt; 28 FPS</span>
+        </div>
+        <button class="btn-close" aria-label="Fermer">X</button>
+      </header>
+
+      <section class="settings-grid">
+        <!-- Colonne Gauche : Audio 3D -->
+        <div class="col-box">
+          <div class="col-kicker">
+            <span>Audio 3D &amp; Bus Séparés</span>
+            <span>Pool 24 voix 3D · 8 UI</span>
+          </div>
+
+          <button class="mute-btn">
+            <span>🔊 MUTE GLOBAL : SON ACTIVÉ</span>
+            <span class="mute-pill">ACTIF</span>
+          </button>
+
+          <div class="sliders-stack">
+            <div class="slider-card">
+              <div class="slider-head">
+                <span>🎵 Musique Jardin</span>
+                <span class="slider-pct">50 %</span>
+              </div>
+              <div class="slider-row">
+                <button class="step-btn" aria-label="Baisser musique">-</button>
+                <div class="track">
+                  <div class="fill" style="width:50%;"></div>
+                  <div class="thumb" style="left:50%;"></div>
+                </div>
+                <button class="step-btn" aria-label="Monter musique">+</button>
+              </div>
+            </div>
+
+            <div class="slider-card">
+              <div class="slider-head">
+                <span>💥 Effets 3D SFX (Parcelles)</span>
+                <span class="slider-pct">80 %</span>
+              </div>
+              <div class="slider-row">
+                <button class="step-btn" aria-label="Baisser effets 3D">-</button>
+                <div class="track">
+                  <div class="fill" style="width:80%;"></div>
+                  <div class="thumb" style="left:80%;"></div>
+                </div>
+                <button class="step-btn" aria-label="Monter effets 3D">+</button>
+              </div>
+            </div>
+
+            <div class="slider-card">
+              <div class="slider-head">
+                <span>🎛️ Interface UI</span>
+                <span class="slider-pct">80 %</span>
+              </div>
+              <div class="slider-row">
+                <button class="step-btn" aria-label="Baisser interface">-</button>
+                <div class="track">
+                  <div class="fill" style="width:80%;"></div>
+                  <div class="thumb" style="left:80%;"></div>
+                </div>
+                <button class="step-btn" aria-label="Monter interface">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Colonne Droite : VFX + Accessibilité + Reset -->
+        <div class="col-box">
+          <div class="vfx-box">
+            <div class="vfx-head">
+              <span class="vfx-title">✨ Qualité VFX 3D</span>
+              <span class="vfx-active-tag">Actif : Élevé (Niv. 4)</span>
+            </div>
+            <div class="vfx-seg">
+              <button class="seg-btn active">
+                <span>Élevé (Niv. 4)</span>
+                <span class="seg-sub">Défaut · 120 VFX</span>
+              </button>
+              <button class="seg-btn idle">
+                <span>Léger (Mobile)</span>
+                <span class="seg-sub">0 secousse · part. ×0.48</span>
+              </button>
+            </div>
+            <div class="vfx-impact">
+              <span>Impact Léger : <strong>0 secousse</strong> · <strong>particules ×0.48</strong> · <strong>60 VFX max</strong></span>
+            </div>
+          </div>
+
+          <div class="a11y-box">
+            <div class="col-kicker">
+              <span>Accessibilité</span>
+              <span>WCAG ≥ 4.5:1</span>
+            </div>
+            <div class="a11y-row">
+              <div>
+                <div class="a11y-lbl">◆ Symboles Renforcés (Daltons)</div>
+                <div class="a11y-sub">Forme géométrique + icône + mot sur raretés/éléments</div>
+              </div>
+              <button class="toggle-chip toggle-on">ACTIVÉ</button>
+            </div>
+            <div class="a11y-row">
+              <div>
+                <div class="a11y-lbl">Aa Taille Texte Mobile</div>
+                <div class="a11y-sub">Plancher 11 px (Normal) ou 13 px (Grand)</div>
+              </div>
+              <button class="toggle-chip toggle-off">NORMAL</button>
+            </div>
+            <div class="a11y-row">
+              <div>
+                <div class="a11y-lbl">🛡️ Réduction Flashs &amp; Secousses</div>
+                <div class="a11y-sub">Coupe secousses Boss &amp; adoucit vignettes (≤ 0.14)</div>
+              </div>
+              <button class="toggle-chip toggle-off">DÉSACTIVÉ</button>
+            </div>
+          </div>
+
+          <button class="reset-btn">↺ Réinitialiser par défaut</button>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script>
+    const grid = document.getElementById('lawnGrid');
+    for (let i = 0; i < 45; i++) {
+      const d = document.createElement('div');
+      d.className = 'lawn-tile';
+      grid.appendChild(d);
+    }
+  </script>
+</body>
+</html>

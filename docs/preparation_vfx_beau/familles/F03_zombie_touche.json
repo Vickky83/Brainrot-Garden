@@ -1,0 +1,94 @@
+{
+  "family_id": "F03",
+  "family_name": "Zombie touché",
+  "chart_target": "Niveau 4 (Abusé Contrôlé - Profil B)",
+  "subtypes": ["H (Normal)", "Crit (Brainrot x1.75)", "S (Bouclier Bloqué / Brisé)", "Clang (ChefMetal)", "Reflect (Miroir)", "Smoke (Fumee)"],
+  "source_diagnostics": [
+    "VisualFXController.luau l.890-903 et VFXManager.luau l.3692 utilisent des emojis texte (💥, 🛡️)",
+    "ImpactSparks (l.869), ShieldSparks (l.2039) et ChefClangSparks (l.3143) ont Texture=''",
+    "ZombieFumee (l.3355) et ZombieMiroir (l.3327) utilisent SparkleBubble/IceShatter génériques"
+  ],
+  "gw_references": [
+    { "id": "gw1-05", "principle": "Pop numérique net cerclé d'éclat au point exact du coup sans masquer le Boss/zombie" },
+    { "id": "gw2-02", "principle": "Arc directionnel lumineux + éclats nets à la parade" },
+    { "id": "gw2-x1", "principle": "Éclats losanges facettés lors du bris de glace/bouclier" },
+    { "id": "bfn-04", "principle": "Flash local bref + sursaut immédiat de posture" }
+  ],
+  "candidates": {
+    "A": {
+      "label": "Agent A — Fidèle amélioré",
+      "description": "Conserve flash SurfaceAppearance.Color 0.075s (0 Highlight, jamais 1,1,1) et flinch Bone.Transform 0.18s ; corrige textures carrées via SP_ShardDiamond et remplace emojis par IC_CritStarBadge / IC_ShieldBreak.",
+      "timings_sec": {
+        "anticipation": 0.0,
+        "impact_flash": 0.075,
+        "flinch_bone_transform": 0.18,
+        "particles": 0.28,
+        "return_to_calm": 0.36
+      },
+      "colors": {
+        "Normal": { "hex": "#FF695A", "rgb": [255, 105, 90] },
+        "Crit": { "hex": "#FFD755", "rgb": [255, 215, 85] },
+        "Shield": { "hex": "#5FE1FF", "rgb": [95, 225, 255] }
+      },
+      "audio_keys": ["Impact_Hit", "Impact_Crit", "Impact_ShieldBlock", "Zombie_ChefMetalClang", "Zombie_MiroirSparkle", "Zombie_FumeePoof"],
+      "roblox_params": {
+        "highlight_count": 0,
+        "surface_appearance_lerp_alpha": 0.62,
+        "surface_appearance_lerp_never_white": true,
+        "bone_flinch_effective_alpha": 0.72,
+        "shock_ring_on_normal_hit": false
+      },
+      "textures": [
+        { "texture_key": "SP_ShardDiamond", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShardDiamond.png", "size": "256x256", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 5, "size": "0.26->0" }, "leger_settings": { "emitCount": 2, "size": "0.23->0" } },
+        { "texture_key": "IC_CritStarBadge", "path": "docs/preparation_vfx_beau/textures/finales/icons/IC_CritStarBadge.png", "size": "256x256", "alpha_mode": "Straight RGBA", "eleve_settings": { "uiSizePx": "22x22", "maxPool": 28 }, "leger_settings": { "uiSizePx": "18x18", "maxPool": 14 } },
+        { "texture_key": "IC_ShieldBreak", "path": "docs/preparation_vfx_beau/textures/finales/icons/IC_ShieldBreak.png", "size": "256x256", "alpha_mode": "Straight RGBA", "eleve_settings": { "uiSizePx": "22x22", "maxPool": 28 }, "leger_settings": { "uiSizePx": "18x18", "maxPool": 14 } }
+      ],
+      "budgets_800x360": { "eleve": { "max_concurrent_vfx": 120, "max_billboards": 28, "highlight": 0 }, "leger": { "max_concurrent_vfx": 60, "max_billboards": 14, "highlight": 0, "camera_shake": 0 } }
+    },
+    "B": {
+      "label": "Agent B — Plus spectaculaire / stylisé mais lisible",
+      "description": "Signature distincte des 6 impacts : SP_ShockStarburst + SP_ShardDiamond sur H ; ImpactBurst + FB_MagnetGlitchArc_4x4 + badge IC_CritStarBadge incliné sur Crit ; arc frontal cyan sur S bloqué vs 8 SP_CrystalFacet_White + FB_IceCristalShatter_4x4 + IC_ShieldBreak sur bris ; SP_PrismaticGlint sur Miroir ; volutes très translucides (>=0.56) sur Fumee.",
+      "timings_sec": {
+        "anticipation": 0.0,
+        "impact_flash": 0.075,
+        "flinch_bone_transform": 0.18,
+        "particles": 0.28,
+        "return_to_calm": 0.42
+      },
+      "colors": {
+        "Normal": { "hex": "#FF695A", "rgb": [255, 105, 90] },
+        "Crit": { "hex": "#FFD755", "rgb": [255, 215, 85] },
+        "Crit_Brainrot": { "hex": "#FF5FEB", "rgb": [255, 95, 235] },
+        "Shield": { "hex": "#5FE1FF", "rgb": [95, 225, 255] },
+        "Miroir": { "hex": "#A4F4FF", "rgb": [164, 244, 255] },
+        "Fumee": { "hex": "#A896D2", "rgb": [168, 150, 210] }
+      },
+      "audio_keys": ["Impact_Hit", "Impact_Crit", "Impact_ShieldBlock", "Zombie_ChefMetalClang", "Zombie_MiroirSparkle", "Zombie_FumeePoof"],
+      "roblox_params": {
+        "highlight_count": 0,
+        "surface_appearance_lerp_alpha": 0.62,
+        "surface_appearance_lerp_never_white": true,
+        "bone_flinch_effective_alpha": 0.72,
+        "billboard_uiscale": "0.45 -> 1.32 -> 1.0",
+        "shock_ring_on_normal_hit": false
+      },
+      "textures": [
+        { "texture_key": "SP_ShardDiamond", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShardDiamond.png", "size": "256x256", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": "3..5", "size": "0.28->0" }, "leger_settings": { "emitCount": 2, "size": "0.25->0" } },
+        { "texture_key": "SP_CrystalFacet_White", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_CrystalFacet_White.png", "size": "256x256", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 8, "size": "0.36->0" }, "leger_settings": { "emitCount": 4, "size": "0.32->0" } },
+        { "texture_key": "SP_PrismaticGlint", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_PrismaticGlint.png", "size": "256x256", "alpha_mode": "Straight RGBA, irisé", "eleve_settings": { "emitCount": 3, "size": "0.55->0" }, "leger_settings": { "emitCount": 1, "size": "0.49->0" } },
+        { "texture_key": "IC_CritStarBadge", "path": "docs/preparation_vfx_beau/textures/finales/icons/IC_CritStarBadge.png", "size": "256x256", "alpha_mode": "Straight RGBA", "eleve_settings": { "uiSizePx": "22x22", "maxPool": 28 }, "leger_settings": { "uiSizePx": "18x18", "maxPool": 14 } },
+        { "texture_key": "IC_ShieldBreak", "path": "docs/preparation_vfx_beau/textures/finales/icons/IC_ShieldBreak.png", "size": "256x256", "alpha_mode": "Straight RGBA", "eleve_settings": { "uiSizePx": "22x22", "maxPool": 28 }, "leger_settings": { "uiSizePx": "18x18", "maxPool": 14 } }
+      ],
+      "budgets_800x360": { "eleve": { "max_concurrent_vfx": 120, "max_billboards": 28, "highlight": 0 }, "leger": { "max_concurrent_vfx": 60, "max_billboards": 14, "highlight": 0, "camera_shake": 0 } }
+    }
+  },
+  "evaluation": {
+    "critique_zone_by_zone": {
+      "A": { "core_source": 8.5, "sparks": 8.2, "ground_ring": 9.0, "popups_hud": 8.5, "background": 8.8, "avg": 8.6 },
+      "B": { "core_source": 9.4, "sparks": 9.3, "ground_ring": 9.3, "popups_hud": 9.2, "background": 9.0, "avg": 9.24 }
+    },
+    "judge_verdict": { "A": "PASS", "B": "PASS" },
+    "technical_audit": { "highlight_global_ok": true, "billboards_ok": true, "network_under_2kbs": true, "mobile_800x360_zero_occlusion": true },
+    "coordinator_recommendation": "PENDING_ARBITRAGE"
+  }
+}

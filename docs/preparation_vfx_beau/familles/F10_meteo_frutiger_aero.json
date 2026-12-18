@@ -1,0 +1,185 @@
+{
+  "family_id": "F10",
+  "title": "Meteo, Ambiance, Categories & Frutiger Aero",
+  "status": "SPECIFIED_PENDING_COORDINATOR",
+  "arbitration_status": "PENDING_COORDINATOR",
+  "target_profile": {
+    "juice_mode": "B",
+    "juice_level": 4,
+    "mobile_resolution": "800x360",
+    "screen_gui_ref": "705x280",
+    "calm_return_max_s": 5.0
+  },
+  "gw_references": [
+    {
+      "id": "gw1-08",
+      "transposed_principle": "Contraste chromatique ciel/lumiere sans ecraser la lisibilite du sol de combat"
+    },
+    {
+      "id": "gw1-11",
+      "transposed_principle": "Brume peripherique haute et basse gardant le couloir de tir libre (FogStart >= 145)"
+    },
+    {
+      "id": "gw1-12",
+      "transposed_principle": "Lignes de pluie directionnelles fines et translucides (Squash negatif)"
+    },
+    {
+      "id": "gw2-x2",
+      "transposed_principle": "Reflets prismatiques sur bulles et gouttes propres inspires du verre Frutiger Aero"
+    },
+    {
+      "id": "gw2-x3",
+      "transposed_principle": "Signature visuelle de categorie par micro-emanation et MaterialVariant non intrusif"
+    },
+    {
+      "id": "bfn-05",
+      "transposed_principle": "Halo atmospherique global lisible sans flash blanc aveuglant"
+    }
+  ],
+  "covered_targets": {
+    "local_weathers": [
+      { "id": "PluieFrutigerAero", "kind": "Rain", "hex": "#41D7FF", "rgb": [65, 215, 255], "boost_category": "FrutigerAero", "atmosphere_density": 0.36 },
+      { "id": "PluieOrbes", "kind": "Gold", "hex": "#FFD43A", "rgb": [255, 212, 58], "orb_multiplier": 2.0, "atmosphere_density": 0.28 },
+      { "id": "BrouillardViolet", "kind": "Mist", "hex": "#AF5FFF", "rgb": [175, 95, 255], "boost_category": "Cristal", "atmosphere_density": 0.24, "fog_end": 320 },
+      { "id": "SprintZombie", "kind": "Wind", "hex": "#FF5F48", "rgb": [255, 95, 72], "zombie_speed_mult": 1.25, "atmosphere_density": 0.44 },
+      { "id": "BoostSolaire", "kind": "Sun", "hex": "#FFC341", "rgb": [255, 195, 65], "harvest_speed_mult": 1.5, "atmosphere_density": 0.25 },
+      { "id": "BrainrotOverdrive", "kind": "Glitch", "hex": "#EB41FF", "rgb": [235, 65, 255], "boost_category": "BrainrotCore", "atmosphere_density": 0.48 }
+    ],
+    "global_weathers": [
+      { "id": "OrageCyberpunk", "kind": "Glitch", "hex": "#FF41A5", "rgb": [255, 65, 165], "boost_category": "Cyberpunk", "lightning_period_s": 3.8, "atmosphere_density": 0.45 },
+      { "id": "EclipseBrainrot", "kind": "Mist", "hex": "#CD4BFF", "rgb": [205, 75, 255], "boost_category": "BrainrotCore", "atmosphere_density": 0.26 },
+      { "id": "PluieCristal", "kind": "Rain", "hex": "#91EBFF", "rgb": [145, 235, 255], "boost_category": "Cristal", "atmosphere_density": 0.34 },
+      { "id": "SoleilFrutiger", "kind": "Sun", "hex": "#41D2FF", "rgb": [65, 210, 255], "boost_category": "FrutigerAero", "atmosphere_density": 0.28 }
+    ],
+    "categories": [
+      { "id": "BrainrotCore", "material_variant": "BG_BrainrotCore", "base_material": "SmoothPlastic", "hex": "#5AFF50", "rgb": [90, 255, 80], "surface_roughness": 0.82, "metalness_lock": 0.0, "accent_texture": "FB_PeaPop_4x4", "accent_rate_eleve": 1.6, "accent_rate_leger": 0.0 },
+      { "id": "FrutigerAero", "material_variant": "BG_FrutigerAero", "base_material": "Plastic", "hex": "#62E87A", "rgb": [98, 232, 122], "surface_roughness": 0.78, "metalness_lock": 0.0, "accent_texture": "SP_FrutigerBubble_Prism", "accent_rate_eleve": 2.0, "accent_rate_leger": 0.0 },
+      { "id": "Cyberpunk", "material_variant": "BG_Cyberpunk", "base_material": "Metal", "hex": "#00F0FF", "rgb": [0, 240, 255], "surface_roughness": 0.72, "metalness_lock": 0.0, "accent_texture": "FB_MagnetGlitchArc_4x4", "accent_rate_eleve": 1.8, "accent_rate_leger": 0.0 },
+      { "id": "Cristal", "material_variant": "BG_Cristal", "base_material": "Ice", "hex": "#FFFFFF", "rgb": [255, 255, 255], "surface_roughness": 0.74, "metalness_lock": 0.0, "accent_texture": "SP_CrystalFacet_Prism", "accent_rate_eleve": 1.6, "accent_rate_leger": 0.0 }
+    ]
+  },
+  "material_preservation_rule": {
+    "terrain_and_plants_roughness_range": [0.72, 0.92],
+    "metalness_lock": 0.0,
+    "frutiger_bubbles_and_droplets_style": "glossy iridescent translucent (Transparency 0.35..0.75)"
+  },
+  "candidates": {
+    "Agent_A": {
+      "label": "Fidele ameliore - Remplacement direct Texture = ''",
+      "verdict": "VALID_FALLBACK",
+      "phases": [
+        { "name": "transition_in", "start_s": 0.0, "end_s": 0.45, "description": "Montee Atmosphere + activation emitters existants 46x1x46 et 42x0.5x42 avec sprites propres" },
+        { "name": "steady_loop", "start_s": 0.45, "end_s": null, "description": "Emission continue selon particleKind + flash OrageCyberpunk 3.8s" },
+        { "name": "clean_exit", "start_s": 0.0, "end_s": 1.4, "description": "Enabled=false puis dissipation naturelle" }
+      ],
+      "highlights_count": 0
+    },
+    "Agent_B": {
+      "label": "Frutiger Aero Prismatique + Velours Tactique (_v2 corrigee)",
+      "verdict": "PASS_CANDIDATE",
+      "revision": "v2",
+      "phases": [
+        { "name": "annonce_bascule", "start_s": 0.0, "end_s": 0.65, "description": "Weather_Alert + crossfade Amb_Rain/Amb_Storm + Atmosphere Quad.Out (0.55s) + onde de rosee 42x42" },
+        { "name": "regime_meteo", "start_s": 0.65, "end_s": null, "description": "Couche pluie/vent/glitch directionnelle + couche bulles Frutiger Aero glossy translucides a Y=+12.5 (bande Y=6..18, exclusion centrale Y=1.2..6.5) + clamp strict <=34/s Eleve / <=15/s Leger" },
+        { "name": "accent_categorie", "start_s": 0.65, "end_s": null, "description": "MaterialVariant mat-veloute (roughness 0.72..0.92, Metalness=0 verrouille) + micro-emanation <=2.0/s en Eleve (catEm.Enabled=false en Leger)" },
+        { "name": "sortie_propre", "start_s": 0.0, "end_s": 1.6, "description": "Enabled=false, retour Atmosphere Amb_Plot en 0.85s, 0 residu a 1.60s" }
+      ],
+      "highlights_count": 0
+    }
+  },
+  "audio": {
+    "existing_keys": ["Weather_Alert", "Amb_Hub", "Amb_Plot", "Amb_Rain", "Amb_Storm"],
+    "future_recommended_keys": [
+      { "key": "Weather_SolarOverdrive", "note": "Deja reference dans AudioConfig.FutureEvents avec fallbackKey = Weather_Alert" }
+    ]
+  },
+  "textures": [
+    {
+      "id": "SP_FrutigerBubble_Prism",
+      "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_FrutigerBubble_Prism.png",
+      "white_variant": "docs/preparation_vfx_beau/textures/finales/sprites/SP_FrutigerBubble_White.png",
+      "size": "512x512",
+      "grid": "1x1",
+      "alpha_mode": "RGBA_TRANSPARENT",
+      "eleve_settings": { "Rate": 6, "Size": "0.55..1.10", "Transparency": "0.38..0.75", "LightEmission": 0.55, "RotSpeed": "-25..25" },
+      "leger_settings": { "Rate": 2.5, "Size": "0.50..0.95", "Transparency": "0.45..0.80", "LightEmission": 0.48, "RotSpeed": "-15..15" }
+    },
+    {
+      "id": "FB_FrutigerBubbles_4x4",
+      "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_FrutigerBubbles_4x4.png",
+      "white_variant": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_FrutigerBubbles_White_4x4.png",
+      "size": "512x512",
+      "grid": "4x4",
+      "alpha_mode": "RGBA_TRANSPARENT",
+      "eleve_settings": { "FlipbookLayout": "Grid4x4", "FlipbookMode": "OneShot", "FlipbookFramerate": 18, "Rate": 8, "Transparency": "0.42..0.82" },
+      "leger_settings": { "FlipbookLayout": "Grid4x4", "FlipbookMode": "OneShot", "FlipbookFramerate": 14, "Rate": 3, "Transparency": "0.50..0.88" }
+    },
+    {
+      "id": "SP_WaterDroplet_Clean",
+      "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_WaterDroplet_Clean.png",
+      "white_variant": "docs/preparation_vfx_beau/textures/finales/sprites/SP_WaterDroplet_White.png",
+      "size": "256x256",
+      "grid": "1x1",
+      "alpha_mode": "RGBA_TRANSPARENT",
+      "eleve_settings": { "Rate": 28, "Speed": "26..34", "Squash": -0.3, "Transparency": "0.38..0.72", "LightEmission": 0.35 },
+      "leger_settings": { "Rate": 12, "Speed": "26..32", "Squash": -0.25, "Transparency": "0.45..0.78", "LightEmission": 0.3 }
+    },
+    {
+      "id": "SP_PrismaticGlint",
+      "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_PrismaticGlint.png",
+      "white_variant": "docs/preparation_vfx_beau/textures/finales/sprites/SP_PrismaticGlint_White.png",
+      "size": "256x256",
+      "grid": "1x1",
+      "alpha_mode": "RGBA_TRANSPARENT",
+      "eleve_settings": { "Rate": 12, "Size": "0.28..0.68", "Transparency": "0.35..0.75", "LightEmission": 0.72 },
+      "leger_settings": { "Rate": 5, "Size": "0.25..0.58", "Transparency": "0.42..0.82", "LightEmission": 0.6 }
+    },
+    {
+      "id": "SP_CrystalFacet_Prism",
+      "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_CrystalFacet_Prism.png",
+      "white_variant": "docs/preparation_vfx_beau/textures/finales/sprites/SP_CrystalFacet_White.png",
+      "size": "256x256",
+      "grid": "1x1",
+      "alpha_mode": "RGBA_TRANSPARENT",
+      "eleve_settings": { "Rate": 14, "Size": "0.30..0.72", "Transparency": "0.36..0.78", "LightEmission": 0.72 },
+      "leger_settings": { "Rate": 6, "Size": "0.28..0.60", "Transparency": "0.44..0.82", "LightEmission": 0.62 }
+    },
+    {
+      "id": "FB_IceCristalShatter_4x4",
+      "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_IceCristalShatter_4x4.png",
+      "size": "512x512",
+      "grid": "4x4",
+      "alpha_mode": "RGBA_TRANSPARENT",
+      "eleve_settings": { "FlipbookLayout": "Grid4x4", "FlipbookMode": "OneShot", "Rate": 6, "LightEmission": 0.7 },
+      "leger_settings": { "FlipbookLayout": "Grid4x4", "FlipbookMode": "OneShot", "Rate": 2, "LightEmission": 0.58 }
+    },
+    {
+      "id": "FB_MagnetGlitchArc_4x4",
+      "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_MagnetGlitchArc_4x4.png",
+      "size": "512x512",
+      "grid": "4x4",
+      "alpha_mode": "RGBA_TRANSPARENT",
+      "eleve_settings": { "FlipbookLayout": "Grid4x4", "FlipbookMode": "Loop", "FlipbookFramerate": 24, "Rate": 18, "LightEmission": 0.85 },
+      "leger_settings": { "FlipbookLayout": "Grid4x4", "FlipbookMode": "Loop", "FlipbookFramerate": 16, "Rate": 8, "LightEmission": 0.72 }
+    },
+    {
+      "id": "FB_PeaPop_4x4",
+      "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_PeaPop_4x4.png",
+      "size": "512x512",
+      "grid": "4x4",
+      "alpha_mode": "RGBA_TRANSPARENT",
+      "eleve_settings": { "FlipbookLayout": "Grid4x4", "FlipbookMode": "OneShot", "Rate": 6, "LightEmission": 0.6 },
+      "leger_settings": { "FlipbookLayout": "Grid4x4", "FlipbookMode": "OneShot", "Rate": 2, "LightEmission": 0.5 }
+    }
+  ],
+  "budgets_800x360": {
+    "Eleve": { "max_particles_per_sec_plot": 34, "combined_dual_weather_cap": 34, "cull_studs": 90, "highlights": 0, "global_overlap_scale": 0.65, "allow_ambient_category_particles": true },
+    "Leger": { "max_particles_per_sec_plot": 15, "combined_dual_weather_cap": 15, "cull_studs": 68, "highlights": 0, "lightning_flash": false, "global_overlap_scale": 0.55, "allow_ambient_category_particles": false }
+  },
+  "future_integration_files": [
+    "src/shared/VFXAssets.luau",
+    "src/client/modules/WeatherVisuals.luau",
+    "src/shared/VFXConfig.luau",
+    "src/client/modules/VFXManager.luau"
+  ]
+}

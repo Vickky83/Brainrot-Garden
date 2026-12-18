@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>01_hud_combat — Candidate A (GW2 Brainrot Premium)</title>
+<style>
+  :root {
+    --surface-primary: #1E3044;
+    --surface-top: #263B52;
+    --surface-bottom: #162332;
+    --surface-inset: #14202E;
+    --surface-card: #24384E;
+    --surface-elevated: #2E4661;
+    --border-outer: #A9BDC4;
+    --border-inner: #46617A;
+    --border-active: #FFD859;
+    --border-ink: #121E2A;
+    --accent-cta: #49C652;
+    --accent-cta-deep: #247D2C;
+    --accent-active: #FFD859;
+    --accent-active-deep: #B87A14;
+    --accent-bio: #3AE8FF;
+    --accent-bio-deep: #0E7490;
+    --accent-brainrot: #FF41D2;
+    --accent-danger: #D04448;
+    --accent-danger-deep: #7D1E22;
+    --accent-neutral: #33495F;
+    --text-primary: #F4F9FF;
+    --text-secondary: #C2D6EA;
+    --text-muted: #9EB8D1;
+    --text-on-gold: #261606;
+    --text-on-green: #09240D;
+    --wood-top: #CC945C;
+    --wood-bot: #9E6A38;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100vw; height: 100vh; overflow: hidden;
+    font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+    color: var(--text-primary);
+    background: #1a2d1b;
+  }
+
+  /* ====== SCENE 3D JARDIN PELOUSE 5x9 STYLISÉE ====== */
+  .garden-world {
+    position: relative; width: 100%; height: 100%; overflow: hidden;
+    background: linear-gradient(180deg, #52b6f5 0%, #8cd9ff 24%, #5aa340 26%, #458931 58%, #346f24 100%);
+  }
+  .sky-clouds {
+    position: absolute; top: 0; left: 0; right: 0; height: 27%;
+    background:
+      radial-gradient(ellipse 180px 42px at 18% 45%, rgba(255,255,255,0.55), transparent 70%),
+      radial-gradient(ellipse 240px 52px at 56% 32%, rgba(255,255,255,0.5), transparent 70%),
+      radial-gradient(ellipse 160px 38px at 85% 48%, rgba(255,255,255,0.45), transparent 70%);
+    pointer-events: none;
+  }
+  .fence-strip {
+    position: absolute; top: 22%; left: 0; right: 0; height: 6%;
+    background: repeating-linear-gradient(90deg, #b8824c 0 26px, #7a4e26 26px 30px);
+    border-top: 3px solid #d9a773; border-bottom: 4px solid #4e3116;
+    opacity: 0.92;
+  }
+  .porch-left {
+    position: absolute; top: 25%; left: -2%; width: 12%; height: 68%;
+    background: linear-gradient(90deg, #8b5a2b 0%, #a9733f 75%, #5b3a1b 100%);
+    border-right: 5px solid #452911;
+    transform: skewY(-2deg);
+    box-shadow: 6px 0 18px rgba(0,0,0,0.35);
+  }
+  .lawn-grid-wrap {
+    position: absolute;
+    left: 14%; right: 10%; top: 30%; bottom: 18%;
+    perspective: 780px;
+    pointer-events: none;
+  }
+  .lawn-grid {
+    width: 100%; height: 100%;
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    grid-template-rows: repeat(5, 1fr);
+    gap: 2px;
+    transform: rotateX(22deg);
+    transform-origin: center center;
+    border: 4px solid #2b591d;
+    border-radius: 8px;
+    background: #2b591d;
+    box-shadow: 0 14px 28px rgba(0,0,0,0.38);
+  }
+  .tile { position: relative; border-radius: 2px; }
+  .tile.even { background: linear-gradient(180deg, #62ba46, #52a43a); }
+  .tile.odd { background: linear-gradient(180deg, #53a83c, #44912e); }
+  .tile.locked-col {
+    background: linear-gradient(180deg, #4b703d, #3f6033);
+    opacity: 0.84;
+  }
+  .tile.selected-tile {
+    outline: 3px solid #FFD859;
+    box-shadow: inset 0 0 14px rgba(255,216,89,0.65);
+    z-index: 2;
+  }
+
+  /* Entités sur pelouse 5x9 */
+  .lawn-actor {
+    position: absolute; transform: translate(-50%, -62%);
+    display: flex; flex-direction: column; align-items: center;
+    pointer-events: none;
+  }
+  .lawn-actor img {
+    width: 46px; height: 46px; object-fit: contain;
+    filter: drop-shadow(0 4px 5px rgba(8,14,22,0.65));
+  }
+  .actor-shadow {
+    width: 34px; height: 9px; border-radius: 50%;
+    background: rgba(10, 22, 10, 0.48); margin-top: -6px;
+  }
+  .actor-hp {
+    width: 34px; height: 5px; border-radius: 3px; background: #121E2A;
+    border: 1px solid #0b1118; overflow: hidden; margin-bottom: 1px;
+  }
+  .actor-hp > span { display: block; height: 100%; background: #49C652; }
+  .actor-hp.zombie > span { background: #D04448; }
+  .proj-bolt {
+    position: absolute; width: 16px; height: 8px; border-radius: 999px;
+    background: linear-gradient(90deg, #60E0FF, #FFFFFF);
+    box-shadow: 0 0 10px #3AE8FF;
+  }
+  .sun-orb-world {
+    position: absolute; width: 32px; height: 32px;
+    filter: drop-shadow(0 0 8px rgba(255,216,89,0.85));
+  }
+
+  /* ====== CADRES & BOUTONS GW2 ====== */
+  .gw2-panel {
+    background: linear-gradient(180deg, var(--surface-top) 0%, var(--surface-bottom) 100%);
+    border: 3px solid var(--border-outer);
+    border-radius: 12px;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.22),
+      inset 0 0 0 1.5px var(--border-inner),
+      0 8px 20px rgba(6,12,20,0.62);
+    position: relative;
+  }
+  .gw2-inset {
+    background: var(--surface-inset);
+    border: 1.5px solid var(--border-inner);
+    border-radius: 9px;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.45);
+  }
+  .rivet {
+    position: absolute; width: 5px; height: 5px; border-radius: 50%;
+    background: #89a1ad; border: 1px solid #1e2d3b;
+    pointer-events: none;
+  }
+  .rivet.tl { top: 4px; left: 4px; }
+  .rivet.tr { top: 4px; right: 4px; }
+  .rivet.bl { bottom: 4px; left: 4px; }
+  .rivet.br { bottom: 4px; right: 4px; }
+
+  .leaf-sprig {
+    position: absolute; width: 22px; height: 22px; pointer-events: none;
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,0.5));
+    z-index: 3;
+  }
+
+  .txt-stroke {
+    text-shadow: -1.5px -1.5px 0 #121E2A, 1.5px -1.5px 0 #121E2A, -1.5px 1.5px 0 #121E2A, 1.5px 1.5px 0 #121E2A, 0 2px 0 #121E2A;
+  }
+  .font-counter { font-family: 'Montserrat', 'Arial Black', sans-serif; font-weight: 900; }
+  .font-cartoon { font-family: 'Fredoka', 'Trebuchet MS', sans-serif; font-weight: 700; }
+
+  /* ====== 1. TOPBAR UNIFIÉE ====== */
+  .topbar {
+    position: absolute; top: 6px; left: 14px; right: 14px; height: 50px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 10px; gap: 8px; z-index: 20;
+  }
+  .top-group { display: flex; align-items: center; gap: 8px; }
+  .res-pill {
+    display: flex; align-items: center; gap: 5px;
+    padding: 3px 9px 3px 5px; height: 36px;
+  }
+  .res-pill img { width: 26px; height: 26px; object-fit: contain; }
+  .res-val { font-size: 16px; line-height: 1; letter-spacing: 0.2px; }
+  .res-val.gold { color: #FFD859; }
+  .res-val.cyan { color: #3AE8FF; }
+
+  .life-pill {
+    display: flex; align-items: center; gap: 6px;
+    padding: 3px 8px; height: 36px;
+  }
+  .life-pill img { width: 24px; height: 24px; object-fit: contain; }
+  .life-meta { display: flex; flex-direction: column; gap: 2px; }
+  .life-num { font-size: 12px; line-height: 1; color: #F4F9FF; }
+  .life-segs { display: flex; gap: 2px; }
+  .life-seg { width: 11px; height: 6px; border-radius: 2px; background: #49C652; border: 1px solid #0e2e11; }
+
+  .btn-cta-green {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 38px; padding: 0 14px;
+    background: linear-gradient(180deg, #6be373 0%, #49C652 52%, #39ad41 100%);
+    border: 2px solid #1E6624;
+    border-bottom: 5px solid #247D2C;
+    border-radius: 10px;
+    color: #09240D;
+    font-family: 'Montserrat', 'Arial Black', sans-serif; font-weight: 900;
+    font-size: 13px; letter-spacing: 0.3px;
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.45), 0 3px 8px rgba(0,0,0,0.45);
+    white-space: nowrap;
+  }
+  .wave-badge {
+    display: flex; align-items: center; gap: 5px;
+    padding: 3px 9px; height: 36px;
+    background: linear-gradient(180deg, #2d435b, #1a2939);
+    border: 2px solid #FFD859; border-radius: 9px;
+  }
+  .wave-badge img { width: 22px; height: 22px; }
+  .wave-title { font-size: 13px; color: #FFD859; line-height: 1; }
+  .compass-pill {
+    display: flex; align-items: center; gap: 4px;
+    padding: 2px 8px; height: 28px;
+    background: rgba(14, 24, 36, 0.88);
+    border: 1.5px solid #46617A; border-radius: 999px;
+    font-size: 11px; color: #C2D6EA; white-space: nowrap;
+  }
+
+  /* ====== BOSS BAR OPTIONNELLE ====== */
+  .boss-bar {
+    position: absolute; top: 60px; left: 50%; transform: translateX(-50%);
+    width: 310px; height: 26px;
+    display: flex; align-items: center; gap: 7px; padding: 2px 10px;
+    background: linear-gradient(180deg, #2b1a36, #180f20);
+    border: 2px solid #FF41D2; border-radius: 999px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.55);
+    z-index: 18;
+  }
+  .boss-bar img { width: 18px; height: 18px; }
+  .boss-name { font-size: 10.5px; font-weight: 800; color: #FFD859; white-space: nowrap; }
+  .boss-track {
+    flex: 1; height: 10px; background: #120b18; border-radius: 999px;
+    border: 1px solid #592650; overflow: hidden; position: relative;
+  }
+  .boss-fill {
+    width: 78%; height: 100%;
+    background: linear-gradient(90deg, #FF41D2 0%, #D04448 100%);
+  }
+  .boss-hp { font-size: 10.5px; font-weight: 900; color: #F4F9FF; white-space: nowrap; }
+
+  /* ====== 2. NAV GAUCHE (Labo / Shop / Bonus) ====== */
+  .left-nav {
+    position: absolute; left: 14px; top: 64px;
+    display: flex; flex-direction: column; gap: 6px; z-index: 18;
+  }
+  .nav-tile {
+    width: 52px; height: 46px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: linear-gradient(180deg, #3c546d, #26394c);
+    border: 2px solid #A9BDC4; border-bottom: 4px solid #121E2A;
+    border-radius: 10px; position: relative;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.45);
+  }
+  .nav-tile.gold-ready {
+    border-color: #FFD859;
+    box-shadow: 0 0 12px rgba(255,216,89,0.45), 0 4px 10px rgba(0,0,0,0.45);
+  }
+  .nav-tile img { width: 22px; height: 22px; object-fit: contain; }
+  .nav-tile span { font-size: 10px; font-weight: 800; color: #F4F9FF; line-height: 1.05; }
+  .notif-dot {
+    position: absolute; top: 2px; right: 2px;
+    min-width: 16px; height: 16px; padding: 0 3px;
+    border-radius: 999px; background: #FFD859; color: #261606;
+    border: 1.5px solid #121E2A;
+    font-size: 10px; font-weight: 900; display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ====== PLANT INSPECT CARD (Gauche hors pelouse centrale) ====== */
+  .inspect-card {
+    position: absolute; left: 74px; top: 64px; width: 184px;
+    padding: 7px 8px; z-index: 16;
+  }
+  .inspect-head { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+  .inspect-head img { width: 32px; height: 32px; border-radius: 7px; background: #14202E; border: 1.5px solid #FFD859; }
+  .inspect-title { font-size: 12px; color: #FFD859; line-height: 1.05; }
+  .inspect-sub { font-size: 10px; color: #C2D6EA; font-weight: 700; }
+  .inspect-stats {
+    display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 700;
+    padding: 3px 5px; margin-bottom: 5px;
+  }
+  .upg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .upg-btn {
+    height: 28px; border-radius: 7px;
+    background: linear-gradient(180deg, #33495F, #223243);
+    border: 1.5px solid #46617A; border-bottom: 3px solid #121E2A;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 5px;
+    font-size: 10px; font-weight: 800; color: #F4F9FF;
+  }
+  .upg-btn b { color: #FFD859; }
+
+  /* ====== 3. DROITE : MENU + WAVE PREVIEW CARD ====== */
+  .right-col {
+    position: absolute; right: 14px; top: 64px;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 6px; z-index: 18;
+  }
+  .right-top-row { display: flex; align-items: center; gap: 6px; }
+  .menu-btn {
+    width: 68px; height: 44px;
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    background: linear-gradient(180deg, #3c546d, #26394c);
+    border: 2px solid #A9BDC4; border-bottom: 4px solid #121E2A; border-radius: 10px;
+    font-size: 12px; font-weight: 900; color: #F4F9FF;
+  }
+  .menu-pills {
+    display: flex; gap: 4px; padding: 4px 6px;
+    background: rgba(20, 32, 46, 0.92);
+    border: 1.5px solid #46617A; border-radius: 9px;
+  }
+  .mini-chip {
+    font-size: 10px; font-weight: 700; color: #C2D6EA;
+    padding: 3px 6px; background: #24384E; border-radius: 6px; border: 1px solid #46617A;
+  }
+  .wave-preview {
+    width: 192px; padding: 7px 9px;
+  }
+  .wp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .wp-title { font-size: 11.5px; font-weight: 900; color: #FFD859; }
+  .wp-prime { font-size: 10.5px; font-weight: 900; color: #74EC76; }
+  .wp-zombies { display: flex; align-items: center; gap: 5px; margin-bottom: 4px; }
+  .wp-z-chip {
+    display: flex; align-items: center; gap: 3px;
+    background: #14202E; border: 1px solid #46617A; border-radius: 6px; padding: 2px 5px;
+    font-size: 10.5px; font-weight: 800;
+  }
+  .wp-z-chip img { width: 16px; height: 16px; }
+  .wp-tags { display: flex; align-items: center; justify-content: space-between; font-size: 10px; font-weight: 700; }
+  .tag-warn { color: #FF8C90; }
+  .tag-counter { color: #3AE8FF; }
+
+  /* ====== 4. BAS CENTRE : HOTBAR RAPIDE + COUP DE JUS + OUTILS ====== */
+  .bottom-dock {
+    position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+    height: 76px; padding: 5px 8px;
+    display: flex; align-items: center; gap: 6px; z-index: 20;
+  }
+  .juice-btn {
+    width: 82px; height: 60px; border-radius: 10px; position: relative;
+    background: radial-gradient(circle at 50% 35%, rgba(58,232,255,0.34), #132c3d 75%);
+    border: 2.5px solid #FFD859; border-bottom: 4px solid #B87A14;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 3px 4px;
+    box-shadow: 0 0 14px rgba(255,216,89,0.55);
+  }
+  .juice-top { display: flex; align-items: center; gap: 3px; }
+  .juice-top img { width: 22px; height: 22px; }
+  .juice-lbl { font-size: 10px; font-weight: 900; color: #FFD859; line-height: 1; }
+  .juice-sub { font-size: 10px; font-weight: 900; color: #3AE8FF; }
+  .juice-gauge {
+    width: 100%; height: 6px; background: #0c1722; border-radius: 999px;
+    border: 1px solid #3AE8FF; overflow: hidden; margin-top: 2px;
+  }
+  .juice-gauge > span { display: block; width: 100%; height: 100%; background: linear-gradient(90deg, #3AE8FF, #FFD859); }
+
+  .quick-cards { display: flex; gap: 5px; }
+  .q-card {
+    width: 54px; height: 60px; border-radius: 9px;
+    background: #24384E; border: 2px solid #46617A; border-bottom: 4px solid #121E2A;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 3px 2px; position: relative;
+  }
+  .q-card.selected {
+    border: 2.5px solid #FFD859; transform: translateY(-6px);
+    background: linear-gradient(180deg, #3b536b, #26384b);
+    box-shadow: 0 0 10px rgba(255,216,89,0.5);
+  }
+  .q-card img.port { width: 34px; height: 34px; object-fit: contain; }
+  .q-card .q-cost { font-size: 11px; font-weight: 900; color: #FFD859; line-height: 1; }
+  .q-elem { position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; }
+
+  .tools-col { display: flex; gap: 4px; }
+  .tool-btn {
+    width: 44px; height: 60px; border-radius: 9px;
+    background: linear-gradient(180deg, #33495F, #203040);
+    border: 2px solid #A9BDC4; border-bottom: 4px solid #121E2A;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  }
+  .tool-btn.active { border-color: #FFD859; }
+  .tool-btn.danger { background: linear-gradient(180deg, #b83c40, #8a2428); border-color: #ff9c9f; }
+  .tool-btn img { width: 22px; height: 22px; object-fit: contain; }
+  .tool-btn span { font-size: 10px; font-weight: 800; color: #F4F9FF; line-height: 1; }
+
+  /* ====== ZONES SAFE MOBILE (REPÈRES DISCRETS) ====== */
+  .safe-thumb, .safe-jump { display: none; }
+  @media (max-width: 900px) {
+    .safe-thumb {
+      display: flex; align-items: center; justify-content: center;
+      position: absolute; left: 16px; bottom: 14px; width: 108px; height: 108px;
+      border-radius: 50%; border: 2px dashed rgba(255,255,255,0.28);
+      background: rgba(18,30,42,0.18); color: rgba(255,255,255,0.45);
+      font-size: 10px; font-weight: 700; text-align: center; pointer-events: none; z-index: 12;
+    }
+    .safe-thumb::after {
+      content: ""; width: 42px; height: 42px; border-radius: 50%;
+      background: rgba(255,255,255,0.18); border: 1.5px solid rgba(255,255,255,0.35);
+      position: absolute;
+    }
+    .safe-jump {
+      display: flex; align-items: center; justify-content: center;
+      position: absolute; right: 16px; bottom: 16px; width: 88px; height: 88px;
+      border-radius: 50%; border: 2px dashed rgba(255,255,255,0.28);
+      background: rgba(18,30,42,0.22); color: rgba(255,255,255,0.48);
+      font-size: 10px; font-weight: 800; pointer-events: none; z-index: 12;
+    }
+    .compass-pill { display: none; }
+    .menu-pills { display: none; }
+    .boss-bar { width: 274px; top: 58px; height: 24px; }
+  }
+
+  /* ====== ADAPTATION DESKTOP 1280x720 ====== */
+  @media (min-width: 1100px) {
+    .topbar { top: 12px; left: 16px; right: 16px; height: 68px; padding: 6px 16px; }
+    .res-pill, .life-pill, .wave-badge { height: 48px; padding: 4px 14px; }
+    .res-pill img, .life-pill img { width: 32px; height: 32px; }
+    .res-val { font-size: 22px; }
+    .life-num { font-size: 15px; }
+    .life-seg { width: 16px; height: 8px; }
+    .btn-cta-green { height: 50px; padding: 0 22px; font-size: 17px; }
+    .wave-title { font-size: 17px; }
+    .compass-pill { height: 36px; font-size: 13px; padding: 4px 12px; }
+    .boss-bar { top: 88px; width: 460px; height: 34px; }
+    .boss-name, .boss-hp { font-size: 13px; }
+    .left-nav { left: 16px; top: 96px; gap: 10px; }
+    .nav-tile { width: 68px; height: 64px; }
+    .nav-tile img { width: 30px; height: 30px; }
+    .nav-tile span { font-size: 12px; }
+    .inspect-card { left: 96px; top: 96px; width: 236px; padding: 12px; }
+    .inspect-head img { width: 44px; height: 44px; }
+    .inspect-title { font-size: 15px; }
+    .inspect-sub { font-size: 12px; }
+    .inspect-stats { font-size: 12px; padding: 6px 8px; }
+    .upg-btn { height: 36px; font-size: 12px; padding: 0 8px; }
+    .right-col { right: 16px; top: 96px; gap: 10px; }
+    .menu-btn { width: 88px; height: 50px; font-size: 15px; }
+    .mini-chip { font-size: 12px; padding: 5px 9px; }
+    .wave-preview { width: 264px; padding: 12px; }
+    .wp-title { font-size: 15px; }
+    .wp-prime { font-size: 13px; }
+    .wp-z-chip { font-size: 13px; padding: 4px 8px; }
+    .wp-z-chip img { width: 22px; height: 22px; }
+    .wp-tags { font-size: 12px; }
+    .bottom-dock { bottom: 14px; height: 104px; padding: 8px 14px; gap: 12px; }
+    .juice-btn { width: 128px; height: 84px; padding: 6px 10px; }
+    .juice-top img { width: 30px; height: 30px; }
+    .juice-lbl { font-size: 13px; }
+    .juice-sub { font-size: 12px; }
+    .q-card { width: 76px; height: 84px; padding: 5px 4px; }
+    .q-card img.port { width: 48px; height: 48px; }
+    .q-card .q-cost { font-size: 14px; }
+    .tool-btn { width: 64px; height: 84px; gap: 4px; }
+    .tool-btn img { width: 30px; height: 30px; }
+    .tool-btn span { font-size: 12px; }
+    .lawn-actor img { width: 66px; height: 66px; }
+  }
+</style>
+</head>
+<body>
+<div class="garden-world">
+  <div class="sky-clouds"></div>
+  <div class="fence-strip"></div>
+  <div class="porch-left"></div>
+
+  <!-- Pelouse 5x9 -->
+  <div class="lawn-grid-wrap">
+    <div class="lawn-grid" id="lawnGrid"></div>
+    <!-- Plantes posées sur la pelouse -->
+    <div class="lawn-actor" style="left: 16%; top: 28%;">
+      <div class="actor-hp"><span style="width:100%"></span></div>
+      <img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_TournesolSkibidi.png" alt="">
+      <div class="actor-shadow"></div>
+    </div>
+    <div class="lawn-actor" style="left: 16%; top: 68%;">
+      <div class="actor-hp"><span style="width:100%"></span></div>
+      <img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_TournesolSkibidi.png" alt="">
+      <div class="actor-shadow"></div>
+    </div>
+    <div class="lawn-actor" style="left: 28%; top: 48%;">
+      <div class="actor-hp"><span style="width:100%"></span></div>
+      <img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_PistoSigma.png" alt="">
+      <div class="actor-shadow"></div>
+    </div>
+    <div class="lawn-actor" style="left: 40%; top: 48%;">
+      <div class="actor-hp"><span style="width:92%"></span></div>
+      <img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_MentheChill.png" alt="">
+      <div class="actor-shadow"></div>
+    </div>
+    <div class="lawn-actor" style="left: 52%; top: 48%;">
+      <div class="actor-hp"><span style="width:82%"></span></div>
+      <img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_NoixGigaChad.png" alt="">
+      <div class="actor-shadow"></div>
+    </div>
+    <div class="proj-bolt" style="left: 58%; top: 45%;"></div>
+    <img class="sun-orb-world" style="left: 21%; top: 22%;" src="../../../assets_nano_banana_3/finaux/icons/Icon_OrbeSolaire.png" alt="">
+    <!-- Zombies approchant à droite -->
+    <div class="lawn-actor" style="left: 74%; top: 47%;">
+      <div class="actor-hp zombie"><span style="width:68%"></span></div>
+      <img src="../../../assets_nano_banana_3/finaux/portraits/zombies/Portrait_ZombieBouclier.png" alt="">
+      <div class="actor-shadow"></div>
+    </div>
+    <div class="lawn-actor" style="left: 84%; top: 68%;">
+      <div class="actor-hp zombie"><span style="width:95%"></span></div>
+      <img src="../../../assets_nano_banana_3/finaux/portraits/zombies/Portrait_ZombieBasique.png" alt="">
+      <div class="actor-shadow"></div>
+    </div>
+  </div>
+
+  <!-- 1. TOPBAR UNIFIÉE -->
+  <header class="topbar gw2-panel">
+    <span class="rivet tl"></span><span class="rivet tr"></span><span class="rivet bl"></span><span class="rivet br"></span>
+    <img class="leaf-sprig" style="top:-8px; left:-8px;" src="../../../assets_nano_banana_3/finaux/frames/Deco_LeafSprig_GW2.png" alt="">
+    <div class="top-group">
+      <div class="res-pill gw2-inset">
+        <img src="../../../assets_nano_banana_3/finaux/icons/Icon_BrainCash.png" alt="$">
+        <span class="res-val gold font-counter txt-stroke">367 $</span>
+      </div>
+      <div class="res-pill gw2-inset">
+        <img src="../../../assets_nano_banana_3/finaux/icons/Icon_OrganParts.png" alt="Organes">
+        <span class="res-val cyan font-counter txt-stroke">4</span>
+      </div>
+      <div class="life-pill gw2-inset">
+        <img src="../../../assets_nano_banana_3/finaux/icons/Icon_VieJardin.png" alt="Vie">
+        <div class="life-meta">
+          <span class="life-num font-counter">Vie 5/5</span>
+          <div class="life-segs">
+            <span class="life-seg"></span><span class="life-seg"></span><span class="life-seg"></span><span class="life-seg"></span><span class="life-seg"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="top-group">
+      <button class="btn-cta-green">▶ LANCER VAGUE</button>
+      <div class="wave-badge">
+        <img src="../../../assets_nano_banana_3/finaux/icons/Icon_Vague.png" alt="Vague">
+        <span class="wave-title font-counter">Vague 3</span>
+      </div>
+      <div class="compass-pill">🧭 <span>Col. 4 prête • Pelouse 5×9</span></div>
+    </div>
+  </header>
+
+  <!-- BOSS BAR OPTIONNELLE SOUS TOPBAR -->
+  <div class="boss-bar">
+    <img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Boss_Mondial.png" alt="Boss">
+    <span class="boss-name">TITAN CHANTIER • 🛡️ Carapace</span>
+    <div class="boss-track"><div class="boss-fill"></div></div>
+    <span class="boss-hp font-counter">2450/3000</span>
+  </div>
+
+  <!-- 2. BOUTONS NAVIGATION GAUCHE (HORS THUMBSTICK) -->
+  <nav class="left-nav">
+    <div class="nav-tile gold-ready">
+      <span class="notif-dot">1</span>
+      <img src="../../../assets_nano_banana_3/finaux/icons/Icon_Hud_Labo.png" alt="Labo">
+      <span>Labo</span>
+    </div>
+    <div class="nav-tile">
+      <img src="../../../assets_nano_banana_3/finaux/icons/Icon_Hud_Shop.png" alt="Shop">
+      <span>Shop</span>
+    </div>
+    <div class="nav-tile gold-ready">
+      <span class="notif-dot">!</span>
+      <img src="../../../assets_nano_banana_3/finaux/icons/Icon_Hud_Bonus.png" alt="Bonus">
+      <span>Bonus</span>
+    </div>
+  </nav>
+
+  <!-- PLANT INSPECT CARD (CONTEXTUELLE HORS CENTRE) -->
+  <aside class="inspect-card gw2-panel">
+    <div class="inspect-head">
+      <img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_PistoSigma.png" alt="Pisto-Sigma">
+      <div>
+        <div class="inspect-title font-cartoon txt-stroke">Pisto-Sigma Nv.2</div>
+        <div class="inspect-sub">❄️ Gel • DoubleTir</div>
+      </div>
+    </div>
+    <div class="inspect-stats gw2-inset">
+      <span>❤️ 180 PV</span>
+      <span>⚡ 28 DPS</span>
+    </div>
+    <div class="upg-grid">
+      <div class="upg-btn"><span>Dégâts</span><b>55$</b></div>
+      <div class="upg-btn"><span>Cad.</span><b>120$</b></div>
+      <div class="upg-btn"><span>Vie</span><b>240$</b></div>
+      <div class="upg-btn"><span>Or</span><b>420$</b></div>
+    </div>
+  </aside>
+
+  <!-- 3. DROITE : MENU + APERÇU VAGUE -->
+  <aside class="right-col">
+    <div class="right-top-row">
+      <div class="menu-pills">
+        <span class="mini-chip">Quêtes</span>
+        <span class="mini-chip">Codex</span>
+        <span class="mini-chip">Top</span>
+        <span class="mini-chip">Arène</span>
+      </div>
+      <div class="menu-btn">☰ Menu</div>
+    </div>
+    <div class="wave-preview gw2-panel">
+      <div class="wp-head">
+        <span class="wp-title font-counter">APERÇU VAGUE 3</span>
+        <span class="wp-prime font-counter">+61 $</span>
+      </div>
+      <div class="wp-zombies">
+        <div class="wp-z-chip"><img src="../../../assets_nano_banana_3/finaux/portraits/zombies/Portrait_ZombieBasique.png" alt=""><span>×6</span></div>
+        <div class="wp-z-chip"><img src="../../../assets_nano_banana_3/finaux/portraits/zombies/Portrait_ZombieBouclier.png" alt=""><span>×3</span></div>
+        <div class="wp-z-chip"><img src="../../../assets_nano_banana_3/finaux/portraits/zombies/Portrait_ZombieParkour.png" alt=""><span>×1</span></div>
+      </div>
+      <div class="wp-tags">
+        <span class="tag-warn">⚠️ Carapace</span>
+        <span class="tag-counter">Contre: Gel / Acide</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 4. BAS CENTRE : COUP DE JUS + PLANTES RAPIDES + PELLE/STATS -->
+  <section class="bottom-dock gw2-panel">
+    <div class="juice-btn">
+      <div class="juice-top">
+        <img src="../../../assets_nano_banana_3/finaux/icons/Icon_CoupDeJus.png" alt="Jus">
+        <span class="juice-lbl">COUP DE JUS</span>
+      </div>
+      <span class="juice-sub">PRÊT 4.0s</span>
+      <div class="juice-gauge"><span></span></div>
+    </div>
+
+    <div class="quick-cards">
+      <div class="q-card">
+        <img class="q-elem" src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Neutre.png" alt="">
+        <img class="port" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_TournesolSkibidi.png" alt="">
+        <span class="q-cost font-counter">50 $</span>
+      </div>
+      <div class="q-card selected">
+        <img class="q-elem" src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Neutre.png" alt="">
+        <img class="port" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_PistoSigma.png" alt="">
+        <span class="q-cost font-counter">80 $</span>
+      </div>
+      <div class="q-card">
+        <img class="q-elem" src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Gel.png" alt="">
+        <img class="port" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_MentheChill.png" alt="">
+        <span class="q-cost font-counter">90 $</span>
+      </div>
+      <div class="q-card">
+        <img class="q-elem" src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Neutre.png" alt="">
+        <img class="port" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_CactusTungTung.png" alt="">
+        <span class="q-cost font-counter">160 $</span>
+      </div>
+    </div>
+
+    <div class="tools-col">
+      <div class="tool-btn active">
+        <img src="../../../assets_nano_banana_3/finaux/icons/Icon_Hud_Quetes_Codex.png" alt="Stats">
+        <span>Stats</span>
+      </div>
+      <div class="tool-btn danger">
+        <img src="../../../assets_nano_banana_3/finaux/icons/Icon_Tool_Pelle.png" alt="Pelle">
+        <span>Pelle</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="safe-thumb">Thumbstick</div>
+  <div class="safe-jump">Saut</div>
+</div>
+
+<script>
+  const g = document.getElementById('lawnGrid');
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 9; c++) {
+      const d = document.createElement('div');
+      let cls = 'tile ' + ((r + c) % 2 === 0 ? 'even' : 'odd');
+      if (c >= 6) cls += ' locked-col';
+      if (r === 2 && c === 1) cls += ' selected-tile';
+      d.className = cls;
+      g.appendChild(d);
+    }
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+{
+  "family_id": "F05",
+  "family_name": "Boss & Mini-Boss",
+  "chart_target": "Niveau 4 (Abusé Contrôlé - Profil B)",
+  "covered_entities": ["ZombieBoss", "ZombieTitanChantier"],
+  "source_diagnostics": [
+    "BossDeathSparkles (l.2148) et StunSparkles (l.2428) utilisent SparkleBubble générique",
+    "BossArrivalBurst (l.1208) et TitanDrillSparks (l.3409) utilisent CartoonImpact générique",
+    "Aucun télégraphe visuel au sol pendant la charge 1.0s ZAnticipate du ZombieTitanChantier"
+  ],
+  "gw_references": [
+    { "id": "gw1-05", "principle": "Échelle imposante lisible grâce à des effets sol plats qui ne masquent pas le Boss" },
+    { "id": "gw2-01", "principle": "Onde magenta/pourpre à haute énergie au ras du sol" },
+    { "id": "gw2-03", "principle": "Contraste cœur or/chaud sur halo violet" },
+    { "id": "bfn-03", "principle": "Anneau/zone de télégraphe sol lisible avant attaque dangereuse" },
+    { "id": "bfn-11", "principle": "Colonne/faisceau vertical bref d'arrivée et d'impact majeur" }
+  ],
+  "candidates": {
+    "A": {
+      "label": "Agent A — Fidèle amélioré",
+      "description": "Met à niveau les textures sur BossArrival, BossShockwave, BossDeath et SlamDrill avec FB_ShockRingCartoon_4x4, TR_BeamTexture et FB_CartoonFireBlast_4x4 en gardant la chorégraphie actuelle.",
+      "timings_sec": { "anticipation_titan": 1.0, "anticipation_stomp": 0.38, "impact_wave": 0.55, "stun_stars": 2.0, "vignette": 0.18, "return_to_calm": 0.65 },
+      "colors": {
+        "Boss": { "purple_hex": "#A54BFF", "purple_rgb": [165, 75, 255], "magenta_hex": "#FF3AA8", "magenta_rgb": [255, 58, 168], "gold_hex": "#FFD755", "gold_rgb": [255, 215, 85] },
+        "Titan": { "amber_hex": "#FF8C2A", "amber_rgb": [255, 140, 42], "core_hex": "#FFE8AF", "core_rgb": [255, 232, 175] }
+      },
+      "audio_keys": ["Boss_Arrival", "Boss_Attack", "Boss_Stomp", "Boss_Stun", "Boss_Death", "Zombie_TitanChantierSlam"],
+      "roblox_params": {
+        "highlight_count": 0,
+        "camera_shake_eleve": { "arrival": 0.38, "stomp": 0.40, "death": 0.34 },
+        "camera_shake_leger": 0,
+        "vignette_transparency_eleve": ">= 0.76",
+        "vignette_transparency_leger": ">= 0.86"
+      },
+      "textures": [
+        { "texture_key": "FB_ShockRingCartoon_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_ShockRingCartoon_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 1, "size": "2.0->6.4" }, "leger_settings": { "emitCount": 1, "size": "1.8->5.76" } },
+        { "texture_key": "TR_BeamTexture", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_BeamTexture.png", "size": "512x256 seamless U", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "width0": 1.6, "width1": 1.1 }, "leger_settings": { "width0": 1.2, "width1": 0.8 } }
+      ],
+      "budgets_800x360": { "eleve": { "max_concurrent_vfx": 120, "max_billboards": 28, "highlight": 0, "shake": 0.4 }, "leger": { "max_concurrent_vfx": 60, "max_billboards": 14, "highlight": 0, "shake": 0 } }
+    },
+    "B": {
+      "label": "Agent B — Plus spectaculaire / stylisé mais lisible",
+      "description": "Colonne Beam brève 0.42s à BossArrival ; BossShockwave avec anneau voyageur + BossShockBeam + 3 étoiles ; télégraphe sol translucide 2 cases pendant charge 1.0s du Titan puis gravats paraboliques SP_ShardDiamond ; BossDeath FB_CartoonFireBlast_4x4 + SP_PrismaticGlint.",
+      "timings_sec": { "anticipation_titan": 1.0, "anticipation_stomp": 0.38, "impact_wave": 0.55, "stun_stars": 2.0, "vignette": 0.18, "return_to_calm": 0.65 },
+      "colors": {
+        "Boss": { "purple_hex": "#A54BFF", "purple_rgb": [165, 75, 255], "magenta_hex": "#FF3AA8", "magenta_rgb": [255, 58, 168], "gold_hex": "#FFD755", "gold_rgb": [255, 215, 85] },
+        "Titan": { "amber_hex": "#FF8C2A", "amber_rgb": [255, 140, 42], "gold_hex": "#FFA824", "gold_rgb": [255, 168, 36], "core_hex": "#FFE8AF", "core_rgb": [255, 232, 175] }
+      },
+      "audio_keys": ["Boss_Arrival", "Boss_Attack", "Boss_Stomp", "Boss_Stun", "Boss_Death", "Zombie_TitanChantierSlam"],
+      "roblox_params": {
+        "highlight_count": 0,
+        "camera_shake_eleve": { "arrival": 0.38, "stomp": 0.40, "death": 0.34, "max_dist_st": 55 },
+        "camera_shake_leger": 0,
+        "vignette_transparency_eleve": ">= 0.76",
+        "vignette_transparency_leger": ">= 0.86",
+        "titan_warning_zone": { "tile_range": 2, "size_studs": [16, 0.06, 6], "transparency": "0.68..0.82", "duration_sec": 1.0 }
+      },
+      "textures": [
+        { "texture_key": "FB_ShockRingCartoon_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_ShockRingCartoon_4x4.png", "size": "512x512 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 1, "size": "2.0->6.8" }, "leger_settings": { "emitCount": 1, "size": "1.8->6.12" } },
+        { "texture_key": "TR_BeamTexture", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_BeamTexture.png", "size": "512x256 seamless U", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "width0": 1.6, "width1": 1.1 }, "leger_settings": { "width0": 1.2, "width1": 0.8 } },
+        { "texture_key": "FB_CartoonFireBlast_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_CartoonFireBlast_4x4.png", "size": "1024x1024 (4x4)", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 6, "size": "1.8->3.8" }, "leger_settings": { "emitCount": 3, "size": "1.62->3.42" } },
+        { "texture_key": "SP_ShardDiamond", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShardDiamond.png", "size": "256x256", "alpha_mode": "Straight RGBA, #FFFFFF tintable", "eleve_settings": { "emitCount": 5, "size": "0.42->0.08" }, "leger_settings": { "emitCount": 2, "size": "0.38->0.06" } },
+        { "texture_key": "SP_PrismaticGlint", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_PrismaticGlint.png", "size": "256x256", "alpha_mode": "Straight RGBA, irisé", "eleve_settings": { "emitCount": 6, "size": "0.65->0" }, "leger_settings": { "emitCount": 3, "size": "0.58->0" } }
+      ],
+      "budgets_800x360": { "eleve": { "max_concurrent_vfx": 120, "max_billboards": 28, "highlight": 0, "shake": 0.4 }, "leger": { "max_concurrent_vfx": 60, "max_billboards": 14, "highlight": 0, "shake": 0 } }
+    }
+  },
+  "evaluation": {
+    "critique_zone_by_zone": {
+      "A": { "core_source": 8.6, "beam_debris": 8.5, "ground_telegraph": 8.2, "popups_vignette": 9.0, "background": 8.8, "avg": 8.62 },
+      "B": { "core_source": 9.5, "beam_debris": 9.3, "ground_telegraph": 9.5, "popups_vignette": 9.2, "background": 9.1, "avg": 9.32 }
+    },
+    "judge_verdict": { "A": "PASS", "B": "PASS" },
+    "technical_audit": { "highlight_global_ok": true, "billboards_ok": true, "network_under_2kbs": true, "mobile_800x360_zero_occlusion": true },
+    "coordinator_recommendation": "PENDING_ARBITRAGE"
+  }
+}

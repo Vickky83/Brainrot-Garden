@@ -1,0 +1,502 @@
+{
+  "schema_version": "1.0.0",
+  "project": "Brainrot Garden — Refonte VFX Isolée (docs/preparation_vfx_beau)",
+  "target_generator": "Nano Banana 3 (image-generator)",
+  "total_calls": 20,
+  "breakdown": {
+    "flipbook_4x4": 12,
+    "trail_seamless": 5,
+    "sprite_grid_2x2": 3
+  },
+  "items": [
+    {
+      "id": "FB_PeaPop_4x4",
+      "category": "Flipbook 4x4",
+      "type": "flipbook_4x4",
+      "aspect_ratio": "1:1",
+      "chroma_mode": "luma_black",
+      "target_path": "docs/preparation_vfx_beau/textures/sources/raw_FB_PeaPop_4x4.png",
+      "prompt": "2D game VFX sprite sheet, strict 4x4 grid (4 columns by 4 rows, 16 evenly spaced square frames of equal size), sequential animation progression from top-left frame 1 to bottom-right frame 16. Hand-painted stylized cartoon pea/bullet pop impact burst (PvZ Garden Warfare cartoon aesthetic). Frames 1-4: crisp bright round pop core + 4-point cartoon star expanding rapidly; Frames 5-10: bursts into 6 clean round cartoon splash droplets and bold comic star rays flying radially; Frames 11-16: tiny crisp droplets and star sparkles shrink cleanly to zero. Pure flat solid #000000 pitch-black background. Render shapes ONLY in pure bright #FFFFFF white and clean grayscale luminance shading, crisp high-contrast edges readable at small mobile size, NO muddy noise, NO realistic smoke, NO grid lines, NO borders, NO numbers, NO text, generous empty black margin inside every cell so nothing touches cell edges.",
+      "final_outputs": [
+        {
+          "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_PeaPop_4x4.png",
+          "width": 512,
+          "height": 512,
+          "cell_size": 128,
+          "grid": "4x4",
+          "tintable_white": true,
+          "notes": "Tir normal & impact pois/balle net (F01, F03)"
+        }
+      ]
+    },
+    {
+      "id": "FB_MuzzleStar_4x4",
+      "category": "Flipbook 4x4",
+      "type": "flipbook_4x4",
+      "aspect_ratio": "1:1",
+      "chroma_mode": "luma_black",
+      "target_path": "docs/preparation_vfx_beau/textures/sources/raw_FB_MuzzleStar_4x4.png",
+      "prompt": "2D game VFX sprite sheet, strict 4x4 grid (4 columns by 4 rows, 16 evenly spaced square frames of equal size), sequential animation progression from top-left frame 1 to bottom-right frame 16. Hand-painted stylized cartoon 3-blade star muzzle flash (PvZ Garden Warfare stylized cartoon VFX). Frames 1-4: intense 3-point stylized comic star flash igniting brightly from center; Frames 5-10: sharp stylized blades flare out with clean inner bright ring and 4 crisp comic speed spikes; Frames 11-16: star blades retract and dissipate into 3 tiny crisp sparkles. Pure flat solid #000000 pitch-black background. Render shapes ONLY in pure #FFFFFF white and crisp grayscale luminance, ultra-clean edges readable at mobile scale, NO muddy smoke, NO grid lines, NO borders, NO numbers, NO text, generous empty black margin inside every cell.",
+      "final_outputs": [
+        {
+          "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_MuzzleStar_4x4.png",
+          "width": 512,
+          "height": 512,
+          "cell_size": 128,
+          "grid": "4x4",
+          "tintable_white": true,
+          "notes": "Flash de bouche 3-lames cartoon vif (F01, F02)"
+        }
+      ]
+    },
+    {
+      "id": "FB_CartoonFireBlast_4x4",
+      "category": "Flipbook 4x4",
+      "type": "flipbook_4x4",
+      "aspect_ratio": "1:1",
+      "chroma_mode": "luma_black",
+      "target_path": "docs/preparation_vfx_beau/textures/sources/raw_FB_CartoonFireBlast_4x4.png",
+      "prompt": "2D game VFX sprite sheet, strict 4x4 grid (4 columns by 4 rows, 16 evenly spaced square frames of equal size), sequential animation progression from top-left frame 1 to bottom-right frame 16. Hand-painted bold stylized cartoon fire blast explosion (PvZ Garden Warfare / Overwatch stylized cartoon VFX). Frames 1-3: compact comic star-flame core ignition; Frames 4-9: angular-smooth stylized cartoon flame tongues billowing outward with bold comic crescent cutouts and radial speed spikes (NO muddy photoreal smoke!); Frames 10-16: flame curls split into crisp stylized fire licks and sparks shrinking cleanly to zero. Pure flat solid #000000 pitch-black background. Render ONLY in pure #FFFFFF white and crisp high-contrast grayscale luminance, razor-sharp stylized shapes, NO grid lines, NO borders, NO numbers, NO text, generous empty black margin inside every cell.",
+      "final_outputs": [
+        {
+          "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_CartoonFireBlast_4x4.png",
+          "width": 1024,
+          "height": 1024,
+          "cell_size": 256,
+          "grid": "4x4",
+          "tintable_white": true,
+          "notes": "Explosion feu / Bomba X / PimentTurbo (F02, F05)"
+        }
+      ]
+    },
+    {
+      "id": "FB_IceCristalShatter_4x4",
+      "category": "Flipbook 4x4",
+      "type": "flipbook_4x4",
+      "aspect_ratio": "1:1",
+      "chroma_mode": "luma_black",
+      "target_path": "docs/preparation_vfx_beau/textures/sources/raw_FB_IceCristalShatter_4x4.png",
+      "prompt": "2D game VFX sprite sheet, strict 4x4 grid (4 columns by 4 rows, 16 evenly spaced square frames of equal size), sequential animation progression from top-left frame 1 to bottom-right frame 16. Hand-painted stylized cartoon ice crystal shatter burst (PvZ Garden Warfare Frost stylized VFX). Frames 1-4: crisp geometric faceted snowflake-diamond core expanding fast; Frames 5-10: sharp faceted polygon ice shards, diamond splinters, and crisp frost triangles flying radially outward; Frames 11-16: crystal shards tumble and shrink cleanly into tiny crisp frost glints. Pure flat solid #000000 pitch-black background. Render ONLY in pure #FFFFFF white and crisp faceted grayscale shading, razor-sharp angular silhouettes, NO blurry fog, NO grid lines, NO borders, NO numbers, NO text, generous empty black margin inside every cell.",
+      "final_outputs": [
+        {
+          "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_IceCristalShatter_4x4.png",
+          "width": 512,
+          "height": 512,
+          "cell_size": 128,
+          "grid": "4x4",
+          "tintable_white": true,
+          "notes": "Éclats facettés Gel / LotusCristal / Bouclier brisé (F02, F03, F10)"
+        }
+      ]
+    },
+    {
+      "id": "FB_AcidToxicBubble_4x4",
+      "category": "Flipbook 4x4",
+      "type": "flipbook_4x4",
+      "aspect_ratio": "1:1",
+      "chroma_mode": "luma_black",
+      "target_path": "docs/preparation_vfx_beau/textures/sources/raw_FB_AcidToxicBubble_4x4.png",
+      "prompt": "2D game VFX sprite sheet, strict 4x4 grid (4 columns by 4 rows, 16 evenly spaced square frames of equal size), sequential animation progression from top-left frame 1 to bottom-right frame 16. Hand-painted stylized cartoon liquid acid splash and popping bubbles (PvZ Garden Warfare Toxic Chomper clean cartoon VFX). Frames 1-4: juicy wavy 6-lobe cartoon liquid splash crown expanding; Frames 5-10: crown opens into rounded liquid crescent arcs, teardrop droplets, and glossy hollow cartoon bubbles with bright rim dots; Frames 11-16: droplets fly outward and bubbles pop into crisp micro splash rings. Pure flat solid #000000 pitch-black background. Render ONLY in pure #FFFFFF white and clean glossy grayscale highlights, zero muddy noise, NO grid lines, NO borders, NO numbers, NO text, generous empty black margin inside every cell.",
+      "final_outputs": [
+        {
+          "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_AcidToxicBubble_4x4.png",
+          "width": 512,
+          "height": 512,
+          "cell_size": 128,
+          "grid": "4x4",
+          "tintable_white": true,
+          "notes": "Éclaboussure + bulles acides/toxiques ChampiAcide / Rafflesia / ZombieBarilTox (F02, F04)"
+        }
+      ]
+    },
+    {
+      "id": "FB_HealLeafCross_4x4",
+      "category": "Flipbook 4x4",
+      "type": "flipbook_4x4",
+      "aspect_ratio": "1:1",
+      "chroma_mode": "luma_black",
+      "target_path": "docs/preparation_vfx_beau/textures/sources/raw_FB_HealLeafCross_4x4.png",
+      "prompt": "2D game VFX sprite sheet, strict 4x4 grid (4 columns by 4 rows, 16 evenly spaced square frames of equal size), sequential animation progression from top-left frame 1 to bottom-right frame 16. Hand-painted stylized cartoon botanical healing crosses and floating leaves (PvZ Garden Warfare Sunflower heal VFX). Frames 1-4: glowing soft-rounded cartoon medical plus cross + 2 curved stylized leaves unfurling from center; Frames 5-10: crisp rounded healing cross and 3 delicate floating leaves rising gently surrounded by 4-point sparkles; Frames 11-16: leaves and cross shrink upward into clean bright diamond glints. Pure flat solid #000000 pitch-black background. Render ONLY in pure #FFFFFF white and soft luminous grayscale, crisp silhouettes, NO grid lines, NO borders, NO numbers, NO text, generous empty black margin inside every cell.",
+      "final_outputs": [
+        {
+          "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_HealLeafCross_4x4.png",
+          "width": 512,
+          "height": 512,
+          "cell_size": 128,
+          "grid": "4x4",
+          "tintable_white": true,
+          "notes": "Croix douces & feuilles montantes AloeDocteur / BioToxique / ZombieInfirmier (F02, F07)"
+        }
+      ]
+    },
+    {
+      "id": "FB_PopcornBurst_4x4",
+      "category": "Flipbook 4x4",
+      "type": "flipbook_4x4",
+      "aspect_ratio": "1:1",
+      "chroma_mode": "luma_black",
+      "target_path": "docs/preparation_vfx_beau/textures/sources/raw_FB_PopcornBurst_4x4.png",
+      "prompt": "2D game VFX sprite sheet, strict 4x4 grid (4 columns by 4 rows, 16 evenly spaced square frames of equal size), sequential animation progression from top-left frame 1 to bottom-right frame 16. Hand-painted stylized cartoon popcorn pop explosion (PvZ Garden Warfare Corn Cob cartoon VFX). Frames 1-4: small kernel crack popping into a bold fluffy multi-lobed cartoon popcorn silhouette; Frames 5-10: 3-4 bouncy fluffy cartoon popcorn puffs bursting outward with crisp butter droplet sparks and comic pop ticks; Frames 11-16: puffs and butter stars shrink cleanly to zero. Pure flat solid #000000 pitch-black background. Render ONLY in pure #FFFFFF white and crisp cartoon grayscale shading, bold readable comic shapes, NO muddy noise, NO grid lines, NO borders, NO numbers, NO text, generous empty black margin inside every cell.",
+      "final_outputs": [
+        {
+          "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_PopcornBurst_4x4.png",
+          "width": 512,
+          "height": 512,
+          "cell_size": 128,
+          "grid": "4x4",
+          "tintable_white": true,
+          "notes": "Éclatement grain/beurre cartoon MaisPopcorn (F02)"
+        }
+      ]
+    },
+    {
+      "id": "FB_SonicPulseRing_4x4",
+      "category": "Flipbook 4x4",
+      "type": "flipbook_4x4",
+      "aspect_ratio": "1:1",
+      "chroma_mode": "luma_black",
+      "target_path": "docs/preparation_vfx_beau/textures/sources/raw_FB_SonicPulseRing_4x4.png",
+      "prompt": "2D game VFX sprite sheet, strict 4x4 grid (4 columns by 4 rows, 16 evenly spaced square frames of equal size), sequential animation progression from top-left frame 1 to bottom-right frame 16. Hand-painted stylized cartoon sonic bass pulse waves (PvZ Garden Warfare stylized soundwave VFX). Frames 1-4: tight pulsing double concentric cartoon sound rings expanding cleanly; Frames 5-10: rhythmic concentric harmonic wave arcs with crisp comic crescent notches and radial vibration ticks; Frames 11-16: outer sonic rings break into thin crisp curved wave segments and fade cleanly. Pure flat solid #000000 pitch-black background. Render ONLY in pure #FFFFFF white and crisp luminous grayscale, razor-sharp wave contours, NO muddy blur, NO grid lines, NO borders, NO numbers, NO text, generous empty black margin inside every cell.",
+      "final_outputs": [
+        {
+          "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_SonicPulseRing_4x4.png",
+          "width": 512,
+          "height": 512,
+          "cell_size": 128,
+          "grid": "4x4",
+          "tintable_white": true,
+          "notes": "Ondes concentriques soniques / larmes AnanasBass, OignonPleureur, Boss (F02, F05, F09)"
+        }
+      ]
+    },
+    {
+      "id": "FB_MagnetGlitchArc_4x4",
+      "category": "Flipbook 4x4",
+      "type": "flipbook_4x4",
+      "aspect_ratio": "1:1",
+      "chroma_mode": "luma_black",
+      "target_path": "docs/preparation_vfx_beau/textures/sources/raw_FB_MagnetGlitchArc_4x4.png",
+      "prompt": "2D game VFX sprite sheet, strict 4x4 grid (4 columns by 4 rows, 16 evenly spaced square frames of equal size), sequential animation progression from top-left frame 1 to bottom-right frame 16. Hand-painted stylized cartoon electric magnetic sparks and crisp digital glitch pixels (PvZ Garden Warfare Electric / Future stylized VFX). Frames 1-4: bright geometric spark core + 3 sharp cartoon zigzag lightning bolts; Frames 5-10: crisp orbiting electric arcs mixed with clean floating square pixel blocks and sharp 4-point digital stars; Frames 11-16: arcs snap apart and tiny pixel squares shrink cleanly. Pure flat solid #000000 pitch-black background. Render ONLY in pure #FFFFFF white and crisp grayscale luminance, ultra-clean edges, NO muddy noise, NO grid lines, NO borders, NO numbers, NO text, generous empty black margin inside every cell.",
+      "final_outputs": [
+        {
+          "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_MagnetGlitchArc_4x4.png",
+          "width": 512,
+          "height": 512,
+          "cell_size": 128,
+          "grid": "4x4",
+          "tintable_white": true,
+          "notes": "Étincelles magnétiques & pixels glitch OrchideeAimant, ZombieVRGlitch, DragonfruitOmega (F02, F09, F10)"
+        }
+      ]
+    },
+    {
+      "id": "FB_ShockRingCartoon_4x4",
+      "category": "Flipbook 4x4",
+      "type": "flipbook_4x4",
+      "aspect_ratio": "1:1",
+      "chroma_mode": "luma_black",
+      "target_path": "docs/preparation_vfx_beau/textures/sources/raw_FB_ShockRingCartoon_4x4.png",
+      "prompt": "2D game VFX sprite sheet, strict 4x4 grid (4 columns by 4 rows, 16 evenly spaced square frames of equal size), sequential animation progression from top-left frame 1 to bottom-right frame 16. Hand-painted stylized cartoon notched shockwave impact ring (PvZ Garden Warfare stylized ground slam VFX). Frames 1-4: thick stylized comic starburst shock ring expanding rapidly from center; Frames 5-10: wide crisp notched cartoon ring with angular speed teeth and outer comic dash marks; Frames 11-16: ring fragments into crisp curved comic impact arcs tapering cleanly to zero. Pure flat solid #000000 pitch-black background. Render ONLY in pure #FFFFFF white and clean grayscale luminance, razor-sharp stylized shapes, NO muddy noise, NO grid lines, NO borders, NO numbers, NO text, generous empty black margin inside every cell.",
+      "final_outputs": [
+        {
+          "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_ShockRingCartoon_4x4.png",
+          "width": 512,
+          "height": 512,
+          "cell_size": 128,
+          "grid": "4x4",
+          "tintable_white": true,
+          "notes": "Anneau de choc net à bord cranté cartoon (F02, F04, F05, F06, F09)"
+        }
+      ]
+    },
+    {
+      "id": "FB_JuiceOverdrive_4x4",
+      "category": "Flipbook 4x4",
+      "type": "flipbook_4x4",
+      "aspect_ratio": "1:1",
+      "chroma_mode": "luma_black",
+      "target_path": "docs/preparation_vfx_beau/textures/sources/raw_FB_JuiceOverdrive_4x4.png",
+      "prompt": "2D game VFX sprite sheet, strict 4x4 grid (4 columns by 4 rows, 16 evenly spaced square frames of equal size), sequential animation progression from top-left frame 1 to bottom-right frame 16. Hand-painted high-energy stylized cartoon overdrive lightning and starburst surge (PvZ Garden Warfare Super Meter Burst aesthetic). Frames 1-4: intense 8-point comic energy star + crackling stylized power ring; Frames 5-10: dynamic orbiting cartoon lightning bolts, radiant speed stars, and sharp energy shards spiraling cleanly; Frames 11-16: bolts snap outward into crisp 4-point electric glints and vanish cleanly. Pure flat solid #000000 pitch-black background. Render ONLY in pure #FFFFFF white and crisp high-contrast grayscale luminance, ultra-clean edges readable at mobile size, NO muddy haze, NO grid lines, NO borders, NO numbers, NO text, generous empty black margin inside every cell.",
+      "final_outputs": [
+        {
+          "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_JuiceOverdrive_4x4.png",
+          "width": 1024,
+          "height": 1024,
+          "cell_size": 256,
+          "grid": "4x4",
+          "tintable_white": true,
+          "notes": "Éclairs & étoiles de survoltage Coup de Jus 4 s (F09)"
+        }
+      ]
+    },
+    {
+      "id": "FB_FrutigerBubbles_4x4",
+      "category": "Flipbook 4x4",
+      "type": "flipbook_4x4",
+      "aspect_ratio": "1:1",
+      "chroma_mode": "magenta_key",
+      "target_path": "docs/preparation_vfx_beau/textures/sources/raw_FB_FrutigerBubbles_4x4.png",
+      "prompt": "2D game VFX sprite sheet, strict 4x4 grid (4 columns by 4 rows, 16 evenly spaced square frames of equal size), sequential animation progression from top-left frame 1 to bottom-right frame 16. Glossy 2000s Frutiger Aero stylized soap and glass bubbles animation. Frames 1-4: clear glossy aqua-cyan glass bubble inflating with bright pure #FFFFFF curved window specular highlight and subtle pastel rainbow prism rim; Frames 5-10: 2-3 translucent shimmering Frutiger Aero bubbles floating and squashing playfully with crisp cyan-mint-lavender iridescence; Frames 11-16: bubbles pop cleanly into tiny aqua-white pearl droplets and crisp 4-point glints. Pure flat solid #FF00FF bright neon magenta chroma-key background (completely uniform #FF00FF, NO pink shadows, NO gradients on background). NO grid lines, NO borders, NO numbers, NO text, generous empty magenta margin inside every cell.",
+      "final_outputs": [
+        {
+          "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_FrutigerBubbles_4x4.png",
+          "width": 512,
+          "height": 512,
+          "cell_size": 128,
+          "grid": "4x4",
+          "tintable_white": false,
+          "notes": "Version irisée Frutiger Aero (F10, F07)"
+        },
+        {
+          "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_FrutigerBubbles_White_4x4.png",
+          "width": 512,
+          "height": 512,
+          "cell_size": 128,
+          "grid": "4x4",
+          "tintable_white": true,
+          "notes": "Variante #FFFFFF tintable dérivée de FB_FrutigerBubbles_4x4"
+        }
+      ]
+    },
+    {
+      "id": "TR_CleanStreak",
+      "category": "Traînée / Beam",
+      "type": "trail_seamless",
+      "aspect_ratio": "1:1",
+      "chroma_mode": "luma_black",
+      "target_path": "docs/preparation_vfx_beau/textures/sources/raw_TR_CleanStreak.png",
+      "prompt": "2D game VFX horizontal seamless tiling projectile trail texture (left edge connects seamlessly with right edge). Centered horizontally along the middle band with generous pure black space at top and bottom edges (zero clipping at top or bottom). Hand-painted stylized cartoon velocity streak: crisp luminous central core stream flanked by two sleek speed-line filaments flowing left-to-right (PvZ Garden Warfare clean projectile trail). Pure flat solid #000000 pitch-black background. Render ONLY in pure #FFFFFF white and smooth crisp grayscale luminance, razor-sharp stylized edges, NO text, NO borders, NO muddy noise.",
+      "final_outputs": [
+        {
+          "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_CleanStreak.png",
+          "width": 256,
+          "height": 256,
+          "seamless_u": true,
+          "tintable_white": true,
+          "notes": "Traînée projectile rapide (PistoSigma, Cactus, BambouSniper)"
+        }
+      ]
+    },
+    {
+      "id": "TR_BeamTexture",
+      "category": "Traînée / Beam",
+      "type": "trail_seamless",
+      "aspect_ratio": "16:9",
+      "chroma_mode": "luma_black",
+      "target_path": "docs/preparation_vfx_beau/textures/sources/raw_TR_BeamTexture.png",
+      "prompt": "2D game VFX horizontal seamless tiling energy beam texture (left edge wraps seamlessly into right edge). Centered horizontally along the middle band with generous pure black space at top and bottom edges (nothing touches top or bottom edges). Hand-painted stylized cartoon laser/healing/magnet energy beam (PvZ Garden Warfare stylized beam): bright continuous plasma ribbon core with rhythmic wavy cartoon outer energy ripples and tiny crisp forward chevrons and sparkles. Pure flat solid #000000 pitch-black background. Render ONLY in pure #FFFFFF white and crisp luminous grayscale, NO text, NO borders, NO muddy fog.",
+      "final_outputs": [
+        {
+          "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_BeamTexture.png",
+          "width": 512,
+          "height": 256,
+          "seamless_u": true,
+          "tintable_white": true,
+          "notes": "Comble la clé manquante BeamTexture : faisceau énergie/soin/aimant/boss (F02, F05, F07, F08)"
+        }
+      ]
+    },
+    {
+      "id": "TR_AcidTrail",
+      "category": "Traînée / Beam",
+      "type": "trail_seamless",
+      "aspect_ratio": "1:1",
+      "chroma_mode": "luma_black",
+      "target_path": "docs/preparation_vfx_beau/textures/sources/raw_TR_AcidTrail.png",
+      "prompt": "2D game VFX horizontal seamless tiling liquid acid drip trail texture (left edge wraps seamlessly into right edge). Centered horizontally along the middle band with generous pure black space at top and bottom edges. Hand-painted stylized cartoon toxic goo stream flowing left-to-right: wavy glossy liquid ribbon with trailing round droplets and tiny crisp cartoon bubbles (PvZ Garden Warfare Toxic trail). Pure flat solid #000000 pitch-black background. Render ONLY in pure #FFFFFF white and crisp grayscale luminance, clean stylized cartoon shapes, NO text, NO borders, NO muddy noise.",
+      "final_outputs": [
+        {
+          "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_AcidTrail.png",
+          "width": 256,
+          "height": 256,
+          "seamless_u": true,
+          "tintable_white": true,
+          "notes": "Comble la clé manquante AcidTrail : gouttes & traînée acide/toxique (F02)"
+        }
+      ]
+    },
+    {
+      "id": "TR_GelTrail",
+      "category": "Traînée / Beam",
+      "type": "trail_seamless",
+      "aspect_ratio": "1:1",
+      "chroma_mode": "luma_black",
+      "target_path": "docs/preparation_vfx_beau/textures/sources/raw_TR_GelTrail.png",
+      "prompt": "2D game VFX horizontal seamless tiling icy frost trail texture (left edge wraps seamlessly into right edge). Centered horizontally along the middle band with generous pure black space at top and bottom edges. Hand-painted stylized cartoon frost ribbon flowing left-to-right: crisp geometric faceted crystal stream flanked by tiny sharp diamond ice shards and twinkling frost stars (PvZ Garden Warfare Ice trail). Pure flat solid #000000 pitch-black background. Render ONLY in pure #FFFFFF white and crisp faceted grayscale luminance, NO text, NO borders, NO blurry fog.",
+      "final_outputs": [
+        {
+          "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_GelTrail.png",
+          "width": 256,
+          "height": 256,
+          "seamless_u": true,
+          "tintable_white": true,
+          "notes": "Comble la clé manquante GelTrail : ruban givre cristallin (F02)"
+        }
+      ]
+    },
+    {
+      "id": "TR_SonicRibbon",
+      "category": "Traînée / Beam",
+      "type": "trail_seamless",
+      "aspect_ratio": "1:1",
+      "chroma_mode": "luma_black",
+      "target_path": "docs/preparation_vfx_beau/textures/sources/raw_TR_SonicRibbon.png",
+      "prompt": "2D game VFX horizontal seamless tiling sonic soundwave ribbon texture (left edge wraps seamlessly into right edge). Centered horizontally along the middle band with generous pure black space at top and bottom edges. Hand-painted stylized cartoon sinusoidal soundwave ribbon flowing left-to-right: twin intertwined rhythmic sine-wave lines with bright harmonic pulse nodes and tiny comic dash accents. Pure flat solid #000000 pitch-black background. Render ONLY in pure #FFFFFF white and crisp luminous grayscale, razor-sharp wave lines, NO text, NO borders.",
+      "final_outputs": [
+        {
+          "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_SonicRibbon.png",
+          "width": 256,
+          "height": 256,
+          "seamless_u": true,
+          "tintable_white": true,
+          "notes": "Onde sinusoïdale/sonique & arc parkour (F02, F09)"
+        }
+      ]
+    },
+    {
+      "id": "SP_FrutigerAero_2x2",
+      "category": "Sprite unitaire (Grille 2x2)",
+      "type": "sprite_grid_2x2",
+      "aspect_ratio": "1:1",
+      "chroma_mode": "magenta_key",
+      "target_path": "docs/preparation_vfx_beau/textures/sources/raw_SP_FrutigerAero_2x2.png",
+      "prompt": "2D game VFX sprite sheet, strict 2x2 grid (2 columns by 2 rows, 4 equal square quadrants), ONE standalone glossy 2000s Frutiger Aero stylized sprite centered cleanly inside each quadrant with generous empty background margin around each sprite. Top-Left quadrant: glossy translucent Frutiger Aero glass sphere bubble with bright #FFFFFF curved specular window highlight, luminous cyan-aqua rim and delicate rainbow prism sheen. Top-Right quadrant: crisp stylized cartoon water droplet teardrop in bright clear aqua-cyan glass with crisp #FFFFFF specular highlight. Bottom-Left quadrant: razor-sharp 4-point diamond prismatic star glint with pure #FFFFFF bright core and soft cyan-aqua-lavender prism flare rays. Bottom-Right quadrant: stylized faceted crystal diamond shard with crisp geometric bevels, pure #FFFFFF specular edge and subtle cyan-violet prism tint. Pure flat solid #FF00FF bright neon magenta chroma-key background (completely uniform #FF00FF, NO pink cast on shapes, NO grid lines, NO borders, NO text, NO numbers).",
+      "final_outputs": [
+        {
+          "quadrant": "top_left",
+          "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_FrutigerBubble_Prism.png",
+          "white_variant_path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_FrutigerBubble_White.png",
+          "width": 512,
+          "height": 512,
+          "tintable_white": false,
+          "notes": "Bulle verre glossy à reflet arc-en-ciel subtil + variante #FFFFFF (F10)"
+        },
+        {
+          "quadrant": "top_right",
+          "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_WaterDroplet_Clean.png",
+          "white_variant_path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_WaterDroplet_White.png",
+          "width": 256,
+          "height": 256,
+          "tintable_white": false,
+          "notes": "Gouttelette nette Aqua + variante #FFFFFF PluieFrutigerAero / PlantWatered (F10)"
+        },
+        {
+          "quadrant": "bottom_left",
+          "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_PrismaticGlint.png",
+          "white_variant_path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_PrismaticGlint_White.png",
+          "width": 256,
+          "height": 256,
+          "tintable_white": false,
+          "notes": "Reflet prismatique / losange cristal 4 branches + variante #FFFFFF (F02, F07, F08, F10)"
+        },
+        {
+          "quadrant": "bottom_right",
+          "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_CrystalFacet_Prism.png",
+          "white_variant_path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_CrystalFacet_White.png",
+          "width": 256,
+          "height": 256,
+          "tintable_white": false,
+          "notes": "Éclat cristal facetté prismatique bonus + variante #FFFFFF (F02, F10)"
+        }
+      ]
+    },
+    {
+      "id": "SP_CombatSprites_2x2",
+      "category": "Sprite unitaire (Grille 2x2)",
+      "type": "sprite_grid_2x2",
+      "aspect_ratio": "1:1",
+      "chroma_mode": "luma_black",
+      "target_path": "docs/preparation_vfx_beau/textures/sources/raw_SP_CombatSprites_2x2.png",
+      "prompt": "2D game VFX sprite sheet, strict 2x2 grid (2 columns by 2 rows, 4 equal square quadrants), ONE standalone bold stylized cartoon VFX sprite centered cleanly inside each quadrant with generous empty black margin around each shape. Top-Left quadrant: sharp elongated directional diamond impact shard spike, razor-crisp geometric cartoon silhouette. Top-Right quadrant: bold curved comic chomp bite crescent jaw with sharp triangular cartoon teeth silhouette (clean iconic comic look). Bottom-Left quadrant: punchy asymmetric 6-point comic starburst impact flash with crisp sharp tips. Bottom-Right quadrant: single stylized smooth-cartoon botanical leaf with crisp central vein cutout. Pure flat solid #000000 pitch-black background. Render ALL 4 shapes ONLY in pure #FFFFFF white and clean grayscale luminance, crisp mobile-readable edges, NO grid lines, NO borders, NO text, NO numbers.",
+      "final_outputs": [
+        {
+          "quadrant": "top_left",
+          "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShardDiamond.png",
+          "width": 256,
+          "height": 256,
+          "tintable_white": true,
+          "notes": "Éclat directionnel pointu / mordant Dionee, Crit, Shield (F02, F03)"
+        },
+        {
+          "quadrant": "top_right",
+          "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ChompBiteArc.png",
+          "width": 256,
+          "height": 256,
+          "tintable_white": true,
+          "notes": "Croissant de morsure cartoon DioneeCroqueuse (F02)"
+        },
+        {
+          "quadrant": "bottom_left",
+          "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShockStarburst.png",
+          "width": 256,
+          "height": 256,
+          "tintable_white": true,
+          "notes": "Étoile d'impact comic nette bonus (F01, F03)"
+        },
+        {
+          "quadrant": "bottom_right",
+          "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_HealingLeaf.png",
+          "width": 256,
+          "height": 256,
+          "tintable_white": true,
+          "notes": "Feuille botanique stylisée unitaire bonus (F02, F06, F07)"
+        }
+      ]
+    },
+    {
+      "id": "IC_PopBadges_2x2",
+      "category": "Icônes Pop / UI (Grille 2x2)",
+      "type": "sprite_grid_2x2",
+      "aspect_ratio": "1:1",
+      "chroma_mode": "magenta_key",
+      "target_path": "docs/preparation_vfx_beau/textures/sources/raw_IC_PopBadges_2x2.png",
+      "prompt": "2D game UI & VFX badge icon sheet, strict 2x2 grid (2 columns by 2 rows, 4 equal square quadrants), ONE bold hand-painted PvZ Garden Warfare cartoon stylized game badge centered cleanly inside each quadrant with thick crisp dark navy-charcoal comic outline (#1B2536), glossy stylized shading, ultra-readable even at 24px mobile scale, ZERO text, ZERO letters, ZERO numbers, ZERO symbols. Top-Left quadrant: explosive bright golden-yellow and fiery-orange jagged comic starburst crit badge. Top-Right quadrant: bright cyan-steel metallic cartoon shield cracked cleanly down the middle into two separating halves with bright white-cyan impact sparks. Bottom-Left quadrant: expressive comic shock-scream jagged hot-pink and yellow megaphone burst bubble with curved comic sound arcs (NO text inside!). Bottom-Right quadrant: gleaming golden-lime star-coin medallion with crisp green-gold spark rays and bright white shine star (NO dollar text). Pure flat solid #FF00FF bright neon magenta chroma-key background (completely uniform #FF00FF, NO grid lines, NO borders, generous empty magenta margin inside every quadrant).",
+      "final_outputs": [
+        {
+          "quadrant": "top_left",
+          "path": "docs/preparation_vfx_beau/textures/finales/icons/IC_CritStarBadge.png",
+          "width": 256,
+          "height": 256,
+          "tintable_white": false,
+          "notes": "Badge cartoon Crit (F03)"
+        },
+        {
+          "quadrant": "top_right",
+          "path": "docs/preparation_vfx_beau/textures/finales/icons/IC_ShieldBreak.png",
+          "width": 256,
+          "height": 256,
+          "tintable_white": false,
+          "notes": "Badge cartoon Bouclier brisé (F03)"
+        },
+        {
+          "quadrant": "bottom_left",
+          "path": "docs/preparation_vfx_beau/textures/finales/icons/IC_ScreamBurst.png",
+          "width": 256,
+          "height": 256,
+          "tintable_white": false,
+          "notes": "Badge cartoon Cri herbe (F06)"
+        },
+        {
+          "quadrant": "bottom_right",
+          "path": "docs/preparation_vfx_beau/textures/finales/icons/IC_CashSpark.png",
+          "width": 256,
+          "height": 256,
+          "tintable_white": false,
+          "notes": "Badge cartoon BrainCash / Organe (F07)"
+        }
+      ]
+    }
+  ],
+  "optional_reroll_after_quota": {
+    "id": "SP_FrutigerAero_2x2_v2",
+    "replaces": "SP_FrutigerAero_2x2",
+    "status": "archived_pending_quota",
+    "quota_note": "Nano Banana 3 hit HTTP 429 quota cap (3h38m35s cooldown after 32 generations). SP_FrutigerAero_2x2 was recovered deterministically via Straight RGBA despill & glass-alpha reconstruction in process_vfx_textures.py; this #000000-background prompt is archived ready-to-run if an optional reroll is desired after quota reset.",
+    "category": "Sprite unitaire (Grille 2x2) — Reroll Optionnel Fond Noir",
+    "type": "sprite_grid_2x2",
+    "aspect_ratio": "1:1",
+    "chroma_mode": "luma_black",
+    "target_path": "docs/preparation_vfx_beau/textures/sources/raw_SP_FrutigerAero_2x2_v2.png",
+    "prompt": "2D game VFX sprite sheet, strict 2x2 grid (2 columns by 2 rows, 4 equal square quadrants), ONE standalone glossy 2000s Frutiger Aero stylized sprite centered cleanly inside each quadrant with generous empty #000000 black margin around each sprite. Top-Left quadrant: glossy translucent crystal aqua-cyan (#68EEFF) Frutiger Aero glass sphere bubble with bright pure #FFFFFF curved window specular highlight, luminous aqua-cyan rim and subtle mint-ice-rainbow sheen (ZERO pink/magenta cast inside glass). Top-Right quadrant: crisp stylized cartoon water droplet teardrop in bright clear aqua-cyan glass (#68EEFF) with pure #FFFFFF specular highlight. Bottom-Left quadrant: razor-sharp 4-point diamond prismatic star glint with pure #FFFFFF bright core and soft ice-cyan-aqua flare rays (ZERO purple/magenta fringe). Bottom-Right quadrant: stylized faceted crystal diamond shard with crisp geometric bevels, pure #FFFFFF specular edge and bright aqua-cyan prism facets. Pure flat solid #000000 pitch-black background (completely uniform #000000, NO magenta, NO pink background, NO grid lines, NO borders, NO text, NO numbers)."
+  }
+}

@@ -1,0 +1,519 @@
+{
+  "schema_version": "1.0.0",
+  "milestone": "M4",
+  "generated_date": "2026-12-18",
+  "target_charte": "CHARTE_JUICE_VFX_ANIMATIONS.md — Niveau 4 (Abusé Contrôlé, Profil B)",
+  "target_resolution": "Mobile 800x360 (ScreenGui 705x280)",
+  "v2_fixes_integrated": {
+    "world_priority_billboard_uiscale_max": 1.25,
+    "hud_badge_pulse_uiscale_max": 1.26,
+    "hud_badge_pulse_debounce_s": 0.24,
+    "tintable_frutiger_bubbles_texture": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_FrutigerBubbles_White_4x4.png",
+    "weather_overlap_scale_eleve": 0.65,
+    "weather_overlap_scale_leger": 0.55,
+    "juice_overdrive_manifest_note": "FB_JuiceOverdrive_4x4.png : 15 frames actives (0..14), empty_frames=[15] en fin de OneShot.",
+    "f09_orbital_trove_binding": "Lier obligatoirement le Trove des anneaux orbitaux ±18° à plantModel.Destroying (plus timer 4.22 s).",
+    "doc_sync_corrections": "F01 §5.1-5.2 (MuzzleSparks texturés via SP_ShardDiamond), F05 §5.2 (A maintenu VETO), F06 §6.1 (7.56/9.06), F07 (1.90->0.65, 22 st), F09 §4 (sustain FB_JuiceOverdrive_4x4 sans SP_PrismaticGlint 2/s pour cap <= 45/s)."
+  },
+  "global_budgets_800x360": {
+    "Eleve": {
+      "max_concurrent_vfx": 120,
+      "max_active_billboards": 28,
+      "max_effects_per_sec": 90,
+      "particle_count_mult": 1.00,
+      "particle_size_mult": 1.05,
+      "allow_camera_shake": true,
+      "allow_ambient_category_particles": true,
+      "allow_sprint_jump_dust": true,
+      "boss_vignette_min_transparency": 0.76,
+      "weather_combined_rate_cap_per_plot": 34,
+      "weather_overlap_scale": 0.65,
+      "f09_plot_rate_cap": 45,
+      "cull_distance_studs": 90,
+      "network_proximity_studs": 95,
+      "max_highlights_global": 5,
+      "max_highlights_vfx_combat": 0,
+      "return_to_calm_max_sec": 5.0
+    },
+    "Leger": {
+      "max_concurrent_vfx": 60,
+      "max_active_billboards": 14,
+      "max_effects_per_sec": 42,
+      "particle_count_mult": 0.48,
+      "particle_size_mult": 0.945,
+      "allow_camera_shake": false,
+      "allow_ambient_category_particles": false,
+      "allow_sprint_jump_dust": false,
+      "boss_vignette_min_transparency": 0.86,
+      "weather_combined_rate_cap_per_plot": 15,
+      "weather_overlap_scale": 0.55,
+      "f09_plot_rate_cap": 22,
+      "cull_distance_studs": 90,
+      "weather_cull_studs_mobile": 68,
+      "network_proximity_studs": 95,
+      "max_highlights_global": 5,
+      "max_highlights_vfx_combat": 0,
+      "return_to_calm_max_sec": 5.0
+    }
+  },
+  "families": {
+    "F01": {
+      "name": "Tir normal de plante",
+      "selected_candidate": "B",
+      "score_round2": 9.10,
+      "covered_species": ["PistoSigma", "CactusTungTung", "TournesolSkibidi", "NoixGigaChad"],
+      "phases_sec": [
+        { "phase": "Anticipation", "start": 0.000, "end": 0.055, "action": "Compression Motor6D.C0 Base/Stem/Core (-0.08 st X) + Hat (+0.10 rad), 0 particule." },
+        { "phase": "Liberation", "start": 0.055, "end": 0.200, "action": "Recul Motor6D.C0 (0.34 s, Hat +0.035 s), CoreFlash 0.10 s, FB_MuzzleStar_4x4 + SP_ShardDiamond VelocityParallel, Trail TR_CleanStreak 0.17 s." },
+        { "phase": "Impact", "start": 0.000, "end": 0.280, "action": "CoreFlash 0.15 s + SP_ShockStarburst 0.11 s + FB_PeaPop_4x4 + SP_ShardDiamond (4/2). 0 ShockRing sur H, 0 Highlight." },
+        { "phase": "Retour au calme", "start": 0.280, "end": 0.400, "action": "Motor6D.C0 = baseC0 * Idle à 0.395 s, Debris 0.36 s, ActiveVFX = 0." }
+      ],
+      "colors": {
+        "PistoSigma": { "core": "#FFFFFF", "primary": "#5AFF50" },
+        "CactusTungTung": { "core": "#FFF5C8", "primary": "#FFD73C" },
+        "TournesolSkibidi": { "core": "#FFF8B4", "primary": "#FFD741" },
+        "NoixGigaChad": { "core": "#FFE5C4", "primary": "#AF8255" }
+      },
+      "audio_keys": ["Shoot_Pea", "Shoot_DoubleSnap", "Shoot_Sun", "Plant_TankFlex", "Impact_Hit"],
+      "roblox_params": {
+        "highlight_count": 0,
+        "shock_ring_on_normal_hit": false,
+        "camera_shake_eleve": 0,
+        "camera_shake_leger": 0,
+        "muzzle_needles": { "orientation": "VelocityParallel", "spreadAngle": [22, 22], "speed": [5.5, 9.5] },
+        "tween_core": { "duration": 0.15, "style": "Quad", "direction": "Out" },
+        "motor6d_c0": { "anticipationSec": 0.055, "recoilDurationSec": 0.34, "hatLagSec": 0.035 }
+      },
+      "textures": [
+        { "id": "FB_MuzzleStar_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_MuzzleStar_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF tintable)", "mode": "ParticleEmitter Grid4x4 OneShot (28-32 fps)", "eleve": { "emitCount": 2, "size": "0.72->1.28", "lifetime": "0.11..0.15", "lightEmission": 0.88 }, "leger": { "emitCount": 1, "size": "0.65->1.15", "lifetime": "0.10..0.14", "lightEmission": 0.88 } },
+        { "id": "TR_CleanStreak", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_CleanStreak.png", "size": "256x256 seamless U", "alpha_mode": "Straight RGBA (#FFFFFF tintable)", "mode": "Trail FaceCamera=true TextureMode=Wrap/Stretch", "eleve": { "lifetime": 0.17, "widthScale": "1.0->0", "lightEmission": 0.72 }, "leger": { "lifetime": 0.13, "widthScale": "0.9->0", "lightEmission": 0.72 } },
+        { "id": "FB_PeaPop_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_PeaPop_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF tintable)", "mode": "ParticleEmitter Grid4x4 OneShot (28-32 fps)", "eleve": { "emitCount": 2, "size": "1.05->1.90", "lifetime": "0.18..0.28", "lightEmission": 0.80 }, "leger": { "emitCount": 1, "size": "0.95->1.71", "lifetime": "0.16..0.25", "lightEmission": 0.80 } },
+        { "id": "SP_ShardDiamond", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShardDiamond.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (#FFFFFF tintable)", "mode": "ParticleEmitter VelocityParallel", "eleve": { "emitCount": "3 muzzle / 4 impact", "size": "0.28->0", "lifetime": "0.09..0.26", "lightEmission": 0.88 }, "leger": { "emitCount": "1 muzzle / 2 impact", "size": "0.25->0", "lifetime": "0.08..0.22", "lightEmission": 0.88 } },
+        { "id": "SP_ShockStarburst", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShockStarburst.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (#FFFFFF tintable)", "mode": "ParticleEmitter OneShot burst", "eleve": { "emitCount": 1, "size": "0.95->1.45->0", "lifetime": "0.10..0.13", "lightEmission": 0.92 }, "leger": { "emitCount": 1, "size": "0.85->1.30->0", "lifetime": "0.09..0.12", "lightEmission": 0.92 } }
+      ]
+    },
+    "F02": {
+      "name": "Tir spécial / explosif / zone (14 sous-cas + 2 sous-profils dédiés)",
+      "selected_candidate": "B (_v2 / _v3)",
+      "subcases": {
+        "Feu": {
+          "score_round2": 9.04,
+          "species": ["BombaBrainrot", "Element:Feu"],
+          "colors": { "core": "#FFF0A8", "primary": "#FF6928", "secondary": "#FFD859" },
+          "audio_keys": ["Shoot_ThrowWhoosh", "Bomb_Fuse", "Bomb_Explode", "Impact_Fire"],
+          "phases_sec": { "anticipation": 0.074, "flight_lob": 0.450, "impact": 0.380, "return_to_calm": 0.400 },
+          "roblox_params": { "highlight": 0, "camera_shake_eleve": 0.28, "camera_shake_leger": 0, "arcHeight": 5.8, "shockRingRadiusMax": 9.0 },
+          "textures": [
+            { "id": "FB_CartoonFireBlast_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_CartoonFireBlast_4x4.png", "size": "1024x1024 (4x4, 256/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "ParticleEmitter Grid4x4 OneShot 30fps", "eleve": { "emitCount": 4, "size": "2.2->4.1", "lifetime": "0.20..0.36", "lightEmission": 0.80 }, "leger": { "emitCount": 2, "size": "1.98->3.69", "lifetime": "0.18..0.32", "lightEmission": 0.80 } },
+            { "id": "FB_ShockRingCartoon_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_ShockRingCartoon_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "ParticleEmitter Grid4x4 OneShot", "eleve": { "emitCount": 1, "size": "1.6->5.2", "lifetime": "0.24..0.34" }, "leger": { "emitCount": 1, "size": "1.44->4.68", "lifetime": "0.22..0.30" } },
+            { "id": "SP_ShardDiamond", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShardDiamond.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "ParticleEmitter VelocityParallel", "eleve": { "emitCount": 6, "size": "0.35->0", "lifetime": "0.16..0.28" }, "leger": { "emitCount": 3, "size": "0.31->0", "lifetime": "0.14..0.24" } },
+            { "id": "SP_ShockStarburst", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShockStarburst.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "ParticleEmitter Core Burst", "eleve": { "emitCount": 1, "size": "1.2->2.2->0", "lifetime": "0.14" }, "leger": { "emitCount": 1, "size": "1.08->1.98->0", "lifetime": "0.12" } }
+          ]
+        },
+        "Gel": {
+          "score_round2": 9.12,
+          "species": ["MentheChill", "Element:Gel"],
+          "colors": { "core": "#FFFFFF", "primary": "#6AE6FF", "secondary": "#82F5C8" },
+          "audio_keys": ["Shoot_MentheChill", "Impact_Ice", "Zombie_CryoFreeze"],
+          "phases_sec": { "anticipation": 0.055, "flight": 0.180, "impact": 0.280, "return_to_calm": 0.340 },
+          "roblox_params": { "highlight": 0, "camera_shake": 0, "trail_lifetime": 0.18, "frozen_ring_only_on_enter": true, "ground_transparency": 0.45 },
+          "textures": [
+            { "id": "TR_GelTrail", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_GelTrail.png", "size": "256x256 seamless U", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Trail Wrap TextureLength=2.5", "eleve": { "lifetime": 0.18, "widthScale": "0.95->0", "lightEmission": 0.78 }, "leger": { "lifetime": 0.14, "widthScale": "0.85->0", "lightEmission": 0.78 } },
+            { "id": "FB_IceCristalShatter_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_IceCristalShatter_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "ParticleEmitter Grid4x4 OneShot", "eleve": { "emitCount": 3, "size": "1.2->2.2", "lifetime": "0.20..0.32" }, "leger": { "emitCount": 2, "size": "1.08->1.98", "lifetime": "0.18..0.28" } },
+            { "id": "SP_CrystalFacet_White", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_CrystalFacet_White.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "ParticleEmitter VelocityParallel + IsFrozen Rate 6/3", "eleve": { "emitCount": 4, "size": "0.34->0", "rateFrozen": 6 }, "leger": { "emitCount": 2, "size": "0.30->0", "rateFrozen": 3 } }
+          ]
+        },
+        "Acide": {
+          "score_round2": 8.84,
+          "species": ["ChampiAcide", "Element:Acide"],
+          "colors": { "core": "#F5FFAA", "primary": "#A5FF37" },
+          "audio_keys": ["Shoot_AcidBubble", "Impact_Acid"],
+          "phases_sec": { "anticipation": 0.074, "flight": 0.280, "impact_puddle": 0.380, "return_to_calm": 0.420 },
+          "roblox_params": { "highlight": 0, "camera_shake": 0, "puddle_transparency": "0.56->1", "puddle_max_radius": 4.4, "puddle_duration": 0.38, "gravity_accel_y": -12 },
+          "textures": [
+            { "id": "TR_AcidTrail", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_AcidTrail.png", "size": "256x256 seamless U", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Trail Wrap", "eleve": { "lifetime": 0.20, "widthScale": "0.9->0" }, "leger": { "lifetime": 0.16, "widthScale": "0.81->0" } },
+            { "id": "FB_AcidToxicBubble_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_AcidToxicBubble_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "ParticleEmitter Grid4x4 OneShot", "eleve": { "emitCount": 3, "size": "1.35->2.55" }, "leger": { "emitCount": 2, "size": "1.21->2.30" } },
+            { "id": "FB_ShockRingCartoon_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_ShockRingCartoon_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "ParticleEmitter sol translucide", "eleve": { "emitCount": 1, "size": "1.2->4.4", "transparency": "0.56->1" }, "leger": { "emitCount": 1, "size": "1.08->3.96", "transparency": "0.60->1" } }
+          ]
+        },
+        "Toxique": {
+          "score_round2": 8.80,
+          "species": ["RafflesiaToxique", "Synergy:BioToxique(isolée)"],
+          "colors": { "core": "#EBFFC3", "primary": "#AEFF4E", "secondary": "#AE44E2" },
+          "audio_keys": ["Impact_Acid", "Shoot_RafflesiaToxique"],
+          "phases_sec": { "anticipation": 0.055, "liberation": 0.240, "impact": 0.340, "return_to_calm": 0.380 },
+          "roblox_params": { "highlight": 0, "camera_shake": 0, "zero_opaque_fog": true, "anti_heal_sec": 4.0, "min_transparency": 0.45, "biotoxique_separated": true },
+          "textures": [
+            { "id": "FB_AcidToxicBubble_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_AcidToxicBubble_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "ParticleEmitter Grid4x4 OneShot", "eleve": { "emitCount": 4, "transparency": "0.45->1", "lifetime": "0.24..0.34" }, "leger": { "emitCount": 2, "transparency": "0.50->1", "lifetime": "0.20..0.30" } },
+            { "id": "TR_AcidTrail", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_AcidTrail.png", "size": "256x256 seamless U", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Trail Wrap", "eleve": { "lifetime": 0.18 }, "leger": { "lifetime": 0.14 } },
+            { "id": "FB_ShockRingCartoon_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_ShockRingCartoon_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Anneau anti-soin lime/violet", "eleve": { "emitCount": 1, "transparency": "0.58->1" }, "leger": { "emitCount": 1, "transparency": "0.62->1" } },
+            { "id": "FB_HealLeafCross_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_HealLeafCross_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "EXCLUSIVEMENT synergie BioToxique soin allié", "eleve": { "emitCount": 3, "size": "0.7->1.1", "synergyHealOnly": true }, "leger": { "emitCount": 2, "size": "0.63->0.99", "synergyHealOnly": true } }
+          ]
+        },
+        "Aimant": {
+          "score_round2": 9.10,
+          "species": ["OrchideeAimant", "Synergy:AimantCristal"],
+          "colors": { "core": "#FFE1FF", "primary": "#EE48B2", "secondary": "#78EBFF" },
+          "audio_keys": ["Shoot_OrchideeAimant", "Orb_Magnet", "Impact_Brainrot"],
+          "phases_sec": { "anticipation": 0.060, "liberation_arc": 0.240, "impact": 0.280, "return_to_calm": 0.340 },
+          "roblox_params": { "highlight": 0, "camera_shake": 0, "beam_curve_size_0_1": [1.4, -1.4], "beam_texture_speed": -4.0 },
+          "textures": [
+            { "id": "TR_BeamTexture", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_BeamTexture.png", "size": "512x256 seamless U", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Double Beam sinusoïdal CurveSize ±1.4", "eleve": { "width": "0.26->0.02", "textureSpeed": -4.0 }, "leger": { "width": "0.20->0.02", "textureSpeed": -4.0 } },
+            { "id": "FB_MagnetGlitchArc_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_MagnetGlitchArc_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "ParticleEmitter Grid4x4 OneShot", "eleve": { "emitCount": 4, "size": "0.65->1.35" }, "leger": { "emitCount": 2, "size": "0.58->1.21" } },
+            { "id": "IC_ShieldBreak", "path": "docs/preparation_vfx_beau/textures/finales/icons/IC_ShieldBreak.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (#1B2536 outline)", "mode": "BillboardGui UIScale <= 1.25 si bouclier arraché", "eleve": { "uiSizePx": 22, "uiScaleMax": 1.25 }, "leger": { "uiSizePx": 18, "uiScaleMax": 1.20 } }
+          ]
+        },
+        "Cristal": {
+          "score_round2": 8.86,
+          "species": ["LotusCristal(ricochet)", "Synergy:AimantCristal"],
+          "colors": { "core": "#FFFFFF", "primary": "#84E8FF", "secondary": "#B296FF" },
+          "audio_keys": ["Shoot_LotusCristal", "Impact_Ice"],
+          "phases_sec": { "anticipation": 0.055, "liberation_ricochet": 0.220, "impact": 0.280, "return_to_calm": 0.350 },
+          "roblox_params": { "highlight": 0, "camera_shake": 0, "ricochet_range_st": 10 },
+          "textures": [
+            { "id": "TR_BeamTexture", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_BeamTexture.png", "size": "512x256 seamless U", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Beam rectiligne ricochet", "eleve": { "width": "0.24->0.10", "textureSpeed": 3.0 }, "leger": { "width": "0.18->0.08", "textureSpeed": 2.5 } },
+            { "id": "SP_PrismaticGlint", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_PrismaticGlint.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (irisé)", "mode": "ParticleEmitter nœuds de ricochet", "eleve": { "emitCount": 2, "size": "0.8->1.4->0" }, "leger": { "emitCount": 1, "size": "0.72->1.26->0" } },
+            { "id": "SP_CrystalFacet_Prism", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_CrystalFacet_Prism.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (irisé)", "mode": "ParticleEmitter éclats ricochet", "eleve": { "emitCount": 3, "size": "0.38->0" }, "leger": { "emitCount": 1, "size": "0.34->0" } }
+          ]
+        },
+        "Sonic": {
+          "score_round2": 8.94,
+          "species": ["AnanasBass(3 lignes)", "OignonPleureur(profil dédié)", "Synergy:ControleSonique"],
+          "colors": { "ananas_core": "#E4FDFF", "ananas_primary": "#FFC426", "ananas_secondary": "#4EEAFF", "oignon_primary": "#E4AEF5", "oignon_tear": "#91E1FF" },
+          "audio_keys": ["Shoot_AnanasBass", "Shoot_OignonPleureur", "Impact_Brainrot"],
+          "phases_sec": { "anticipation": 0.075, "liberation_wave": 0.340, "impact": 0.300, "return_to_calm": 0.400 },
+          "roblox_params": { "highlight": 0, "camera_shake": 0, "ananas_triple_lane_beams": true, "oignon_dedicated_profile": true, "oignon_tear_gravity_y": -11 },
+          "textures": [
+            { "id": "FB_SonicPulseRing_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_SonicPulseRing_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "ParticleEmitter Grid4x4 OneShot", "eleve": { "emitCount": 3, "size": "1.4->4.2" }, "leger": { "emitCount": 2, "size": "1.26->3.78" } },
+            { "id": "TR_SonicRibbon", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_SonicRibbon.png", "size": "256x256 seamless U", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Triple arc Beam CurveSize0=3.5", "eleve": { "width": "0.55->0.05", "textureSpeed": 4.0 }, "leger": { "width": "0.45->0.05", "textureSpeed": 4.0 } },
+            { "id": "SP_WaterDroplet_Clean", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_WaterDroplet_Clean.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (aqua, OignonPleureur)", "mode": "ParticleEmitter larmes gravitaires", "eleve": { "emitCount": 5, "size": "0.36->0.10" }, "leger": { "emitCount": 2, "size": "0.32->0.08" } }
+          ]
+        },
+        "Popcorn": {
+          "score_round2": 8.72,
+          "species": ["AoE:PopcornStun"],
+          "colors": { "core": "#FFFCDB", "primary": "#FFCE34", "secondary": "#FF6928" },
+          "audio_keys": ["Bomb_Explode", "Impact_Fire"],
+          "phases_sec": { "anticipation": 0.055, "liberation": 0.220, "impact": 0.300, "return_to_calm": 0.360 },
+          "roblox_params": { "highlight": 0, "camera_shake": 0, "splash_radius_st": 4.5, "stun_duration": 1.5, "gravity_y": -14 },
+          "textures": [
+            { "id": "FB_PopcornBurst_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_PopcornBurst_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "ParticleEmitter Grid4x4 OneShot", "eleve": { "emitCount": 5, "size": "0.9->1.75" }, "leger": { "emitCount": 2, "size": "0.81->1.58" } },
+            { "id": "FB_ShockRingCartoon_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_ShockRingCartoon_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Anneau sol r=4.5 st", "eleve": { "emitCount": 1, "size": "1.2->4.5" }, "leger": { "emitCount": 1, "size": "1.08->4.05" } },
+            { "id": "SP_ShockStarburst", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShockStarburst.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Flash beurre comic", "eleve": { "emitCount": 1, "size": "1.0->1.6->0" }, "leger": { "emitCount": 1, "size": "0.9->1.44->0" } }
+          ]
+        },
+        "Rafflesia": {
+          "score_round2": 8.76,
+          "species": ["RafflesiaToxique"],
+          "colors": { "core": "#EBFFC3", "primary": "#AEFF4E", "secondary": "#AE44E2" },
+          "audio_keys": ["Shoot_RafflesiaToxique", "Impact_Acid"],
+          "phases_sec": { "anticipation": 0.060, "liberation_breath": 0.320, "impact": 0.350, "return_to_calm": 0.380 },
+          "roblox_params": { "highlight": 0, "camera_shake": 0, "anti_heal_sec": 4.0, "spread_angle_deg": 28, "zero_opaque_cone": true },
+          "textures": [
+            { "id": "FB_AcidToxicBubble_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_AcidToxicBubble_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Cône +X 28° sans polygone", "eleve": { "emitCount": 4, "transparency": "0.46->1" }, "leger": { "emitCount": 2, "transparency": "0.50->1" } },
+            { "id": "TR_AcidTrail", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_AcidTrail.png", "size": "256x256 seamless U", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "3 filets éventail +X", "eleve": { "lifetime": 0.18 }, "leger": { "lifetime": 0.14 } },
+            { "id": "FB_ShockRingCartoon_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_ShockRingCartoon_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Anneau anti-soin violet/lime", "eleve": { "emitCount": 1, "transparency": "0.58->1" }, "leger": { "emitCount": 1, "transparency": "0.62->1" } }
+          ]
+        },
+        "Lotus": {
+          "score_round2": 8.86,
+          "species": ["LotusCristal(zone +20%)"],
+          "colors": { "core": "#E0F8FF", "primary": "#84E8FF", "secondary": "#B296FF" },
+          "audio_keys": ["Shoot_LotusCristal", "Plant_Fertilize", "Impact_Ice"],
+          "phases_sec": { "anticipation": 0.055, "flight": 0.240, "impact_zone": 0.420, "return_to_calm": 0.450 },
+          "roblox_params": { "highlight": 0, "camera_shake": 0, "gel_zone_amplify": 0.20, "slow_duration": 3.0, "hex_petal_ring_diam_st": 7.5, "min_transparency": 0.58, "billboard_uiscale_max": 1.25 },
+          "textures": [
+            { "id": "SP_PrismaticGlint", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_PrismaticGlint.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (irisé)", "mode": "3 éclats lévitants +0.4..1.2 st", "eleve": { "emitCount": 3, "size": "0.65->0" }, "leger": { "emitCount": 1, "size": "0.58->0" } },
+            { "id": "FB_IceCristalShatter_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_IceCristalShatter_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "ParticleEmitter Grid4x4 OneShot", "eleve": { "emitCount": 3, "size": "1.1->2.1" }, "leger": { "emitCount": 2, "size": "0.99->1.89" } },
+            { "id": "TR_GelTrail", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_GelTrail.png", "size": "256x256 seamless U", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Trail Wrap", "eleve": { "lifetime": 0.18 }, "leger": { "lifetime": 0.14 } }
+          ]
+        },
+        "Piment": {
+          "score_round2": 8.84,
+          "species": ["PimentTurbo"],
+          "colors": { "core": "#FFF0AF", "primary": "#FF3E2E", "secondary": "#FFD428" },
+          "audio_keys": ["Shoot_PimentTurbo", "Bomb_Fuse", "Impact_Fire"],
+          "phases_sec": { "anticipation": 0.055, "flight": 0.160, "impact": 0.260, "return_to_calm": 0.360 },
+          "roblox_params": { "highlight": 0, "camera_shake": 0, "aura_speed_bonus": 0.25, "cardinal_neighbors": ["N", "S", "E", "W"], "cardinal_ring_transparency": "0.64->1" },
+          "textures": [
+            { "id": "FB_CartoonFireBlast_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_CartoonFireBlast_4x4.png", "size": "1024x1024 (4x4, 256/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Flammèches cardinales + tir", "eleve": { "rate": 8, "size": "0.30->0" }, "leger": { "rate": 3, "size": "0.27->0" } },
+            { "id": "TR_CleanStreak", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_CleanStreak.png", "size": "256x256 seamless U", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Trail rapide rouge turbo", "eleve": { "lifetime": 0.15 }, "leger": { "lifetime": 0.12 } },
+            { "id": "SP_ShardDiamond", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShardDiamond.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Braises volantes", "eleve": { "emitCount": 3, "size": "0.28->0" }, "leger": { "emitCount": 1, "size": "0.25->0" } }
+          ]
+        },
+        "BambouSniper": {
+          "score_round2": 9.00,
+          "species": ["BambouSniper"],
+          "colors": { "core": "#E6FCFF", "primary": "#44E8FF", "secondary": "#48B85C" },
+          "audio_keys": ["Shoot_BambouSniper", "Impact_Crit"],
+          "phases_sec": { "anticipation": 0.055, "line_beam": 0.160, "impact": 0.220, "return_to_calm": 0.280 },
+          "roblox_params": { "highlight": 0, "camera_shake": 0, "projectile_speed": 82, "pierce_count": 2 },
+          "textures": [
+            { "id": "TR_BeamTexture", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_BeamTexture.png", "size": "512x256 seamless U", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Beam laser serré", "eleve": { "width0": 0.16, "width1": 0.06, "duration": 0.16, "lightEmission": 0.95 }, "leger": { "width0": 0.12, "width1": 0.04, "duration": 0.13, "lightEmission": 0.85 } },
+            { "id": "SP_ShardDiamond", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShardDiamond.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Éclats perce-armure pierce=2", "eleve": { "emitCount": 4, "size": "0.34->0" }, "leger": { "emitCount": 2, "size": "0.30->0" } },
+            { "id": "FB_MuzzleStar_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_MuzzleStar_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Flash bouche serré", "eleve": { "emitCount": 1, "size": "0.65->1.15" }, "leger": { "emitCount": 1, "size": "0.58->1.04" } }
+          ]
+        },
+        "MaisPopcorn": {
+          "score_round2": 8.74,
+          "species": ["MaisPopcorn"],
+          "colors": { "core": "#FFFCD7", "primary": "#FFCE34", "secondary": "#FF6928" },
+          "audio_keys": ["Shoot_MaisPopcorn", "Bomb_Explode", "Impact_Fire"],
+          "phases_sec": { "anticipation": 0.055, "flight": 0.240, "impact": 0.300, "stun": 1.500, "return_to_calm": 0.360 },
+          "roblox_params": { "highlight": 0, "camera_shake": 0, "every_n_shots": 4, "shot4_scale": 1.25, "charge_glow_shots": [1, 2, 3], "stun_sec": 1.5, "immunity_sec": 3.2, "stun_stars": 3 },
+          "textures": [
+            { "id": "FB_PopcornBurst_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_PopcornBurst_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Tir 4 explosion beurre", "eleve": { "emitCount": 5, "size": "0.95->1.80" }, "leger": { "emitCount": 2, "size": "0.85->1.62" } },
+            { "id": "FB_PeaPop_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_PeaPop_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Tirs 1..3 charge dorée", "eleve": { "emitCount": 2, "size": "0.85->1.50" }, "leger": { "emitCount": 1, "size": "0.76->1.35" } },
+            { "id": "SP_ShockStarburst", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShockStarburst.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Flash tir 4", "eleve": { "emitCount": 1, "size": "1.2->1.9->0" }, "leger": { "emitCount": 1, "size": "1.08->1.71->0" } },
+            { "id": "FB_ShockRingCartoon_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_ShockRingCartoon_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Anneau sol tir 4", "eleve": { "emitCount": 1, "size": "1.2->4.5" }, "leger": { "emitCount": 1, "size": "1.08->4.05" } },
+            { "id": "TR_CleanStreak", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_CleanStreak.png", "size": "256x256 seamless U", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Traînée tir 4 élargie 1.25x", "eleve": { "lifetime": 0.18, "widthScale": "1.25->0" }, "leger": { "lifetime": 0.14, "widthScale": "1.10->0" } }
+          ]
+        },
+        "DioneeCroqueuse": {
+          "score_round2": 8.90,
+          "species": ["DioneeCroqueuse"],
+          "colors": { "core": "#FF82A0", "primary": "#EB4480", "secondary": "#A5FF37" },
+          "audio_keys": ["Shoot_DioneeCroqueuse", "Impact_Crit"],
+          "phases_sec": { "anticipation": 0.075, "bite": 0.140, "impact": 0.260, "chew": 4.500, "return_to_calm": 0.340 },
+          "roblox_params": { "highlight": 0, "camera_shake": 0, "melee_range_st": 11, "chew_sec": 4.5, "chomp_emit_count": 1, "chomp_orientation": "horizontal_+X", "chomp_squash_closing": true },
+          "textures": [
+            { "id": "SP_ChompBiteArc", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ChompBiteArc.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "1 sprite horizontal +X squash fermeture (jamais emitCount=2)", "eleve": { "emitCount": 1, "size": "1.65->0.85", "lifetime": "0.14..0.18" }, "leger": { "emitCount": 1, "size": "1.48->0.76", "lifetime": "0.13..0.16" } },
+            { "id": "SP_ShardDiamond", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShardDiamond.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "4 crocs lime #A5FF37", "eleve": { "emitCount": 4, "size": "0.38->0" }, "leger": { "emitCount": 2, "size": "0.34->0" } },
+            { "id": "SP_ShockStarburst", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShockStarburst.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Flash morsure magenta-lime", "eleve": { "emitCount": 1, "size": "1.0->1.6->0" }, "leger": { "emitCount": 1, "size": "0.9->1.44->0" } }
+          ]
+        }
+      }
+    },
+    "F03": {
+      "name": "Zombie touché",
+      "selected_candidate": "B",
+      "score_round2": 9.24,
+      "subtypes": ["H (Normal)", "Crit (Brainrot x1.75)", "S (Bouclier Bloqué / Brisé)", "Clang (ChefMetal)", "Reflect (Miroir)", "Smoke (Fumee)"],
+      "phases_sec": [
+        { "phase": "Impact immédiat", "start": 0.000, "end": 0.075, "action": "Flash SurfaceAppearance.Color:Lerp(tint, 0.62) 0.075 s (0 Highlight, jamais 1,1,1), flinch Bone.Transform, SP_ShockStarburst, badges PNG sans emoji." },
+        { "phase": "Dissipation", "start": 0.075, "end": 0.280, "action": "Restauration exacte SurfaceAppearance à 0.075 s (protégée Destroying), fin flinch à 0.18 s, éclats SP_ShardDiamond / SP_CrystalFacet_White Drag 4.5." },
+        { "phase": "Retour au calme", "start": 0.280, "end": 0.420, "action": "0 particule active à 0.38 s, Billboard nettoyé 0.65..0.85 s." }
+      ],
+      "colors": { "Normal": "#FF695A", "Crit": "#FFD755", "Crit_Brainrot": "#FF5FEB", "Shield": "#5FE1FF", "Miroir": "#A4F4FF", "Fumee": "#A896D2" },
+      "audio_keys": ["Impact_Hit", "Impact_Crit", "Impact_ShieldBlock", "Zombie_ChefMetalClang", "Zombie_MiroirSparkle", "Zombie_FumeePoof"],
+      "roblox_params": {
+        "highlight_count": 0,
+        "surface_appearance_lerp_alpha": 0.62,
+        "surface_appearance_lerp_never_white": true,
+        "flash_duration_sec": 0.075,
+        "bone_flinch_duration_sec": 0.18,
+        "bone_flinch_effective_alpha": 0.72,
+        "shock_ring_on_normal_hit": false,
+        "world_billboard_uiscale_sequence": [0.45, 1.25, 1.0],
+        "fumee_min_transparency": 0.56
+      },
+      "textures": [
+        { "id": "SP_ShardDiamond", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShardDiamond.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Éclats impact/bouclier/ChefMetal", "eleve": { "emitCount": "3..5", "size": "0.28->0", "lifetime": "0.14..0.28" }, "leger": { "emitCount": 2, "size": "0.25->0", "lifetime": "0.12..0.24" } },
+        { "id": "SP_CrystalFacet_White", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_CrystalFacet_White.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Bris bouclier S (broken=true)", "eleve": { "emitCount": 8, "size": "0.36->0" }, "leger": { "emitCount": 4, "size": "0.32->0" } },
+        { "id": "SP_PrismaticGlint", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_PrismaticGlint.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (irisé)", "mode": "Reflet ZombieMiroir", "eleve": { "emitCount": 3, "size": "0.55->0" }, "leger": { "emitCount": 1, "size": "0.49->0" } },
+        { "id": "IC_CritStarBadge", "path": "docs/preparation_vfx_beau/textures/finales/icons/IC_CritStarBadge.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (#1B2536 outline)", "mode": "BillboardGui ImageLabel UIScale <= 1.25", "eleve": { "uiSizePx": 22, "uiScaleMax": 1.25, "maxPool": 28 }, "leger": { "uiSizePx": 18, "uiScaleMax": 1.20, "maxPool": 14 } },
+        { "id": "IC_ShieldBreak", "path": "docs/preparation_vfx_beau/textures/finales/icons/IC_ShieldBreak.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (#1B2536 outline)", "mode": "BillboardGui ImageLabel UIScale <= 1.25", "eleve": { "uiSizePx": 22, "uiScaleMax": 1.25, "maxPool": 28 }, "leger": { "uiSizePx": 18, "uiScaleMax": 1.20, "maxPool": 14 } }
+      ]
+    },
+    "F04": {
+      "name": "Zombie mort",
+      "selected_candidate": "B",
+      "score_round2": 9.22,
+      "subtypes": ["Standard D", "ZombieTresor", "ZombieBarilTox", "ZombieGigogne"],
+      "phases_sec": [
+        { "phase": "Pop initial", "start": 0.000, "end": 0.220, "action": "ZDeath + deathPopAmp + CoreFlash 0.16 s + SP_ShockStarburst 0.12 s + FB_ShockRingCartoon_4x4 0.28 s." },
+        { "phase": "Gerbe & Tag", "start": 0.020, "end": 0.360, "action": "FB_PeaPop_4x4 / IC_CashSpark + SP_PrismaticGlint (Trésor) / FB_AcidToxicBubble_4x4 (BarilTox dédupliqué) / FB_PopcornBurst_4x4 + vecteurs G/D (Gigogne) + popup KO! UIScale <= 1.25." },
+        { "phase": "Shrink-pop final", "start": 0.620, "end": 0.800, "action": "Rebond 1.14x puis rétrécissement 0.05x sur 0.18 s." },
+        { "phase": "Retour au calme", "start": 0.800, "end": 0.850, "action": "Debris détruit zombie.model à 0.85 s, 0 particule active." }
+      ],
+      "colors": { "Standard": "#91EB82", "Tresor": "#FFE036", "BarilTox": "#9AF53A", "BarilTox_Accent": "#732DB9", "Gigogne": "#FF9CE6" },
+      "audio_keys": ["Zombie_Death", "UI_CapsuleRare", "Zombie_BarilToxSplash", "Zombie_GigognePop"],
+      "roblox_params": { "highlight_count": 0, "shrink_pop_duration": 0.18, "camera_shake": 0, "baril_tox_transparency": "0.54->1", "baril_tox_dedup": true, "world_billboard_uiscale_max": 1.25 },
+      "textures": [
+        { "id": "FB_ShockRingCartoon_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_ShockRingCartoon_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "ParticleEmitter Grid4x4 OneShot", "eleve": { "emitCount": 1, "size": "0.9->3.4" }, "leger": { "emitCount": 1, "size": "0.81->3.06" } },
+        { "id": "FB_PeaPop_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_PeaPop_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "DeathPop standard", "eleve": { "emitCount": 6, "size": "0.95->1.85" }, "leger": { "emitCount": 3, "size": "0.85->1.66" } },
+        { "id": "IC_CashSpark", "path": "docs/preparation_vfx_beau/textures/finales/icons/IC_CashSpark.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (#1B2536 outline)", "mode": "Fontaine gravitaire (0,-16,0) + badge +$", "eleve": { "emitCount": 8, "size": "0.50->0.14", "uiScaleMax": 1.25 }, "leger": { "emitCount": 4, "size": "0.45->0.12", "uiScaleMax": 1.20 } },
+        { "id": "FB_PopcornBurst_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_PopcornBurst_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Scission ZombieGigogne 1->2", "eleve": { "emitCount": 5, "size": "0.75->1.35" }, "leger": { "emitCount": 2, "size": "0.68->1.21" } },
+        { "id": "FB_AcidToxicBubble_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_AcidToxicBubble_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "ZombieBarilTox lime/violet", "eleve": { "emitCount": 6, "transparency": "0.54->1" }, "leger": { "emitCount": 3, "transparency": "0.58->1" } }
+      ]
+    },
+    "F05": {
+      "name": "Boss & Mini-Boss",
+      "selected_candidate": "B_v2",
+      "score_round2": 9.18,
+      "covered_entities": ["ZombieBoss", "ZombieTitanChantier"],
+      "phases_sec": [
+        { "phase": "Télégraphe / Anticipation", "start": -1.000, "end": 0.000, "action": "TitanWarningZone 2 cases (16x0.06x6 st, Transparency 0.68..0.82) pendant charge 1.0 s ZAnticipate ; BossStomp levée bras 0.38 s." },
+        { "phase": "Impact majeur", "start": 0.000, "end": 0.550, "action": "BossArrivalBeam (0.42 s), double ShockRing + FB_ShockRingCartoon_4x4 + BossShockBeam (0.24 s) + gravats SP_ShardDiamond + vignette >=0.76/0.86 (0.18 s) + shake 0.38-0.40 Eleve (0 Leger)." },
+        { "phase": "Stun plante", "start": 0.240, "end": 2.240, "action": "3 étoiles 3D + IC_CritStarBadge sur ETOURDIE! (UIScale <= 1.25) + tremblement Motor6D.C0." },
+        { "phase": "Retour au calme", "start": 0.550, "end": 2.240, "action": "Vignette cachée à 0.24 s, caméra à 0 à 0.22 s, étoiles nettoyées à 2.24 s, Trove détruit si Titan meurt pendant la charge." }
+      ],
+      "colors": { "Boss_Purple": "#A54BFF", "Boss_Magenta": "#FF3AA8", "Boss_Gold": "#FFD755", "Titan_Amber": "#FF8C2A", "Titan_Gold": "#FFA824", "Titan_Core": "#FFE8AF" },
+      "audio_keys": ["Boss_Arrival", "Boss_Attack", "Boss_Stomp", "Boss_Stun", "Boss_Death", "Zombie_TitanChantierSlam"],
+      "roblox_params": {
+        "highlight_count_vfx": 0,
+        "camera_shake_eleve": { "arrival": 0.38, "stomp": 0.40, "death": 0.34, "max_dist_st": 55 },
+        "camera_shake_leger": 0,
+        "vignette_transparency_eleve": ">= 0.76",
+        "vignette_transparency_leger": ">= 0.86",
+        "titan_warning_zone": { "tile_range": 2, "size_studs": [16, 0.06, 6], "transparency": "0.68..0.82", "duration_sec": 1.0, "trove_cleanup_on_death": true },
+        "world_billboard_uiscale_max": 1.25
+      },
+      "textures": [
+        { "id": "FB_ShockRingCartoon_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_ShockRingCartoon_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "ParticleEmitter Grid4x4 OneShot", "eleve": { "emitCount": 1, "size": "2.0->6.8" }, "leger": { "emitCount": 1, "size": "1.8->6.12" } },
+        { "id": "TR_BeamTexture", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_BeamTexture.png", "size": "512x256 seamless U", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "BossArrivalBeam (2.4->0.1, 0.42 s) & BossShockBeam", "eleve": { "width0": 1.6, "width1": 1.1, "textureSpeed": 3.5 }, "leger": { "width0": 1.2, "width1": 0.8, "textureSpeed": 3.5 } },
+        { "id": "FB_CartoonFireBlast_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_CartoonFireBlast_4x4.png", "size": "1024x1024 (4x4, 256/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "BossDeath", "eleve": { "emitCount": 6, "size": "1.8->3.8" }, "leger": { "emitCount": 3, "size": "1.62->3.42" } },
+        { "id": "SP_ShardDiamond", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShardDiamond.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Gravats paraboliques Titan (Accel 0,-24,0)", "eleve": { "emitCount": 5, "size": "0.42->0.08" }, "leger": { "emitCount": 2, "size": "0.38->0.06" } },
+        { "id": "SP_PrismaticGlint", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_PrismaticGlint.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (irisé)", "mode": "BossDeath éclats", "eleve": { "emitCount": 6, "size": "0.65->0" }, "leger": { "emitCount": 3, "size": "0.58->0" } },
+        { "id": "IC_CritStarBadge", "path": "docs/preparation_vfx_beau/textures/finales/icons/IC_CritStarBadge.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (#1B2536 outline)", "mode": "Badge ETOURDIE! UIScale <= 1.25", "eleve": { "uiSizePx": 22, "uiScaleMax": 1.25 }, "leger": { "uiSizePx": 18, "uiScaleMax": 1.20 } }
+      ]
+    },
+    "F06": {
+      "name": "Herbe criarde arrachée (10 herbes synchronisées GameConfig)",
+      "selected_candidate": "Agent_B_v2",
+      "score_round2": 9.06,
+      "weeds_10": [
+        { "id": "Paniquille", "rarity": "Commun", "hold_s": 0.28, "primary": "#4ED144", "accent": "#FF4E9E", "pullAudio": "Weed_Pull", "screamAudio": "Weed_PaniquilleScream", "burst": "FB_PeaPop_4x4", "trail": "TR_CleanStreak" },
+        { "id": "PitiePousse", "rarity": "Commun", "hold_s": 0.30, "primary": "#6DE69C", "accent": "#6BE0FF", "pullAudio": "Weed_Pull", "screamAudio": "Weed_PitiePousseScream", "burst": "SP_WaterDroplet_Clean", "trail": "TR_CleanStreak" },
+        { "id": "RonflHerbe", "rarity": "Commun", "hold_s": 0.35, "primary": "#74B86E", "accent": "#FFCE52", "pullAudio": "Weed_Pull", "screamAudio": "Weed_RonflHerbeScream", "burst": "FB_FrutigerBubbles_White_4x4", "trail": "TR_CleanStreak" },
+        { "id": "RougiPousse", "rarity": "PeuCommun", "hold_s": 0.35, "primary": "#FF86A8", "accent": "#6BE0FF", "pullAudio": "Weed_Pull", "screamAudio": "Weed_RougiPousseScream", "burst": "SP_HealingLeaf", "trail": "TR_CleanStreak" },
+        { "id": "RigolHerbe", "rarity": "PeuCommun", "hold_s": 0.40, "primary": "#F4E844", "accent": "#84EC56", "pullAudio": "Weed_Pull", "screamAudio": "Weed_RigolHerbeScream", "burst": "SP_ShockStarburst", "trail": "TR_CleanStreak" },
+        { "id": "RonceRage", "rarity": "Rare", "hold_s": 0.55, "primary": "#C23E8A", "accent": "#A5FF37", "pullAudio": "Weed_Pull", "screamAudio": "Weed_RonceRageScream", "burst": "SP_ShardDiamond", "trail": "TR_CleanStreak" },
+        { "id": "CramponPousse", "rarity": "Rare", "hold_s": 0.75, "primary": "#EE8030", "accent": "#915C30", "pullAudio": "Plant_Uproot", "screamAudio": "Weed_CramponPousseScream", "burst": "SP_ShockStarburst", "trail": "TR_CleanStreak", "special": "step_50pct_resistance_pop_0.375s" },
+        { "id": "ChocRacine", "rarity": "Epique", "hold_s": 0.55, "primary": "#52E0FF", "accent": "#FFE644", "pullAudio": "Weed_Pull", "screamAudio": "Weed_ChocRacineScream", "burst": "FB_MagnetGlitchArc_4x4", "trail": "TR_GelTrail" },
+        { "id": "DivaFleur", "rarity": "Epique", "hold_s": 0.60, "primary": "#FFC644", "accent": "#FF4EBC", "pullAudio": "Weed_Pull", "screamAudio": "Weed_DivaFleurScream", "burst": "FB_SonicPulseRing_4x4", "trail": "TR_SonicRibbon" },
+        { "id": "TruffeRoi", "rarity": "Brainrot", "hold_s": 0.85, "primary": "#C05CFF", "accent": "#FFD841", "pullAudio": "Weed_Pull", "screamAudio": "Weed_TruffeRoiScream", "burst": "SP_PrismaticGlint", "trail": "TR_SonicRibbon", "special": "crown_flip_360_at_u0.45" }
+      ],
+      "phases_sec": [
+        { "phase": "Anticipation Hold", "start": 0.00, "end": "0.28..0.85", "action": "Anneau de tension sol (2.8->1.1 st) + vibration + palier 50% CramponPousse (0.375 s). Si annulation: stopActiveWeedHold(true) restaure 0.0000 st exact." },
+        { "phase": "Arrachage Sol", "start": 0.00, "end": 0.34, "action": "LocalTransparencyModifier=1 sur modèle serveur + FB_ShockRingCartoon_4x4 terre #825C36 + mottes SP_HealingLeaf/SP_ShardDiamond." },
+        { "phase": "Vol Squash-Stretch", "start": 0.00, "end": 0.38, "action": "Vrille 13 rad (+6.2..+8.4 st), Trail Eleve (off Leger), TruffeRoi flip couronne 360° à u=0.45 (0.171 s) + SP_PrismaticGlint." },
+        { "phase": "Pop Aérien & Calme", "start": 0.38, "end": 1.25, "action": "Burst espèce + 2 billboards fusionnés max (IC_ScreamBurst + pill gains/combo, UIScale <= 1.25), retour au calme <= 1.45 s." }
+      ],
+      "roblox_params": { "highlight_count": 0, "billboards_per_pull": 2, "pivot_restore_exact_st": 0.0000, "cull_studs": 90 },
+      "textures": [
+        { "id": "IC_ScreamBurst", "path": "docs/preparation_vfx_beau/textures/finales/icons/IC_ScreamBurst.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (#1B2536 outline)", "mode": "BillboardGui ImageLabel UIScale <= 1.25", "eleve": { "imageSizePx": "26x26", "uiScalePop": "0.45->1.25->1.0", "duration": 1.15 }, "leger": { "imageSizePx": "22x22", "uiScalePop": "0.55->1.18->1.0", "duration": 0.95 } },
+        { "id": "FB_ShockRingCartoon_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_ShockRingCartoon_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "ParticleEmitter sol", "eleve": { "emitCount": 1, "size": "1.2->3.6", "lifetime": "0.26..0.34" }, "leger": { "emitCount": 1, "size": "1.08->3.24", "lifetime": "0.22..0.28" } },
+        { "id": "FB_FrutigerBubbles_White_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_FrutigerBubbles_White_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF tintable, 0 halo)", "mode": "RonflHerbe bulles réveil", "eleve": { "emitCount": 5, "size": "0.46->0.06" }, "leger": { "emitCount": 3, "size": "0.41->0.05" } },
+        { "id": "TR_CleanStreak", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_CleanStreak.png", "size": "256x256 seamless U", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Trail clone vol (Eleve uniquement)", "eleve": { "lifetime": 0.16, "widthScale": "0.9->0" }, "leger": { "enabled": false } }
+      ]
+    },
+    "F07": {
+      "name": "Récompenses (BrainCash, GoldenHarvest, Organes, LootCapsule)",
+      "selected_candidate": "Agent_B_v2",
+      "score_round2": 9.12,
+      "sub_cases": ["BrainCash_Orb", "GoldenHarvest_x2", "OrganParts_Orb", "LootCapsule_RareBeam"],
+      "phases_sec": [
+        { "phase": "Pop apparition", "start": 0.00, "end": 0.24, "action": "CoreFlash + mini-anneau décollage 0.18 s (Eleve) + FB_PeaPop_4x4." },
+        { "phase": "Vol aimanté", "start": 0.00, "end": 0.58, "action": "Arc 2.20 st + squash-stretch, double anneau gyroscopique cyan (+6.0 / -8.5 rad/s) + TR_BeamTexture sur ⚙️, TR_CleanStreak sur BrainCash." },
+        { "phase": "Arrivée HUD", "start": 0.58, "end": 0.82, "action": "Strict isOwner==true : UIScale en cache <= 1.26x avec debounce 0.24 s + IC_CashSpark (20x20) + 3 SP_PrismaticGlint." },
+        { "phase": "LootCapsule", "start": 0.00, "end": 2.50, "action": "Faisceau TR_BeamTexture fin translucide (Width 1.90->0.65, H=22 st, Transp 0.28->0.85->1.0 dès 35% hauteur) + 6/3 SP_PrismaticGlint. Extinction propre à 2.50 s." }
+      ],
+      "audio_keys": ["Orb_Magnet", "Orb_Collect", "Organ_Collect", "UI_CapsuleRare"],
+      "roblox_params": { "highlight_vfx": 0, "highlight_global_capsule_cap": 5, "hud_pulse_max": 1.26, "hud_pulse_debounce_s": 0.24, "owner_filter": "isOwner == true", "orb_arc_pop_height": 2.20, "loot_capsule_beam": { "width0": 1.90, "width1": 0.65, "height_st": 22, "duration_s": 2.5 } },
+      "textures": [
+        { "id": "IC_CashSpark", "path": "docs/preparation_vfx_beau/textures/finales/icons/IC_CashSpark.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (#1B2536 outline)", "mode": "HUD burst + BillboardGui (<= 1.25 monde / <= 1.26 HUD)", "eleve": { "billboardIconPx": 24, "hudBurstIconPx": 20, "hudScaleMax": 1.24 }, "leger": { "billboardIconPx": 20, "hudBurstIconPx": 18, "hudScaleMax": 1.18 } },
+        { "id": "TR_BeamTexture", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_BeamTexture.png", "size": "512x256 seamless U", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "LootCapsuleBeam + trail orbe Organe", "eleve": { "beamWidth0": 1.90, "beamWidth1": 0.65, "height": 22, "textureSpeed": 2.0 }, "leger": { "beamWidth0": 1.65, "beamWidth1": 0.55, "height": 22, "textureSpeed": 1.6 } },
+        { "id": "SP_PrismaticGlint", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_PrismaticGlint.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (irisé)", "mode": "GoldenHarvest & LootCapsule", "eleve": { "emitCount": 6, "size": "0.52->0.06" }, "leger": { "emitCount": 3, "size": "0.46->0.05" } },
+        { "id": "TR_CleanStreak", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_CleanStreak.png", "size": "256x256 seamless U", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Trail orbe BrainCash", "eleve": { "lifetime": 0.22, "widthScale": "1.0->0" }, "leger": { "lifetime": 0.16, "widthScale": "0.85->0" } }
+      ]
+    },
+    "F08": {
+      "name": "Labo 3D (OrganViewportPreview & LabFusion Monde)",
+      "selected_candidate": "Agent_B_v2",
+      "score_round2": 9.16,
+      "engine_rule": "0 ParticleEmitter dans ViewportFrame (géométrie 3D + TweenService + UI projetée uniquement)",
+      "phases_sec": {
+        "exploded_view": "0.00..0.06 micro-tremble -> 0.06..0.38 Back.Out 6 organes -> 0.38..0.58 stagger 0.032 s des 6 pilules ExplodedLabel_* (UIScale 0.62->1.0).",
+        "graft_sequence": "0.00..0.05 tremble -> 0.05..0.33 explode -> 0.33..0.66 pullback + VFXMesh_ShockRing cyan + éjection -> 0.66..1.08 entrée + ring or + squash 0.14 s -> 1.08..1.58 cascade 0.04 s + GraftBridge_* pulse double-ton (#27D7FF->#FFD856->tige, 0.26 s).",
+        "hybrid_birth": "0.00..0.71 spirale 6 organes (0.46 + 0.05x5) -> 0.71..1.16 triple VFXMesh_ShockRing + 12 VFXMesh_ImpactBurst (6 Leger) + GraftBridge_* + squash 0.18 s + GoldBg.",
+        "world_lab_fusion": "0.00..0.85 (1.05 secret) : VFXMesh_DNAHelix + TR_BeamTexture (Eleve) + FB_ShockRingCartoon_4x4 + SP_PrismaticGlint + FB_JuiceOverdrive_4x4 (secret)."
+      },
+      "audio_keys": ["Lab_Open", "Lab_Explode", "Lab_OldOrganOut", "Lab_NewOrganIn", "Lab_Reassemble", "Lab_GraftSuccess", "Lab_HybridBirth"],
+      "roblox_params": { "viewport_particle_emitters": 0, "highlight_count": 0, "max_3d_shards_viewport_eleve": 12, "max_3d_shards_viewport_leger": 6, "trove_cancel_under_0_4s": true, "graft_bridge_pulse_sec": 0.26 },
+      "textures_world_labfusion_only": [
+        { "id": "SP_PrismaticGlint", "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_PrismaticGlint.png", "size": "256x256 (1x1)", "alpha_mode": "Straight RGBA (irisé)", "mode": "Spirale monde LabFusion", "eleve": { "emitCount": 8, "size": "0.48->0.06" }, "leger": { "emitCount": 4, "size": "0.43->0.05" } },
+        { "id": "TR_BeamTexture", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_BeamTexture.png", "size": "512x256 seamless U", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Faisceau vertical monde (Eleve uniquement)", "eleve": { "beamWidth0": 1.6, "beamWidth1": 0.9, "textureSpeed": 2.2 }, "leger": { "enabled": false } },
+        { "id": "FB_JuiceOverdrive_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_JuiceOverdrive_4x4.png", "size": "1024x1024 (4x4, 256/cell, frames 0..14 actives, [15] vide)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Recette secrète monde uniquement", "eleve": { "emitCount": 6, "size": "0.72->0.08" }, "leger": { "emitCount": 3, "size": "0.65->0.07" } },
+        { "id": "FB_ShockRingCartoon_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_ShockRingCartoon_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Anneau sol LabFusion monde", "eleve": { "emitCount": 1, "size": "1.5->5.2" }, "leger": { "emitCount": 1, "size": "1.35->4.68" } }
+      ]
+    },
+    "F09": {
+      "name": "Coup de Jus / Survoltage (4.0 s)",
+      "selected_candidate": "Agent_B_v2",
+      "score_round2": 9.20,
+      "phases_sec": [
+        { "phase": "Phase 1 — Jauge pleine (100/100)", "start": 0.00, "end": 0.00, "action": "JuiceBoostBtn Green + pulse UIScale 1.00->1.12->1.00 (<= 1.26x) + MiniCompass prêt." },
+        { "phase": "Phase 2 — Activation", "start": 0.00, "end": 0.35, "action": "Son Plant_Fertilize (Juice_Activate = [RECOMMANDATION FUTURE NON APPLIQUÉE]), FB_ShockRingCartoon_4x4 + VFXMesh_ShockRing (0.85->5.0 st) + FB_JuiceOverdrive_4x4 (burst 6/3) + Motor6D.C0." },
+        { "phase": "Phase 3 — 4 s spectaculaires", "start": 0.35, "end": 3.75, "action": "2 anneaux évidés VFXMesh_ShockRing (±18°, +4.2/-3.6 rad/s, 1 en Leger) liés à plantModel.Destroying + FB_JuiceOverdrive_4x4 (Rate 6/3, cap parcelle <= 45/22) + projectiles sous TR_SonicRibbon." },
+        { "phase": "Phase 4 — Fin propre", "start": 3.75, "end": 4.22, "action": "aura.Enabled=false à 3.75 s + contraction anneaux 0.25 s -> micro-flash clôture 0.14 s à 4.00 s -> trove:Destroy() à 4.22 s (ActiveVFX=0)." }
+      ],
+      "element_colors": {
+        "Neutre": { "primary": "#FFDA48", "core": "#FFFAD2" },
+        "Feu": { "primary": "#FF6928", "core": "#FFF0A8" },
+        "Gel": { "primary": "#73E1FF", "core": "#FFFFFF" },
+        "Acide": { "primary": "#A5FF37", "core": "#F5FFAA" },
+        "Brainrot": { "primary": "#D24BFF", "core": "#27D7FF" }
+      },
+      "audio": { "existing_key": "Plant_Fertilize", "future_recommendation": "Juice_Activate [RECOMMANDATION FUTURE NON APPLIQUÉE]" },
+      "roblox_params": {
+        "highlight_count": 0,
+        "orbital_rings_eleve": 2,
+        "orbital_rings_leger": 1,
+        "orbital_tilt_deg": 18,
+        "orbital_trove_bind_destroying": true,
+        "plot_rate_cap_eleve": 45,
+        "plot_rate_cap_leger": 22,
+        "hud_pulse_max": 1.12,
+        "zero_scaleto_zero_stat_changes": true
+      },
+      "textures": [
+        { "id": "FB_JuiceOverdrive_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_JuiceOverdrive_4x4.png", "size": "1024x1024 (4x4, 256/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "ParticleEmitter Grid4x4 OneShot (frames 0..14 actives, frame 15 vide)", "eleve": { "emitCountActivation": 6, "rateSustain": 6, "size": "0.52->0.06", "lifetime": "0.28..0.46", "lightEmission": 0.88 }, "leger": { "emitCountActivation": 3, "rateSustain": 3, "size": "0.47->0.05", "lifetime": "0.24..0.38", "lightEmission": 0.85 } },
+        { "id": "FB_ShockRingCartoon_4x4", "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_ShockRingCartoon_4x4.png", "size": "512x512 (4x4, 128/cell)", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Onde activation 0..0.35 s", "eleve": { "emitCount": 1, "size": "1.6->5.0", "lifetime": "0.26..0.35" }, "leger": { "emitCount": 1, "size": "1.44->4.5", "lifetime": "0.22..0.30" } },
+        { "id": "TR_SonicRibbon", "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_SonicRibbon.png", "size": "256x256 seamless U", "alpha_mode": "Straight RGBA (#FFFFFF)", "mode": "Trail projectiles boostés", "eleve": { "lifetime": 0.20, "widthScale": "1.25->0", "lightEmission": 0.88 }, "leger": { "lifetime": 0.16, "widthScale": "1.10->0", "lightEmission": 0.80 } }
+      ]
+    },
+    "F10": {
+      "name": "Météo, Ambiance, Catégories & Frutiger Aero",
+      "selected_candidate": "Agent_B_v2",
+      "score_round2": 9.02,
+      "phases_sec": [
+        { "phase": "Annonce & Bascule", "start": 0.00, "end": 0.65, "action": "Weather_Alert + crossfade Amb_Rain/Amb_Storm + Atmosphere Quad.Out 0.55 s + onde rosée sol." },
+        { "phase": "Régime météo & Catégories", "start": 0.65, "end": null, "action": "Couche primaire ciel (+20 Y) + bulles Frutiger Aero glossy translucides bande Y=6..18 (ancre +12.5, exclusion voie Y=1.2..6.5) + clamp strict <= 34/s Eleve / <= 15/s Leger (overlapScale 0.65/0.55) + MaterialVariant mat-velouté (Roughness 0.72..0.92, Metalness=0 verrouillé, catEm off en Leger)." },
+        { "phase": "Sortie propre", "start": 0.00, "end": 1.60, "action": "Enabled=false + retour Atmosphere Amb_Plot 0.85 s, 0 résidu à 1.60 s." }
+      ],
+      "weathers_10": [
+        { "id": "PluieFrutigerAero", "scope": "Local", "kind": "Rain", "color": "#41D7FF", "primary": "SP_WaterDroplet_Clean", "bubble_layer": "SP_FrutigerBubble_Prism", "rate_eleve": 28, "rate_leger": 12, "atmosphere_density": 0.36 },
+        { "id": "PluieOrbes", "scope": "Local", "kind": "Gold", "color": "#FFD43A", "primary": "SP_PrismaticGlint_White", "bubble_layer": "SP_FrutigerBubble_White", "rate_eleve": 18, "rate_leger": 8, "atmosphere_density": 0.28 },
+        { "id": "BrouillardViolet", "scope": "Local", "kind": "Mist", "color": "#AF5FFF", "primary": "FB_FrutigerBubbles_White_4x4", "bubble_layer": "SP_PrismaticGlint_White", "rate_eleve": 10, "rate_leger": 4, "atmosphere_density": 0.24 },
+        { "id": "SprintZombie", "scope": "Local", "kind": "Wind", "color": "#FF5F48", "primary": "FB_MagnetGlitchArc_4x4", "bubble_layer": null, "rate_eleve": 16, "rate_leger": 7, "atmosphere_density": 0.44 },
+        { "id": "BoostSolaire", "scope": "Local", "kind": "Sun", "color": "#FFC341", "primary": "SP_PrismaticGlint", "bubble_layer": "SP_FrutigerBubble_Prism", "rate_eleve": 14, "rate_leger": 6, "atmosphere_density": 0.25 },
+        { "id": "BrainrotOverdrive", "scope": "Local", "kind": "Glitch", "color": "#EB41FF", "primary": "FB_MagnetGlitchArc_4x4", "bubble_layer": null, "rate_eleve": 18, "rate_leger": 8, "atmosphere_density": 0.48 },
+        { "id": "OrageCyberpunk", "scope": "Global", "kind": "Glitch", "color": "#FF41A5", "primary": "FB_MagnetGlitchArc_4x4", "bubble_layer": null, "rate_eleve": 20, "rate_leger": 9, "atmosphere_density": 0.45, "lightning_period_s": 3.8, "exposure_cap_eleve": 0.18 },
+        { "id": "EclipseBrainrot", "scope": "Global", "kind": "Mist", "color": "#CD4BFF", "primary": "FB_FrutigerBubbles_White_4x4", "bubble_layer": null, "rate_eleve": 12, "rate_leger": 5, "atmosphere_density": 0.26 },
+        { "id": "PluieCristal", "scope": "Global", "kind": "Rain", "color": "#91EBFF", "primary": "SP_CrystalFacet_Prism", "bubble_layer": "SP_FrutigerBubble_Prism", "rate_eleve": 24, "rate_leger": 10, "atmosphere_density": 0.34 },
+        { "id": "SoleilFrutiger", "scope": "Global", "kind": "Sun", "color": "#41D2FF", "primary": "SP_FrutigerBubble_Prism", "bubble_layer": "FB_FrutigerBubbles_White_4x4", "rate_eleve": 16, "rate_leger": 7, "atmosphere_density": 0.28 }
+      ],
+      "categories_4": [
+        { "id": "BrainrotCore", "material_variant": "BG_BrainrotCore", "base_material": "SmoothPlastic", "roughness": 0.82, "metalness_lock": 0.0, "color": "#5AFF50", "accent_texture": "FB_PeaPop_4x4", "rate_eleve": 1.6, "rate_leger": 0.0 },
+        { "id": "FrutigerAero", "material_variant": "BG_FrutigerAero", "base_material": "Plastic", "roughness": 0.78, "metalness_lock": 0.0, "color": "#62E87A", "accent_texture": "SP_FrutigerBubble_Prism", "rate_eleve": 2.0, "rate_leger": 0.0 },
+        { "id": "Cyberpunk", "material_variant": "BG_Cyberpunk", "base_material": "Metal", "roughness": 0.72, "metalness_lock": 0.0, "color": "#00F0FF", "accent_texture": "FB_MagnetGlitchArc_4x4", "rate_eleve": 1.8, "rate_leger": 0.0 },
+        { "id": "Cristal", "material_variant": "BG_Cristal", "base_material": "Ice", "roughness": 0.74, "metalness_lock": 0.0, "color": "#FFFFFF", "accent_texture": "SP_CrystalFacet_Prism", "rate_eleve": 1.6, "rate_leger": 0.0 }
+      ],
+      "audio_keys": ["Weather_Alert", "Amb_Hub", "Amb_Plot", "Amb_Rain", "Amb_Storm"],
+      "audio_future": "Weather_SolarOverdrive (déjà dans AudioConfig.FutureEvents, fallback Weather_Alert)",
+      "roblox_params": {
+        "highlight_count": 0,
+        "overlap_scale_eleve": 0.65,
+        "overlap_scale_leger": 0.55,
+        "combined_rate_cap_eleve": 34,
+        "combined_rate_cap_leger": 15,
+        "bubble_band_anchor_y": 12.5,
+        "bubble_transparency": "0.38..0.75",
+        "terrain_roughness_range": [0.72, 0.92],
+        "metalness_lock": 0.0,
+        "cat_em_enabled_leger": false
+      }
+    }
+  }
+}

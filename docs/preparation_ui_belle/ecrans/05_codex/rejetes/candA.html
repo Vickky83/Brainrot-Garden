@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>05_codex — Candidate A (GW2 Brainrot Premium)</title>
+<style>
+  :root {
+    --surface-top: #263B52;
+    --surface-bot: #162332;
+    --surface-inset: #14202E;
+    --border-outer: #A9BDC4;
+    --border-inner: #46617A;
+    --text-primary: #F4F9FF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100vw; height: 100vh; overflow: hidden;
+    font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+    color: var(--text-primary); background: #142214;
+  }
+
+  .backdrop {
+    position: relative; width: 100%; height: 100%;
+    background: radial-gradient(circle at 50% 45%, #4b9436 0%, #2a5b20 55%, #112412 100%);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .scrim { position: absolute; inset: 0; background: rgba(10, 18, 28, 0.72); }
+  .txt-stroke { text-shadow: -1.5px -1.5px 0 #121E2A, 1.5px -1.5px 0 #121E2A, -1.5px 1.5px 0 #121E2A, 1.5px 1.5px 0 #121E2A, 0 2px 0 #121E2A; }
+  .font-counter { font-family: 'Montserrat', 'Arial Black', sans-serif; font-weight: 900; }
+  .font-cartoon { font-family: 'Fredoka', 'Trebuchet MS', sans-serif; font-weight: 700; }
+
+  .modal {
+    position: relative; z-index: 10; width: 688px; height: 304px;
+    background: linear-gradient(180deg, var(--surface-top), var(--surface-bot));
+    border: 3px solid var(--border-outer); border-radius: 14px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), inset 0 0 0 1.5px var(--border-inner), 0 14px 32px rgba(6,12,20,0.78);
+    padding: 8px 12px 9px; display: flex; flex-direction: column; gap: 5px;
+  }
+  .leaf-sprig { position: absolute; top: -10px; left: -10px; width: 26px; height: 26px; pointer-events: none; z-index: 15; }
+
+  /* HEADER + JAUGE COLLECTION + X */
+  .m-header {
+    height: 34px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    border-bottom: 1.5px solid #46617A; padding-bottom: 4px;
+  }
+  .m-title { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #FFD859; white-space: nowrap; }
+  .m-title img { width: 22px; height: 22px; }
+
+  .coll-gauge-wrap {
+    flex: 1; max-width: 340px; display: flex; align-items: center; gap: 8px;
+    background: #14202E; border: 1.5px solid #46617A; border-radius: 999px; padding: 3px 10px;
+  }
+  .coll-text { font-size: 10.5px; font-weight: 800; color: #F4F9FF; white-space: nowrap; }
+  .coll-text b { color: #74EC76; }
+  .coll-bar { flex: 1; height: 8px; background: #0c141d; border-radius: 999px; border: 1px solid #354b63; overflow: hidden; }
+  .coll-bar > span { display: block; width: 67%; height: 100%; background: linear-gradient(90deg, #3AE8FF, #49C652, #FFD859); }
+
+  .btn-close { width: 30px; height: 30px; border: none; background: transparent; padding: 0; flex-shrink: 0; }
+  .btn-close img { width: 30px; height: 30px; }
+
+  /* 7 ONGLETS */
+  .tabs-7 { display: flex; align-items: center; gap: 4px; height: 26px; }
+  .t7 {
+    flex: 1; height: 25px; border-radius: 7px; padding: 0 4px;
+    background: #24384E; border: 1.5px solid #46617A; border-bottom: 2.5px solid #121E2A;
+    color: #C2D6EA; font-size: 10px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; gap: 2px; white-space: nowrap;
+  }
+  .t7.active { background: #FFD859; color: #261606; border-color: #FFF0A8; border-bottom-color: #B87A14; }
+
+  /* MASTER-DETAIL */
+  .codex-body { flex: 1; display: grid; grid-template-columns: 1fr 276px; gap: 7px; min-height: 0; }
+
+  .grid-pane {
+    background: #14202E; border: 1.5px solid #46617A; border-radius: 10px; padding: 5px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 4px;
+  }
+  .entries-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; flex: 1; }
+  .c-card {
+    background: linear-gradient(180deg, #283e56, #192838); border-radius: 8px; padding: 4px 5px;
+    display: flex; flex-direction: column; justify-content: space-between; position: relative;
+  }
+  @media (max-width: 1099px) { .desktop-only { display: none !important; } }
+
+  .rar-commun { border: 2px solid #A5AFC3; }
+  .rar-epique { border: 2px solid #B255FF; }
+  .rar-legendaire { border: 2px solid #FFC32D; }
+  .c-card.selected { border: 2.5px solid #FFD859; box-shadow: 0 0 12px rgba(255,216,89,0.5); background: linear-gradient(180deg, #3c5672, #23364b); }
+  .c-card.mystery {
+    background: #0E1824; border: 2px dashed #3AE8FF;
+    align-items: center; justify-content: center; text-align: center; gap: 2px;
+  }
+  .mys-sil { width: 32px; height: 32px; filter: brightness(0) saturate(0) opacity(0.75); }
+  .mys-q { font-size: 16px; color: #3AE8FF; line-height: 1; }
+  .mys-lbl { font-size: 10px; color: #9EB8D1; font-weight: 800; }
+
+  .cc-top { display: flex; align-items: center; justify-content: space-between; }
+  .cc-top img { width: 13px; height: 13px; }
+  .cc-theme { font-size: 10px; font-weight: 800; padding: 1px 4px; border-radius: 4px; background: #101a24; color: #41D2FF; }
+  .cc-mid { display: flex; align-items: center; gap: 4px; }
+  .cc-mid img { width: 32px; height: 32px; object-fit: contain; }
+  .cc-name { font-size: 10px; font-weight: 800; color: #F4F9FF; line-height: 1.05; }
+  .cc-rar { font-size: 10px; font-weight: 900; }
+
+  .multi-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #1b2b3d; border-radius: 6px; padding: 3px 6px; font-size: 10px; color: #C2D6EA; font-weight: 700;
+  }
+  .multi-footer b { color: #FFD859; }
+
+  /* FICHE DÉTAIL 3D + TOGGLE VUE COMPLÈTE / VUE ÉCLATÉE 6 ORGANES */
+  .detail-pane {
+    background: #14202E; border: 1.5px solid #46617A; border-radius: 10px; padding: 6px 8px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 4px;
+  }
+  .view-toggle {
+    display: flex; background: #0c141d; border: 1.5px solid #46617A; border-radius: 8px; padding: 2px; gap: 2px;
+  }
+  .vt-btn {
+    flex: 1; height: 22px; border-radius: 6px; font-size: 10px; font-weight: 800; color: #9EB8D1;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .vt-btn.active { background: #3AE8FF; color: #062330; font-weight: 900; }
+
+  .det-stage {
+    display: flex; align-items: center; gap: 8px;
+    background: radial-gradient(circle at 25% 50%, rgba(178,85,255,0.22), #182738 80%);
+    border: 1.5px solid #B255FF; border-radius: 8px; padding: 5px 7px;
+  }
+  .det-ped-wrap { position: relative; width: 54px; height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }
+  .det-ped-wrap img.port { width: 42px; height: 42px; object-fit: contain; z-index: 2; margin-bottom: -10px; }
+  .det-ped-wrap img.ped { width: 50px; height: 24px; object-fit: contain; z-index: 1; }
+  .det-title { font-size: 13px; color: #FFD859; line-height: 1.05; }
+  .det-sub { font-size: 10px; color: #CA85FF; font-weight: 800; margin-top: 1px; }
+  .det-stats-line { font-size: 10px; color: #C2D6EA; font-weight: 700; margin-top: 2px; }
+
+  /* 6 ORGANES VUE ÉCLATÉE COMPACTE */
+  .organs-mini-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+  .om-pill {
+    display: flex; align-items: center; gap: 3px; background: #1e2f42; border: 1px solid #46617A;
+    border-radius: 6px; padding: 2px 4px; font-size: 10px; font-weight: 800; color: #F4F9FF;
+  }
+  .om-pill img { width: 15px; height: 15px; object-fit: contain; }
+
+  /* VARIANTES THÈMES V1.0 + V1.1 */
+  .themes-row { display: flex; align-items: center; gap: 3px; flex-wrap: nowrap; }
+  .th-pill {
+    flex: 1; text-align: center; padding: 2px 3px; border-radius: 5px; font-size: 10px; font-weight: 900;
+    background: #1d2d3e; border: 1px solid #46617A; color: #C2D6EA; white-space: nowrap;
+  }
+  .th-pill.active { border-color: #DC4BFF; color: #FF78E2; background: rgba(220,75,255,0.16); }
+
+  .recipe-hint {
+    background: #0e1824; border: 1px dashed #FFD859; border-radius: 6px; padding: 3px 6px;
+    font-size: 10px; font-weight: 800; color: #FFD859; display: flex; justify-content: space-between;
+  }
+
+  @media (min-width: 1100px) {
+    .modal { width: 1080px; height: 590px; padding: 14px 18px 16px; gap: 10px; }
+    .m-header { height: 50px; padding-bottom: 8px; }
+    .m-title { font-size: 23px; }
+    .m-title img { width: 32px; height: 32px; }
+    .coll-gauge-wrap { max-width: 520px; padding: 6px 14px; }
+    .coll-text { font-size: 14px; }
+    .coll-bar { height: 12px; }
+    .btn-close, .btn-close img { width: 40px; height: 40px; }
+
+    .tabs-7 { height: 38px; gap: 7px; }
+    .t7 { height: 36px; font-size: 13px; border-radius: 9px; }
+
+    .codex-body { grid-template-columns: 1fr 410px; gap: 12px; }
+    .grid-pane { padding: 10px; gap: 8px; }
+    .entries-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .desktop-only { display: flex; }
+
+    .c-card { padding: 7px 8px; }
+    .cc-top img { width: 18px; height: 18px; }
+    .cc-theme { font-size: 10.5px; padding: 2px 6px; }
+    .cc-mid img { width: 54px; height: 54px; }
+    .cc-name { font-size: 13px; }
+    .cc-rar { font-size: 11px; }
+    .mys-sil { width: 54px; height: 54px; }
+    .mys-q { font-size: 26px; }
+    .mys-lbl { font-size: 12px; }
+    .multi-footer { font-size: 12px; padding: 6px 10px; }
+
+    .detail-pane { padding: 12px; gap: 9px; }
+    .vt-btn { height: 32px; font-size: 13px; }
+    .det-stage { padding: 12px; gap: 12px; }
+    .det-ped-wrap { width: 96px; height: 96px; }
+    .det-ped-wrap img.port { width: 78px; height: 78px; margin-bottom: -18px; }
+    .det-ped-wrap img.ped { width: 90px; height: 42px; }
+    .det-title { font-size: 20px; }
+    .det-sub, .det-stats-line { font-size: 13px; }
+    .organs-mini-grid { gap: 6px; }
+    .om-pill { padding: 6px 8px; font-size: 12px; gap: 5px; }
+    .om-pill img { width: 22px; height: 22px; }
+    .th-pill { padding: 5px 6px; font-size: 11.5px; }
+    .recipe-hint { padding: 6px 10px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="backdrop">
+  <div class="scrim"></div>
+  <section class="modal">
+    <img class="leaf-sprig" src="../../../assets_nano_banana_3/finaux/frames/Deco_LeafSprig_GW2.png" alt="">
+
+    <header class="m-header">
+      <div class="m-title font-cartoon txt-stroke">
+        <img src="../../../assets_nano_banana_3/finaux/icons/Icon_Hud_Quetes_Codex.png" alt="">
+        <span>CODEX & HERBIER</span>
+      </div>
+      <div class="coll-gauge-wrap">
+        <span class="coll-text">Collection : <b>14/21 Plantes</b> • <b>+5 % BrainCash</b></span>
+        <div class="coll-bar"><span></span></div>
+      </div>
+      <button class="btn-close"><img src="../../../assets_nano_banana_3/finaux/frames/Btn_GW2_Close.png" alt="X"></button>
+    </header>
+
+    <!-- 7 ONGLETS RÉELS -->
+    <nav class="tabs-7">
+      <div class="t7 active">🌱 Plantes (21)</div>
+      <div class="t7">🌿 Herbier (10)</div>
+      <div class="t7">🧟 Zombies (25)</div>
+      <div class="t7">⚡ Synergies (8)</div>
+      <div class="t7">🧪 Recettes (6)</div>
+      <div class="t7">🧬 Gènes</div>
+      <div class="t7">🎨 Thèmes (8)</div>
+    </nav>
+
+    <div class="codex-body">
+      <div class="grid-pane">
+        <div class="entries-grid">
+          <div class="c-card rar-commun">
+            <div class="cc-top"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Commun.png" alt=""><span class="cc-theme">BrainrotCore</span></div>
+            <div class="cc-mid"><img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_TournesolSkibidi.png" alt=""><div class="cc-name">Tournesol Skibidi</div></div>
+            <span class="cc-rar" style="color:#C6D0E0">● COMMUN • FERME</span>
+          </div>
+          <div class="c-card rar-commun">
+            <div class="cc-top"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Commun.png" alt=""><span class="cc-theme" style="color:#41D2FF">FrutigerAero</span></div>
+            <div class="cc-mid"><img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_MentheChill.png" alt=""><div class="cc-name">Menthe Chill</div></div>
+            <span class="cc-rar" style="color:#C6D0E0">● COMMUN • GEL</span>
+          </div>
+          <div class="c-card rar-epique selected">
+            <div class="cc-top"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Epique.png" alt=""><span class="cc-theme" style="color:#FF78E2">BrainrotCore</span></div>
+            <div class="cc-mid"><img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_CactusTungTung.png" alt=""><div class="cc-name" style="color:#FFD859">Cactus TungTung</div></div>
+            <span class="cc-rar" style="color:#CA85FF">⬢ ÉPIQUE • RAFALE</span>
+          </div>
+          <div class="c-card rar-legendaire">
+            <div class="cc-top"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Legendaire.png" alt=""><span class="cc-theme">BrainrotCore</span></div>
+            <div class="cc-mid"><img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_BombaBrainrot.png" alt=""><div class="cc-name">Bomba Brainrot</div></div>
+            <span class="cc-rar" style="color:#FFD859">✦ LÉGEND. • FEU</span>
+          </div>
+          <div class="c-card rar-epique">
+            <div class="cc-top"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Epique.png" alt=""><span class="cc-theme" style="color:#91EBFF">Cristal</span></div>
+            <div class="cc-mid"><img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_LotusCristal.png" alt=""><div class="cc-name">Lotus Cristal</div></div>
+            <span class="cc-rar" style="color:#CA85FF">⬢ ÉPIQUE • GEL</span>
+          </div>
+          <!-- SILHOUETTE MYSTÈRE ??? -->
+          <div class="c-card mystery">
+            <img class="mys-sil" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_DragonfruitOmega.png" alt="">
+            <div class="mys-q font-cartoon">???</div>
+            <div class="mys-lbl">Non découvert</div>
+          </div>
+
+          <!-- DESKTOP ONLY -->
+          <div class="c-card rar-epique desktop-only">
+            <div class="cc-top"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Epique.png" alt=""><span class="cc-theme" style="color:#FF41A5">Cyberpunk</span></div>
+            <div class="cc-mid"><img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_AnanasBass.png" alt=""><div class="cc-name">Ananas Bass</div></div>
+            <span class="cc-rar" style="color:#CA85FF">⬢ ÉPIQUE • AURA</span>
+          </div>
+          <div class="c-card rar-commun desktop-only">
+            <div class="cc-top"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Commun.png" alt=""><span class="cc-theme">BrainrotCore</span></div>
+            <div class="cc-mid"><img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_PistoSigma.png" alt=""><div class="cc-name">Pisto-Sigma</div></div>
+            <span class="cc-rar" style="color:#C6D0E0">● COMMUN • TIREUR</span>
+          </div>
+        </div>
+
+        <div class="multi-footer">
+          <span>Herbes <b>6/10</b> • Zombies <b>18/25</b> • Synergies <b>5/8</b></span>
+          <span>Recettes <b>3/6 ???</b> • Thèmes V1.0+V1.1</span>
+        </div>
+      </div>
+
+      <!-- FICHE DÉTAIL 3D + TOGGLE VUE ÉCLATÉE -->
+      <aside class="detail-pane">
+        <div class="view-toggle">
+          <div class="vt-btn">Vue Complète</div>
+          <div class="vt-btn active">🧩 Vue Éclatée (6)</div>
+        </div>
+
+        <div class="det-stage">
+          <div class="det-ped-wrap">
+            <img class="port" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_CactusTungTung.png" alt="">
+            <img class="ped" src="../../../assets_nano_banana_3/finaux/frames/HoloPedestal_GW2.png" alt="">
+          </div>
+          <div>
+            <div class="det-title font-cartoon txt-stroke">Cactus TungTung</div>
+            <div class="det-sub">⬢ ÉPIQUE • ● NEUTRE • RAFALE</div>
+            <div class="det-stats-line">PV 220 • DPS 52 • Pose 160 $</div>
+          </div>
+        </div>
+
+        <!-- 6 ORGANES COMPLETS -->
+        <div class="organs-mini-grid">
+          <div class="om-pill"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Organ_Hat.png" alt=""><span>Coiffe</span></div>
+          <div class="om-pill"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Organ_Head.png" alt=""><span>Pétales</span></div>
+          <div class="om-pill"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Organ_Stem.png" alt=""><span>Tige</span></div>
+          <div class="om-pill"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Organ_Limbs.png" alt=""><span>Bras</span></div>
+          <div class="om-pill"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Organ_Core.png" alt=""><span>Cœur</span></div>
+          <div class="om-pill"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Organ_Base.png" alt=""><span>Racines</span></div>
+        </div>
+
+        <div class="themes-row">
+          <span class="th-pill active">BrainrotCore</span>
+          <span class="th-pill">FrutigerAero</span>
+          <span class="th-pill">Cyberpunk</span>
+          <span class="th-pill">Cristal</span>
+        </div>
+
+        <div class="recipe-hint">
+          <span>🧪 Recette liée : <b>Canon Pyro-Sigma ???</b></span>
+          <span>+130 $</span>
+        </div>
+      </aside>
+    </div>
+  </section>
+</div>
+</body>
+</html>

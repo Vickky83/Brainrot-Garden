@@ -1,0 +1,164 @@
+{
+  "milestone": "M4",
+  "role": "Coordinateur & Rédacteur Livrable Matin",
+  "generated_date": "2026-12-18",
+  "target_charte": "CHARTE_JUICE_VFX_ANIMATIONS.md — Niveau 4 (Abusé Contrôlé, Profil B)",
+  "target_resolution": "Mobile 800x360 (ScreenGui 705x280)",
+  "isolation_verified": true,
+  "selected_pattern": "Agent B (_v2 / _v3) retenue sur 10/10 familles (F01-F10) et 14/14 sous-cas F02",
+  "v2_technical_corrections_applied": [
+    {
+      "id": "V2_FIX_A",
+      "source": "AUDIT_TECHNIQUE_F01_F10_V2.md",
+      "rule": "BillboardGui monde prioritaire plafonné à UIScale <= 1.25 (au lieu de 1.32) et pulse HUD strict <= 1.26."
+    },
+    {
+      "id": "V2_FIX_B",
+      "source": "AUDIT_TECHNIQUE_F01_F10_V2.md",
+      "rule": "Utiliser FB_FrutigerBubbles_White_4x4.png (magenta_halo_pixels=0, tintable #FFFFFF) pour tout émetteur tintable et overlapScale = 0.55 en Leger avant clamp <= 15/s (0.65 en Eleve avant clamp <= 34/s)."
+    },
+    {
+      "id": "V2_FIX_C",
+      "source": "AUDIT_TECHNIQUE_F01_F10_V2.md",
+      "rule": "Documenter explicitement FB_JuiceOverdrive_4x4.png : 15 frames actives (indices 0..14), empty_frames=[15] en fin de OneShot."
+    },
+    {
+      "id": "V2_FIX_D",
+      "source": "AUDIT_TECHNIQUE_F01_F10_V2.md",
+      "rule": "Lier obligatoirement le Trove des anneaux orbitaux F09 (±18°) à plantModel.Destroying (en plus du nettoyage de fin à 4.22 s)."
+    },
+    {
+      "id": "V2_FIX_E",
+      "source": "CRITIQUE_JUGE_F01_F05_V2.md & CRITIQUE_JUGE_F06_F10_V2.md",
+      "rule": "Corriger les mentions documentaires obsolètes : F01_tir_normal.md §5.1-5.2 (MuzzleSparks désormais texturés via SP_ShardDiamond), F05_boss_miniboss.md §5.2 (A maintenu en VETO faute de télégraphe Titan), F06 §6.1 tableau, F07 (1.90->0.65, 22 st) et F09 §4 (omission volontaire du SP_PrismaticGlint 2/s secondaire en sustain pour tenir <= 45/s parcelle)."
+    }
+  ],
+  "decisions": [
+    {
+      "family_id": "F01",
+      "name": "Tir normal de plante",
+      "selected": "B",
+      "score_a": 7.96,
+      "score_b": 9.10,
+      "verdict_juge_a": "PASS",
+      "verdict_juge_b": "PASS",
+      "verdict_tech_v2": "PASS",
+      "justification": "Aiguilles VelocityParallel SP_ShardDiamond + flash SP_ShockStarburst sur tir/impact avec 0 ShockRing sur H et 0 shake."
+    },
+    {
+      "family_id": "F02",
+      "name": "Tir spécial / explosif / zone (14 sous-cas)",
+      "selected": "B",
+      "score_a_avg_round1_2": 7.67,
+      "score_b_avg_round2": 8.90,
+      "verdict_juge_a": "PASS (14/14 après fixes Round 2)",
+      "verdict_juge_b": "PASS (14/14 après _v2/_v3)",
+      "verdict_tech_v2": "PASS_WITH_WARNINGS (corrigé V2_FIX_A UIScale <= 1.25)",
+      "subcases": [
+        { "id": "Feu", "selected": "B", "score_a": 8.00, "score_b": 9.04 },
+        { "id": "Gel", "selected": "B", "score_a": 7.96, "score_b": 9.12 },
+        { "id": "Acide", "selected": "B", "score_a": 7.80, "score_b": 8.84 },
+        { "id": "Toxique", "selected": "B_v3", "score_a": 7.72, "score_b": 8.80 },
+        { "id": "Aimant", "selected": "B", "score_a": 7.76, "score_b": 9.10 },
+        { "id": "Cristal", "selected": "B", "score_a": 7.56, "score_b": 8.86 },
+        { "id": "Sonic", "selected": "B_v2", "score_a": 7.56, "score_b": 8.94 },
+        { "id": "Popcorn", "selected": "B", "score_a": 7.64, "score_b": 8.72 },
+        { "id": "Rafflesia", "selected": "B_v3", "score_a": 7.54, "score_b": 8.76 },
+        { "id": "Lotus", "selected": "B_v2", "score_a": 7.50, "score_b": 8.86 },
+        { "id": "Piment", "selected": "B_v2", "score_a": 7.46, "score_b": 8.84 },
+        { "id": "BambouSniper", "selected": "B", "score_a": 7.90, "score_b": 9.00 },
+        { "id": "MaisPopcorn", "selected": "B_v2", "score_a": 7.62, "score_b": 8.74 },
+        { "id": "DioneeCroqueuse", "selected": "B_v2", "score_a": 7.64, "score_b": 8.90 }
+      ],
+      "justification": "Différenciation nette des 14 mécaniques (Toxique/BioToxique séparés, OignonPleureur dédié, 4 anneaux cardinaux Piment, hexagone +20% Lotus, rythme 4 tirs MaisPopcorn, SP_ChompBiteArc emitCount=1 horizontal Dionee)."
+    },
+    {
+      "family_id": "F03",
+      "name": "Zombie touché",
+      "selected": "B",
+      "score_a": 8.44,
+      "score_b": 9.24,
+      "verdict_juge_a": "PASS",
+      "verdict_juge_b": "PASS",
+      "verdict_tech_v2": "PASS_WITH_WARNINGS (corrigé V2_FIX_A UIScale <= 1.25)",
+      "justification": "6 réactions distinctes (H, Crit, S bloqué/brisé, ChefMetal, Miroir, Fumee translucide >=0.56), badges PNG sans emoji, 0 Highlight, flash SurfaceAppearance 0.075 s."
+    },
+    {
+      "family_id": "F04",
+      "name": "Zombie mort",
+      "selected": "B",
+      "score_a": 8.32,
+      "score_b": 9.22,
+      "verdict_juge_a": "PASS",
+      "verdict_juge_b": "PASS",
+      "verdict_tech_v2": "PASS_WITH_WARNINGS (corrigé V2_FIX_A UIScale <= 1.25)",
+      "justification": "Vanquish GW2 propre avec shrink-pop 0.18 s, IC_CashSpark + SP_PrismaticGlint sur ZombieTresor, BarilTox dédupliqué lime/violet, scission Gigogne 1->2."
+    },
+    {
+      "family_id": "F05",
+      "name": "Boss & Mini-Boss",
+      "selected": "B_v2",
+      "score_a": 6.50,
+      "score_b": 9.18,
+      "verdict_juge_a": "VETO",
+      "verdict_juge_b": "PASS",
+      "verdict_tech_v2": "PASS_WITH_WARNINGS (corrigé V2_FIX_A UIScale <= 1.25)",
+      "justification": "Seule candidate éligible (A maintenue en VETO faute de télégraphe Titan). Colonne d'arrivée 0.42 s, télégraphe Titan 2 cases, 3 étoiles + badge, vignette >=0.76/0.86."
+    },
+    {
+      "family_id": "F06",
+      "name": "Herbe criarde arrachée",
+      "selected": "Agent_B_v2",
+      "score_a": 7.56,
+      "score_b": 9.06,
+      "verdict_juge_a": "PASS",
+      "verdict_juge_b": "PASS",
+      "verdict_tech_v2": "PASS",
+      "justification": "Divise par 2 la charge billboards (2 fusionnés avec IC_ScreamBurst), 10/10 herbes synchronisées (CramponPousse 50%, TruffeRoi flip couronne 45% en vol, restore 0.0000 st)."
+    },
+    {
+      "family_id": "F07",
+      "name": "Récompenses (BrainCash, GoldenHarvest, Organes, LootCapsule)",
+      "selected": "Agent_B_v2",
+      "score_a": 7.80,
+      "score_b": 9.12,
+      "verdict_juge_a": "PASS",
+      "verdict_juge_b": "PASS",
+      "verdict_tech_v2": "PASS",
+      "justification": "Faisceau LootCapsule mince translucide 1.90->0.65 sans masquer les zombies, double anneau gyroscopique cyan sur OrganOrb, pulse HUD UIScale caché + debounce 0.24 s <= 1.26x, isOwner==true."
+    },
+    {
+      "family_id": "F08",
+      "name": "Labo 3D (OrganViewportPreview & LabFusion Monde)",
+      "selected": "Agent_B_v2",
+      "score_a": 7.80,
+      "score_b": 9.16,
+      "verdict_juge_a": "PASS",
+      "verdict_juge_b": "PASS",
+      "verdict_tech_v2": "PASS",
+      "justification": "0 ParticleEmitter en ViewportFrame, anneaux évidés VFXMesh_ShockRing, éclats facettés VFXMesh_ImpactBurst, soudure double-ton GraftBridge_*, 6 pilules ExplodedLabel_* nettes à 800x360."
+    },
+    {
+      "family_id": "F09",
+      "name": "Coup de Jus / Survoltage (4.0 s)",
+      "selected": "Agent_B_v2",
+      "score_a": 7.06,
+      "score_b": 9.20,
+      "verdict_juge_a": "VETO",
+      "verdict_juge_b": "PASS",
+      "verdict_tech_v2": "PASS_WITH_WARNINGS (corrigé V2_FIX_C & V2_FIX_D)",
+      "justification": "Seule candidate éligible (A maintenue en VETO). Double anneau orbital ±18°, FB_JuiceOverdrive_4x4 lissé <= 45/s parcelle, TR_SonicRibbon sur projectiles, fin 0.25+0.14 s, 0 Highlight, Plant_Fertilize."
+    },
+    {
+      "family_id": "F10",
+      "name": "Météo, Ambiance, Catégories & Frutiger Aero",
+      "selected": "Agent_B_v2",
+      "score_a": 8.18,
+      "score_b": 9.02,
+      "verdict_juge_a": "PASS",
+      "verdict_juge_b": "PASS",
+      "verdict_tech_v2": "PASS_WITH_WARNINGS (corrigé V2_FIX_B)",
+      "justification": "Corrige Texture='' sur les 10 météos avec bulles Frutiger Aero glossy translucides Y=6..18, préserve le mat-velouté 0.72..0.92 (Metalness=0 verrouillé), catEm coupé en Léger, clamp double-météo <= 34/15."
+    }
+  ]
+}

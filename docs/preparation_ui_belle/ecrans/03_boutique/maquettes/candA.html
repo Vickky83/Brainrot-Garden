@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>03_boutique — Candidate A (GW2 Brainrot Premium)</title>
+<style>
+  :root {
+    --surface-top: #263B52;
+    --surface-bot: #162332;
+    --surface-inset: #14202E;
+    --surface-card: #24384E;
+    --border-outer: #A9BDC4;
+    --border-inner: #46617A;
+    --text-primary: #F4F9FF;
+    --text-secondary: #C2D6EA;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100vw; height: 100vh; overflow: hidden;
+    font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+    color: var(--text-primary); background: #142214;
+  }
+
+  .backdrop {
+    position: relative; width: 100%; height: 100%;
+    background: radial-gradient(circle at 50% 45%, #4b9436 0%, #2a5b20 55%, #112412 100%);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .scrim { position: absolute; inset: 0; background: rgba(10, 18, 28, 0.70); }
+  .txt-stroke { text-shadow: -1.5px -1.5px 0 #121E2A, 1.5px -1.5px 0 #121E2A, -1.5px 1.5px 0 #121E2A, 1.5px 1.5px 0 #121E2A, 0 2px 0 #121E2A; }
+  .font-counter { font-family: 'Montserrat', 'Arial Black', sans-serif; font-weight: 900; }
+  .font-cartoon { font-family: 'Fredoka', 'Trebuchet MS', sans-serif; font-weight: 700; }
+
+  /* MODALE <= 86% W x 84% H */
+  .modal {
+    position: relative; z-index: 10;
+    width: 688px; height: 308px;
+    background: linear-gradient(180deg, var(--surface-top) 0%, var(--surface-bot) 100%);
+    border: 3px solid var(--border-outer); border-radius: 14px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), inset 0 0 0 1.5px var(--border-inner), 0 14px 32px rgba(6,12,20,0.78);
+    padding: 8px 12px 9px;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .leaf-sprig { position: absolute; top: -10px; left: -10px; width: 26px; height: 26px; pointer-events: none; z-index: 15; }
+
+  /* HEADER + ONGLETS + RESSOURCES + X ENCASTRÉ (>=44px) */
+  .m-header {
+    height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    border-bottom: 1.5px solid #46617A; padding-bottom: 3px;
+  }
+  .m-title { display: flex; align-items: center; gap: 6px; font-size: 15px; color: #FFD859; white-space: nowrap; }
+  .m-title img { width: 22px; height: 22px; }
+
+  .tabs { display: flex; align-items: center; gap: 5px; }
+  .tab {
+    height: 32px; padding: 0 9px; border-radius: 8px;
+    background: #33495F; border: 1.5px solid #46617A; border-bottom: 3px solid #121E2A;
+    color: #C2D6EA; font-size: 10.5px; font-weight: 800; display: flex; align-items: center; gap: 4px; white-space: nowrap;
+  }
+  .tab.active {
+    background: #FFD859; color: #261606; border-color: #FFF0A8; border-bottom-color: #B87A14;
+  }
+  .res-group { display: flex; align-items: center; gap: 5px; }
+  .res-pill {
+    display: flex; align-items: center; gap: 4px; padding: 2px 8px 2px 4px; height: 30px;
+    background: #14202E; border: 1.5px solid #46617A; border-radius: 999px;
+  }
+  .res-pill img { width: 18px; height: 18px; }
+  .res-pill span { font-size: 12px; color: #FFD859; white-space: nowrap; }
+  .btn-close {
+    width: 44px; height: 44px; border: none; background: transparent; padding: 0;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .btn-close img { width: 42px; height: 42px; }
+
+  /* RECHERCHE + FILTRES + TRI */
+  .filter-row {
+    height: 28px; display: flex; align-items: center; gap: 5px;
+  }
+  .search-box {
+    width: 142px; height: 26px; background: #14202E; border: 1.5px solid #46617A; border-radius: 7px;
+    display: flex; align-items: center; gap: 4px; padding: 0 7px;
+    font-size: 10.5px; color: #9EB8D1; white-space: nowrap;
+  }
+  .f-chips { display: flex; align-items: center; gap: 4px; flex: 1; overflow: hidden; }
+  .f-chip {
+    height: 24px; padding: 0 7px; border-radius: 6px;
+    background: #24384E; border: 1px solid #46617A;
+    font-size: 10px; font-weight: 800; color: #C2D6EA; display: flex; align-items: center; white-space: nowrap;
+  }
+  .f-chip.active { background: #FFD859; color: #261606; border-color: #B87A14; }
+  .sort-pill {
+    height: 24px; padding: 0 8px; border-radius: 6px;
+    background: #1a2a3b; border: 1.5px solid #3AE8FF;
+    font-size: 10px; font-weight: 800; color: #3AE8FF; display: flex; align-items: center; white-space: nowrap;
+  }
+
+  /* CORPS MASTER-DETAIL */
+  .shop-body {
+    flex: 1; display: grid; grid-template-columns: 1fr 224px; gap: 8px; min-height: 0;
+  }
+  .grid-pane {
+    background: #14202E; border: 1.5px solid #46617A; border-radius: 10px; padding: 6px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 4px;
+  }
+  .cards-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; flex: 1;
+  }
+  .s-card {
+    background: linear-gradient(180deg, #283e56, #192838);
+    border-radius: 9px; padding: 4px 5px; position: relative;
+    display: flex; flex-direction: column; justify-content: space-between;
+    overflow: hidden;
+  }
+  @media (max-width: 1099px) {
+    .desktop-only-card { display: none !important; }
+    .det-desc { display: none; }
+  }
+  .rar-commun { border: 2px solid #A5AFC3; }
+  .rar-epique { border: 2px solid #B255FF; }
+  .rar-legendaire { border: 2px solid #FFC32D; }
+  .rar-brainrot { border: 2px solid #FF41D2; }
+  .s-card.selected {
+    border: 2.5px solid #FFD859;
+    background: linear-gradient(180deg, #3b5570, #23364b);
+    box-shadow: 0 0 12px rgba(255,216,89,0.5);
+  }
+  .s-card.mythic-spot {
+    background: radial-gradient(circle at 50% 42%, rgba(255,216,89,0.34), #261b12 75%);
+    border: 2.5px solid #FFC32D;
+  }
+  .sunburst-bg {
+    position: absolute; top: 50%; left: 50%; width: 110px; height: 110px;
+    transform: translate(-50%, -50%); opacity: 0.48; pointer-events: none;
+  }
+
+  .sc-top { display: flex; align-items: center; justify-content: space-between; position: relative; z-index: 2; }
+  .sc-elem { width: 14px; height: 14px; }
+  .sc-rar { width: 14px; height: 14px; }
+  .sc-promo {
+    font-size: 10px; font-weight: 900; background: #FFD859; color: #121E2A;
+    padding: 0 5px; border-radius: 4px; border: 1px solid #121E2A; white-space: nowrap;
+  }
+
+  .sc-mid {
+    display: flex; align-items: center; gap: 5px; position: relative; z-index: 2;
+  }
+  .sc-port-wrap { position: relative; width: 36px; height: 36px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .sc-mid img.port-img { width: 36px; height: 36px; object-fit: contain; flex-shrink: 0; }
+  .sc-info { min-width: 0; flex: 1; }
+  .sc-name { font-size: 10.5px; font-weight: 800; color: #F4F9FF; line-height: 1.05; }
+  .sc-tag { font-size: 10px; font-weight: 700; color: #C2D6EA; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .sc-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 3px;
+    background: rgba(12,20,28,0.90); border-radius: 5px; padding: 2px 5px;
+    position: relative; z-index: 2;
+  }
+  .sc-price { font-size: 10.5px; font-weight: 900; color: #FFD859; white-space: nowrap; }
+  .sc-price.owned { color: #74EC76; }
+  .sc-rartxt { font-size: 10px; font-weight: 900; white-space: nowrap; }
+
+  .s-card.disabled .sc-mid img.port-img { filter: saturate(0.35) brightness(0.75); }
+  .s-card.locked .sc-mid img.port-img { filter: grayscale(0.9) brightness(0.45); }
+  .lock-port-icon {
+    position: absolute; bottom: -2px; right: -2px; width: 17px; height: 17px;
+    filter: drop-shadow(0 1px 2px #000);
+  }
+  .lock-inline-pill {
+    display: inline-flex; align-items: center; gap: 2px; margin-top: 2px;
+    font-size: 10px; font-weight: 900; color: #FFD859;
+    background: #121E2A; padding: 0 5px; border-radius: 4px; border: 1px solid #FFD859;
+    white-space: nowrap;
+  }
+
+  .roster-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 10px; color: #9EB8D1; font-weight: 700; padding: 0 2px;
+  }
+  .roster-bar b { color: #FFD859; }
+
+  /* PANNEAU DÉTAIL + CTA ENCASTRÉ */
+  .detail-pane {
+    background: #14202E; border: 1.5px solid #46617A; border-radius: 10px; padding: 7px 8px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 5px;
+  }
+  .det-hero {
+    display: flex; align-items: center; gap: 8px;
+    background: radial-gradient(circle at 30% 50%, rgba(178,85,255,0.22), #1b2c3f 80%);
+    border: 1.5px solid #B255FF; border-radius: 8px; padding: 6px;
+  }
+  .det-hero img { width: 46px; height: 46px; object-fit: contain; }
+  .det-name { font-size: 13px; color: #FFD859; line-height: 1.05; }
+  .det-meta { font-size: 10px; color: #CA85FF; font-weight: 800; margin-top: 2px; }
+  .det-theme { font-size: 10px; color: #C2D6EA; font-weight: 700; }
+
+  .det-stats {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+  }
+  .stat-cell {
+    background: #24384E; border-radius: 6px; padding: 3px 6px;
+    display: flex; justify-content: space-between; font-size: 10px; font-weight: 800;
+  }
+  .stat-cell b { color: #3AE8FF; }
+  .det-desc { font-size: 10px; color: #C2D6EA; line-height: 1.2; }
+
+  .btn-buy-cta {
+    width: 100%; height: 44px; border-radius: 10px;
+    background: linear-gradient(180deg, #6be373 0%, #49C652 52%, #39ad41 100%);
+    border: 2px solid #1E6624; border-bottom: 5px solid #247D2C;
+    color: #09240D; font-family: 'Montserrat', 'Arial Black', sans-serif; font-weight: 900;
+    font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 6px;
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.45);
+  }
+
+  /* DESKTOP 1280x720 */
+  @media (min-width: 1100px) {
+    .modal { width: 1080px; height: 590px; padding: 14px 18px 16px; gap: 10px; }
+    .m-header { height: 54px; padding-bottom: 8px; }
+    .m-title { font-size: 23px; }
+    .m-title img { width: 32px; height: 32px; }
+    .tab { height: 38px; padding: 0 16px; font-size: 14px; }
+    .res-pill { height: 38px; padding: 3px 12px 3px 6px; }
+    .res-pill img { width: 24px; height: 24px; }
+    .res-pill span { font-size: 16px; }
+    .btn-close, .btn-close img { width: 44px; height: 44px; }
+
+    .filter-row { height: 38px; gap: 8px; }
+    .search-box { width: 240px; height: 34px; font-size: 13px; }
+    .f-chip, .sort-pill { height: 32px; font-size: 12px; padding: 0 12px; }
+
+    .shop-body { grid-template-columns: 1fr 312px; gap: 12px; }
+    .grid-pane { padding: 10px; gap: 8px; }
+    .cards-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .desktop-only-card { display: flex; }
+
+    .s-card { padding: 7px 8px; }
+    .sc-elem, .sc-rar { width: 18px; height: 18px; }
+    .sc-port-wrap { width: 54px; height: 54px; }
+    .sc-mid img.port-img { width: 54px; height: 54px; }
+    .lock-port-icon { width: 24px; height: 24px; }
+    .lock-inline-pill { font-size: 11px; padding: 1px 6px; }
+    .sc-name { font-size: 13px; }
+    .sc-tag { font-size: 11px; }
+    .sc-price { font-size: 14px; }
+    .sc-rartxt { font-size: 11px; }
+    .roster-bar { font-size: 12px; }
+
+    .detail-pane { padding: 12px; gap: 10px; }
+    .det-hero { padding: 12px; gap: 10px; }
+    .det-hero img { width: 84px; height: 84px; }
+    .det-name { font-size: 20px; }
+    .det-meta, .det-theme { font-size: 13px; }
+    .stat-cell { padding: 7px 10px; font-size: 13px; }
+    .det-desc { font-size: 13px; line-height: 1.35; }
+    .btn-buy-cta { height: 52px; font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+<div class="backdrop">
+  <div class="scrim"></div>
+  <section class="modal">
+    <img class="leaf-sprig" src="../../../assets_nano_banana_3/finaux/frames/Deco_LeafSprig_GW2.png" alt="">
+
+    <header class="m-header">
+      <div class="m-title font-cartoon txt-stroke">
+        <img src="../../../assets_nano_banana_3/finaux/icons/Icon_Hud_Shop.png" alt="">
+        <span>BOUTIQUE</span>
+      </div>
+      <div class="tabs">
+        <div class="tab">⏱️ Stock Tournant (02:14)</div>
+        <div class="tab active">🌱 Permanent (21/21)</div>
+      </div>
+      <div class="res-group">
+        <div class="res-pill"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_BrainCash.png" alt=""><span class="font-counter">1 480 $</span></div>
+        <div class="res-pill"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_OrganParts.png" alt=""><span class="font-counter" style="color:#3AE8FF">4</span></div>
+        <button class="btn-close"><img src="../../../assets_nano_banana_3/finaux/frames/Btn_GW2_Close.png" alt="X"></button>
+      </div>
+    </header>
+
+    <div class="filter-row">
+      <div class="search-box">🔍 Rechercher plante...</div>
+      <div class="f-chips">
+        <span class="f-chip active">Tout (21)</span>
+        <span class="f-chip">Tireur</span>
+        <span class="f-chip">Feu/Gel</span>
+        <span class="f-chip">Épique+</span>
+        <span class="f-chip">Thème</span>
+      </div>
+      <div class="sort-pill">Tri : Prix ↑</div>
+    </div>
+
+    <div class="shop-body">
+      <div class="grid-pane">
+        <div class="cards-grid">
+          <!-- 1 -->
+          <div class="s-card rar-commun">
+            <div class="sc-top"><img class="sc-elem" src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Neutre.png" alt=""><img class="sc-rar" src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Commun.png" alt=""></div>
+            <div class="sc-mid"><div class="sc-port-wrap"><img class="port-img" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_TournesolSkibidi.png" alt=""></div><div class="sc-info"><div class="sc-name">Tournesol Skibidi</div><div class="sc-tag">FERME • 50&nbsp;$</div></div></div>
+            <div class="sc-foot"><span class="sc-price owned">Acquis ✓</span><span class="sc-rartxt" style="color:#C6D0E0">● COMMUN</span></div>
+          </div>
+          <!-- 2 -->
+          <div class="s-card rar-commun">
+            <div class="sc-top"><img class="sc-elem" src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Gel.png" alt=""><img class="sc-rar" src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Commun.png" alt=""></div>
+            <div class="sc-mid"><div class="sc-port-wrap"><img class="port-img" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_MentheChill.png" alt=""></div><div class="sc-info"><div class="sc-name">Menthe Chill</div><div class="sc-tag">GEL • 90&nbsp;$</div></div></div>
+            <div class="sc-foot"><span class="sc-price font-counter">260&nbsp;$</span><span class="sc-rartxt" style="color:#C6D0E0">● COMMUN</span></div>
+          </div>
+          <!-- 3 SÉLECTIONNÉE -->
+          <div class="s-card rar-epique selected">
+            <div class="sc-top"><img class="sc-elem" src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Neutre.png" alt=""><img class="sc-rar" src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Epique.png" alt=""></div>
+            <div class="sc-mid"><div class="sc-port-wrap"><img class="port-img" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_CactusTungTung.png" alt=""></div><div class="sc-info"><div class="sc-name" style="color:#FFD859">Cactus TungTung</div><div class="sc-tag">RAFALE • 160&nbsp;$</div></div></div>
+            <div class="sc-foot"><span class="sc-price font-counter">480&nbsp;$</span><span class="sc-rartxt" style="color:#CA85FF">⬢ ÉPIQUE</span></div>
+          </div>
+          <!-- 4 VITRINE MYTHIQUE OR + SUNBURST -->
+          <div class="s-card mythic-spot">
+            <img class="sunburst-bg" src="../../../assets_nano_banana_3/finaux/frames/Deco_Sunburst_GW2.png" alt="">
+            <div class="sc-top">
+              <img class="sc-elem" src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Feu.png" alt="">
+              <span class="sc-promo">-20%</span>
+              <img class="sc-rar" src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Mythique.png" alt="">
+            </div>
+            <div class="sc-mid"><div class="sc-port-wrap"><img class="port-img" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_BombaBrainrot.png" alt=""></div><div class="sc-info"><div class="sc-name" style="color:#FFD859">Bomba Brainrot</div><div class="sc-tag">ZONE • 1&nbsp;650&nbsp;$</div></div></div>
+            <div class="sc-foot"><span class="sc-price font-counter">1&nbsp;320&nbsp;$</span><span class="sc-rartxt" style="color:#3AE8FF">◈ MYTH.</span></div>
+          </div>
+          <!-- 5 DÉSACTIVÉE -->
+          <div class="s-card rar-legendaire disabled">
+            <div class="sc-top"><img class="sc-elem" src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Acide.png" alt=""><img class="sc-rar" src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Legendaire.png" alt=""></div>
+            <div class="sc-mid"><div class="sc-port-wrap"><img class="port-img" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_RafflesiaToxique.png" alt=""></div><div class="sc-info"><div class="sc-name">Rafflesia Toxique</div><div class="sc-tag">ANTI-SOIN</div></div></div>
+            <div class="sc-foot"><span class="sc-price font-counter" style="color:#FF8C90">3&nbsp;600&nbsp;$</span><span class="sc-rartxt" style="color:#FFD859">✦ LÉGEND.</span></div>
+          </div>
+          <!-- 6 VERROUILLÉE REBIRTH 1 (ZONE DÉDIÉE SANS MASQUER LE NOM) -->
+          <div class="s-card rar-brainrot locked">
+            <div class="sc-top"><img class="sc-elem" src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Brainrot.png" alt=""><img class="sc-rar" src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Brainrot.png" alt=""></div>
+            <div class="sc-mid">
+              <div class="sc-port-wrap">
+                <img class="port-img" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_DragonfruitOmega.png" alt="">
+                <img class="lock-port-icon" src="../../../assets_nano_banana_3/finaux/icons/Icon_Lock_Padlock.png" alt="">
+              </div>
+              <div class="sc-info">
+                <div class="sc-name">Dragonfruit Oméga</div>
+                <div class="lock-inline-pill">🔒 Rebirth 1</div>
+              </div>
+            </div>
+            <div class="sc-foot"><span class="sc-price font-counter">4&nbsp;800&nbsp;$</span><span class="sc-rartxt" style="color:#FF78E2">⚡ BRAIN.</span></div>
+          </div>
+
+          <!-- CARTES SUPPLÉMENTAIRES DESKTOP (1280x720) -->
+          <div class="s-card rar-commun desktop-only-card">
+            <div class="sc-top"><img class="sc-elem" src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Neutre.png" alt=""><img class="sc-rar" src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Commun.png" alt=""></div>
+            <div class="sc-mid"><div class="sc-port-wrap"><img class="port-img" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_PistoSigma.png" alt=""></div><div class="sc-info"><div class="sc-name">Pisto-Sigma</div><div class="sc-tag">TIREUR • 80&nbsp;$</div></div></div>
+            <div class="sc-foot"><span class="sc-price owned">Acquis ✓</span><span class="sc-rartxt" style="color:#C6D0E0">● COMMUN</span></div>
+          </div>
+          <div class="s-card rar-commun desktop-only-card">
+            <div class="sc-top"><img class="sc-elem" src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Feu.png" alt=""><img class="sc-rar" src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Commun.png" alt=""></div>
+            <div class="sc-mid"><div class="sc-port-wrap"><img class="port-img" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_PimentTurbo.png" alt=""></div><div class="sc-info"><div class="sc-name">Piment Turbo</div><div class="sc-tag">TURBO • 120&nbsp;$</div></div></div>
+            <div class="sc-foot"><span class="sc-price font-counter">400&nbsp;$</span><span class="sc-rartxt" style="color:#C6D0E0">● COMMUN</span></div>
+          </div>
+          <div class="s-card rar-epique desktop-only-card">
+            <div class="sc-top"><img class="sc-elem" src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Acide.png" alt=""><img class="sc-rar" src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Epique.png" alt=""></div>
+            <div class="sc-mid"><div class="sc-port-wrap"><img class="port-img" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_ChampiAcide.png" alt=""></div><div class="sc-info"><div class="sc-name">Champi Acide</div><div class="sc-tag">ACIDE • 210&nbsp;$</div></div></div>
+            <div class="sc-foot"><span class="sc-price font-counter">950&nbsp;$</span><span class="sc-rartxt" style="color:#CA85FF">⬢ ÉPIQUE</span></div>
+          </div>
+          <div class="s-card rar-epique desktop-only-card">
+            <div class="sc-top"><img class="sc-elem" src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Neutre.png" alt=""><img class="sc-rar" src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Epique.png" alt=""></div>
+            <div class="sc-mid"><div class="sc-port-wrap"><img class="port-img" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_AnanasBass.png" alt=""></div><div class="sc-info"><div class="sc-name">Ananas Bass</div><div class="sc-tag">SONIQUE • 315$</div></div></div>
+            <div class="sc-foot"><span class="sc-price font-counter">1&nbsp;950&nbsp;$</span><span class="sc-rartxt" style="color:#CA85FF">⬢ ÉPIQUE</span></div>
+          </div>
+          <div class="s-card rar-epique desktop-only-card">
+            <div class="sc-top"><img class="sc-elem" src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Gel.png" alt=""><img class="sc-rar" src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Epique.png" alt=""></div>
+            <div class="sc-mid"><div class="sc-port-wrap"><img class="port-img" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_LotusCristal.png" alt=""></div><div class="sc-info"><div class="sc-name">Lotus Cristal</div><div class="sc-tag">PRISME • Cristal</div></div></div>
+            <div class="sc-foot"><span class="sc-price font-counter">2&nbsp;400&nbsp;$</span><span class="sc-rartxt" style="color:#CA85FF">⬢ ÉPIQUE</span></div>
+          </div>
+          <div class="s-card rar-commun desktop-only-card" style="border-color:#46A0FF">
+            <div class="sc-top"><img class="sc-elem" src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Neutre.png" alt=""><img class="sc-rar" src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Rare.png" alt=""></div>
+            <div class="sc-mid"><div class="sc-port-wrap"><img class="port-img" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_BananeGlissade.png" alt=""></div><div class="sc-info"><div class="sc-name">Banane Glissade</div><div class="sc-tag">GLISSADE • 280$</div></div></div>
+            <div class="sc-foot"><span class="sc-price font-counter">2&nbsp;850&nbsp;$</span><span class="sc-rartxt" style="color:#6BB8FF">◆ RARE</span></div>
+          </div>
+        </div>
+
+        <div class="roster-bar">
+          <span>Catalogue : <b>21 / 21 Plantes</b> (Noix, Aloé, Bambou, Oignon, Trèfle, Dionée…)</span>
+          <span style="white-space:nowrap;">◀ Page 1/4 ▶</span>
+        </div>
+      </div>
+
+      <!-- PANNEAU DÉTAIL DROITE -->
+      <aside class="detail-pane">
+        <div class="det-hero">
+          <img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_CactusTungTung.png" alt="">
+          <div>
+            <div class="det-name font-cartoon txt-stroke">Cactus TungTung</div>
+            <div class="det-meta">⬢ ÉPIQUE • NEUTRE</div>
+            <div class="det-theme">Rôle: RAFALE • BrainrotCore</div>
+          </div>
+        </div>
+        <div class="det-stats">
+          <div class="stat-cell"><span>PV Max</span><b>220</b></div>
+          <div class="stat-cell"><span>Dégâts</span><b>2×28</b></div>
+          <div class="stat-cell"><span>Pose</span><b>160 $</b></div>
+          <div class="stat-cell"><span>Cadence</span><b>1.8/s</b></div>
+        </div>
+        <div class="det-desc">Alterne 2 Deagles en rafale rapide. Idéal pour percer les boucliers dès la vague 3.</div>
+        <button class="btn-buy-cta">🛒 ACHETER • 480 $</button>
+      </aside>
+    </div>
+  </section>
+</div>
+</body>
+</html>

@@ -1,0 +1,235 @@
+{
+  "audit_meta": {
+    "role": "Agent Critique Zone par Zone + Agent Juge Beaute/Fun (avec droit de VETO)",
+    "scope": "F06-F10",
+    "cold_start_independent": true,
+    "target_charte": "CHARTE_JUICE_VFX_ANIMATIONS.md (Niveau 4 / Profil B / 800x360)",
+    "premature_retenu_flagged": true,
+    "premature_retenu_boards": [
+      "planches/planche_F06_herbe_criarde.png",
+      "planches/planche_F07_recompenses.png",
+      "planches/planche_F08_labo_3d.png",
+      "planches/planche_F09_coup_de_jus.png",
+      "planches/planche_F10_meteo_frutiger_aero.png"
+    ],
+    "missing_texture_references": [
+      {
+        "referenced_key": "FB_ShockRing_4x4",
+        "referenced_in": [
+          "prototypes/F06_10_WorldVFXProto.luau",
+          "prototypes/F06_10_LabAndWeatherProto.luau",
+          "planches/planche_F06_herbe_criarde.png",
+          "planches/planche_F08_labo_3d.png"
+        ],
+        "actual_existing_file": "textures/finales/flipbooks/FB_ShockRingCartoon_4x4.png"
+      },
+      {
+        "referenced_key": "TR_EnergyRibbon",
+        "referenced_in": [
+          "prototypes/F06_10_WorldVFXProto.luau",
+          "planches/planche_F07_recompenses.png"
+        ],
+        "actual_existing_file": "NONE (use TR_CleanStreak.png or TR_SonicRibbon.png)"
+      },
+      {
+        "referenced_key": "FB_CoinBurst_4x4",
+        "referenced_in": [
+          "prototypes/F06_10_WorldVFXProto.luau",
+          "planches/planche_F07_recompenses.png"
+        ],
+        "actual_existing_file": "NONE (use SP_PrismaticGlint.png or FB_PeaPop_4x4.png)"
+      },
+      {
+        "referenced_key": "SP_PeaCore_White",
+        "referenced_in": [
+          "familles/F10_meteo_frutiger_aero.md",
+          "prototypes/F06_10_LabAndWeatherProto.luau"
+        ],
+        "actual_existing_file": "NONE (use FB_PeaPop_4x4.png or SP_HealingLeaf.png)"
+      }
+    ]
+  },
+  "families": {
+    "F06": {
+      "family_name": "Herbe criarde arrachée",
+      "premature_retenu_header_on_board": true,
+      "candidates": {
+        "Agent_A": {
+          "zone_scores": {
+            "a_core_source": 7.0,
+            "b_projectile_flight": 7.2,
+            "c_ground_ring": 7.0,
+            "d_popups_hud": 6.5,
+            "e_ambiance_calm_return": 8.2
+          },
+          "average_score": 7.18,
+          "judge_verdict": "PASS",
+          "feedback": "Anticipation propre, LocalTransparencyModifier=1 et restauration exacte 0.0000 st respectés, mais 3-4 billboards texte saturent le plafond 14 billboards sur 800x360 et l'anneau lisse de la planche A manque de relief."
+        },
+        "Agent_B": {
+          "zone_scores": {
+            "a_core_source": 8.8,
+            "b_projectile_flight": 8.2,
+            "c_ground_ring": 8.0,
+            "d_popups_hud": 9.0,
+            "e_ambiance_calm_return": 8.6
+          },
+          "average_score": 8.52,
+          "judge_verdict": "PASS",
+          "conditional_fixes": [
+            "Corriger FB_ShockRing_4x4 -> FB_ShockRingCartoon_4x4 sur la planche et dans WorldVFXProto",
+            "Synchroniser WEED_PROFILES dans WorldVFXProto avec F06_herbe_criarde.md (CramponPousse 0.75s orange, TruffeRoi Brainrot, DivaFleur 0.60s)",
+            "Déplacer le flip couronne 360° de TruffeRoi du Hold vers u=0.45 du vol de 0.38s et ajouter TR_CleanStreak",
+            "Affiner le proxy visuel sur planche_F06 (couronne visible, anneau sol contenu hors voie zombie)"
+          ],
+          "feedback": "Excellente direction mobile (2 billboards fusionnés avec IC_ScreamBurst, palier 50% CramponPousse, vrille 0.38s). Validée sous réserve de synchroniser le prototype et polir les proxies de planche."
+        }
+      }
+    },
+    "F07": {
+      "family_name": "Récompenses (BrainCash, GoldenHarvest, Organes, LootCapsule)",
+      "premature_retenu_header_on_board": true,
+      "candidates": {
+        "Agent_A": {
+          "zone_scores": {
+            "a_core_source": 7.6,
+            "b_projectile_flight_beam": 7.8,
+            "c_ground_ring": 7.4,
+            "d_popups_hud": 7.5,
+            "e_ambiance_calm_return": 8.3
+          },
+          "average_score": 7.72,
+          "judge_verdict": "PASS",
+          "feedback": "Baseline fonctionnel (isOwner==true strict, <=1.26x, TR_BeamTexture corrige le nil) mais visuellement timide sur planche_F07 et OrbHudBurst encore en Frame bruts."
+        },
+        "Agent_B": {
+          "zone_scores": {
+            "a_core_source": 8.6,
+            "b_projectile_flight_beam": 6.2,
+            "c_ground_ring": 8.2,
+            "d_popups_hud": 8.4,
+            "e_ambiance_calm_return": 7.8
+          },
+          "average_score": 7.84,
+          "judge_verdict": "VETO",
+          "veto_reasons": [
+            "planche_F07_recompenses.png affiche encore un pilier jaune épais et opaque devant le zombie (régression visuelle vers B_v1 pourtant déjà veto)",
+            "F06_10_WorldVFXProto.luau référence deux textures inexistantes (TR_EnergyRibbon, FB_CoinBurst_4x4) et utilise Width0=2.2 au lieu de 1.90",
+            "Bug dans WorldVFXProto (l.644-667): tween direct de hudBadge.Size sans taille de base mémorisée ni debounce 0.24s, provoquant un dépassement cumulatif > 1.26x en rafale d'orbes"
+          ],
+          "feedback": "La spec écrite B_v2 est excellente (~9.1/10) mais la planche M3 et le prototype violent les correctifs promis par B_v2. Re-rendu fin/translucide et patch WorldVFXProto exigés."
+        }
+      }
+    },
+    "F08": {
+      "family_name": "Labo 3D (OrganViewportPreview & LabFusion Monde)",
+      "premature_retenu_header_on_board": true,
+      "candidates": {
+        "Agent_A": {
+          "zone_scores": {
+            "a_core_viewport": 7.4,
+            "b_worldmodel_motion": 7.8,
+            "c_bridges_pedestal": 7.4,
+            "d_pills_hud": 8.4,
+            "e_world_labfusion_calm": 7.6
+          },
+          "average_score": 7.72,
+          "judge_verdict": "PASS",
+          "feedback": "Respecte 0 ParticleEmitter dans ViewportFrame et le timing 0.06s/0.04s, mais cylindres pleins et cubes Block datés et rendu statique à 4 boules sur planche_F08."
+        },
+        "Agent_B": {
+          "zone_scores": {
+            "a_core_viewport": 9.1,
+            "b_worldmodel_motion": 8.9,
+            "c_bridges_pedestal": 8.6,
+            "d_pills_hud": 8.7,
+            "e_world_labfusion_calm": 8.5
+          },
+          "average_score": 8.76,
+          "judge_verdict": "PASS",
+          "conditional_fixes": [
+            "Remplacer FB_ShockRing_4x4 par FB_ShockRingCartoon_4x4 dans LabAndWeatherProto.luau",
+            "Utiliser les templates VFXMesh_ShockRing et VFXMesh_ImpactBurst au lieu de Cylinder/Block bruts et déclencher le pulse double-ton GraftBridge_* en fin de PlayCascadeReassemble",
+            "Ajouter les 6 pilules ExplodedLabel_* sur le rendu planche_F08 pour prouver la non-occlusion 800x360"
+          ],
+          "feedback": "Excellente transposition GW2 dans ViewportFrame avec 0 ParticleEmitter, 6 organes bien séparés, anneaux évidés et éclats facettés propres."
+        }
+      }
+    },
+    "F09": {
+      "family_name": "Coup de Jus / Survoltage (4.0 s)",
+      "premature_retenu_header_on_board": true,
+      "candidates": {
+        "Agent_A": {
+          "zone_scores": {
+            "a_core_source": 6.5,
+            "b_boosted_projectiles": 6.0,
+            "c_ground_ring": 7.5,
+            "d_hud_gauge": 7.5,
+            "e_clean_end_calm": 7.8
+          },
+          "average_score": 7.06,
+          "judge_verdict": "VETO",
+          "veto_reasons": [
+            "Trop sobre et plat (1 anneau vert au sol, 0 arcs électriques, 0 traînée boostée) pour un moment phare de 4 secondes"
+          ],
+          "feedback": "Respecte 0 Highlight et Plant_Fertilize, mais échoue au test de fun/spectacle Niveau 4."
+        },
+        "Agent_B": {
+          "zone_scores": {
+            "a_core_source": 6.4,
+            "b_boosted_projectiles": 5.5,
+            "c_ground_ring": 7.8,
+            "d_hud_gauge": 8.0,
+            "e_clean_end_calm": 7.2
+          },
+          "average_score": 6.98,
+          "judge_verdict": "VETO",
+          "veto_reasons": [
+            "Manque de punch visuel critique sur planche_F09_coup_de_jus.png : montre uniquement ~11 confettis rectangulaires plats autour de plantes statiques",
+            "Omission complète dans la planche ET dans WorldVFXProto.luau des 2 anneaux orbitaux ±18°, de FB_JuiceOverdrive_4x4.png (pourtant existant sur disque), et des projectiles TR_SonicRibbon",
+            "WorldVFXProto coupe brutalement sans la contraction 0.25s + flash clôture 0.14s de B_v2, et cite FB_ShockRing_4x4 inexistant",
+            "Incohérence débit planche (14/s SP_PrismaticGlint par plante) vs fiche (10/4 FB_JuiceOverdrive) risquant >120 VFX sur parcelle pleine"
+          ],
+          "feedback": "La fiche B_v2 est prometteuse mais ni la planche M3 ni le prototype ne la réalisent. Re-rendu et réécriture prototype obligatoires."
+        }
+      }
+    },
+    "F10": {
+      "family_name": "Météo, Ambiance, Catégories & Frutiger Aero",
+      "premature_retenu_header_on_board": true,
+      "candidates": {
+        "Agent_A": {
+          "zone_scores": {
+            "a_core_atmosphere": 7.8,
+            "b_bubbles_droplets_glints": 7.6,
+            "c_ground_matte_velvet": 9.0,
+            "d_hud_non_occlusion": 8.5,
+            "e_ambiance_calm_return": 8.0
+          },
+          "average_score": 8.18,
+          "judge_verdict": "PASS",
+          "feedback": "Corrige proprement Texture=\"\" sur les 10 météos et préserve intégralement le mat-velouté du terrain (9.0/10), bien que sans bulles Frutiger Aero."
+        },
+        "Agent_B": {
+          "zone_scores": {
+            "a_core_atmosphere": 8.2,
+            "b_bubbles_droplets_glints": 6.5,
+            "c_ground_matte_velvet": 6.2,
+            "d_hud_non_occlusion": 7.8,
+            "e_ambiance_calm_return": 7.9
+          },
+          "average_score": 7.32,
+          "judge_verdict": "VETO",
+          "veto_reasons": [
+            "Rupture visuelle du mat-velouté sur planche_F10 (dalles plates plastiques sur le gazon, bruit d'ombrage sur la plante) et absence de verrou Metalness=0 sur MaterialVariant Cyberpunk (Enum.Material.Metal à 0.72 roughness)",
+            "Les bulles Frutiger Aero de planche_F10 paraissent mates et opaques au lieu d'être glossy et translucides (Transparency 0.38..0.75)",
+            "Dans LabAndWeatherProto.luau, bubbleLayer émet vers le haut depuis Y=+20 (hors champ 800x360), sans fade-in/fade-out Atmosphere, et référence SP_PeaCore_White.png inexistant",
+            "Le cumul Local+Global (PluieFrutigerAero 34*0.65 + OrageCyberpunk 26 = 48.1/s) dépasse le budget déclaré de 34/s"
+          ],
+          "feedback": "Le principe B_v2 (séparation ciel glossy vs sol mat-velouté) est bon mais trahi par la planche M3, le manque de verrou Metalness=0, l'asset manquant SP_PeaCore_White et le bug d'émission Y=+20."
+        }
+      }
+    }
+  }
+}

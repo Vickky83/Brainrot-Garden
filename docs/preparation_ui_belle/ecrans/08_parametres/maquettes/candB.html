@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>08 — Paramètres & Accessibilité (Candidate B : Brainrot Pop / Frutiger Aero)</title>
+<style>
+  :root {
+    --border-inner: rgba(142, 232, 255, 0.55);
+    --text-primary: #F4FBFF;
+    --text-secondary: #C8EEFF;
+    --text-muted: #9ACDE6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100vw; height: 100vh; overflow: hidden;
+    font-family: 'Segoe UI', 'Plus Jakarta Sans', sans-serif;
+    background: #0A2538; color: var(--text-primary);
+    user-select: none;
+  }
+  .aero-bg {
+    position: fixed; inset: 0;
+    background:
+      url('../../../assets_nano_banana_3/finaux/frutiger_aero/Bg_Frutiger_CausticWater.png') center/cover no-repeat,
+      linear-gradient(180deg, #1989B8 0%, #0D4B6E 100%);
+  }
+  .scrim {
+    position: fixed; inset: 0;
+    background: radial-gradient(circle at 50% 35%, rgba(71,240,200,0.16), rgba(6,22,38,0.68));
+    display: flex; align-items: center; justify-content: center;
+    padding: 8px 14px;
+  }
+
+  .glass-panel {
+    position: relative;
+    width: min(940px, 96vw);
+    height: min(620px, 94vh);
+    background: linear-gradient(180deg, rgba(22,74,112,0.90), rgba(10,34,54,0.92));
+    backdrop-filter: blur(10px);
+    border: 2px solid rgba(255,255,255,0.78);
+    border-radius: 18px;
+    box-shadow: 0 14px 36px rgba(3,15,28,0.70), 0 0 24px rgba(0,184,255,0.28), inset 0 2px 0 rgba(255,255,255,0.45);
+    padding: 12px 16px;
+    display: flex; flex-direction: column; gap: 10px; overflow: hidden;
+  }
+  .bubbles-tl { position: absolute; top: -6px; left: -6px; width: 64px; height: 64px; opacity: 0.72; pointer-events: none; }
+
+  .panel-header {
+    position: relative; z-index: 2;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: rgba(9,28,44,0.88); border: 1.5px solid rgba(217,247,255,0.65);
+    border-radius: 13px; padding: 5px 12px; flex-shrink: 0;
+  }
+  .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .gear-orb {
+    width: 34px; height: 34px; border-radius: 999px;
+    background: linear-gradient(180deg, #6CEBFF, #00B8FF);
+    border: 1.5px solid #FFFFFF;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .gear-orb img { width: 22px; height: 22px; object-fit: contain; }
+  .header-title { font-family: 'Trebuchet MS', 'Arial Black', sans-serif; font-weight: 900; font-size: 20px; color: #F4FBFF; white-space: nowrap; }
+  .hint-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,216,89,0.16); border: 1.5px solid #FFD859;
+    border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 700; color: #FFE896; white-space: nowrap;
+  }
+  .btn-close {
+    width: 44px; height: 44px; border: none; flex-shrink: 0; cursor: pointer;
+    background: url('../../../assets_nano_banana_3/finaux/frames/Btn_GW2_Close.png') center/contain no-repeat;
+    font-size: 0;
+  }
+
+  .settings-grid {
+    position: relative; z-index: 2;
+    flex: 1; min-height: 0;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  }
+  .aero-col {
+    background: rgba(9,28,44,0.90); border: 1.5px solid var(--border-inner);
+    border-radius: 14px; padding: 10px 12px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-height: 0;
+  }
+  .kicker {
+    font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
+    color: var(--text-muted); display: flex; justify-content: space-between; flex-shrink: 0;
+  }
+
+  .mute-aqua {
+    height: 46px; flex-shrink: 0; width: 100%; border-radius: 999px; border: 2px solid #FFFFFF;
+    background: linear-gradient(180deg, #B9FFF0 0%, #47F0C8 48%, #13B896 100%);
+    color: #062638; font-family: 'Arial Black', sans-serif; font-size: 14px; font-weight: 900;
+    box-shadow: 0 4px 0 #0A7E66, 0 5px 14px rgba(71,240,200,0.3);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 16px; cursor: pointer;
+  }
+  .mute-left { display: inline-flex; align-items: center; gap: 8px; }
+  .mute-tag {
+    background: #062638; color: #47F0C8; font-size: 11px; font-weight: 900;
+    padding: 3px 10px; border-radius: 999px;
+  }
+
+  .sliders-col { display: flex; flex-direction: column; gap: 8px; flex: 1; justify-content: space-between; min-height: 0; }
+  .sl-card {
+    background: rgba(16,52,80,0.88); border: 1.5px solid rgba(142,232,255,0.45);
+    border-radius: 12px; padding: 6px 10px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0;
+  }
+  .sl-top { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 800; }
+  .sl-lbl { display: inline-flex; align-items: center; gap: 6px; }
+  .sl-val { font-family: 'Arial Black', sans-serif; color: #FFD859; font-size: 13.5px; }
+  .sl-row { display: flex; align-items: center; gap: 8px; }
+  .pm-btn {
+    width: 44px; height: 44px; border-radius: 999px; border: 1.5px solid #D9F7FF;
+    background: linear-gradient(180deg, rgba(38,104,148,0.95), rgba(14,48,76,0.95));
+    color: #F4FBFF; font-family: 'Arial Black', sans-serif; font-size: 20px; font-weight: 900;
+    box-shadow: 0 3px 0 #071B2C, inset 0 2px 0 rgba(255,255,255,0.3);
+    cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  }
+  .aero-track {
+    position: relative; flex: 1; height: 14px; border-radius: 999px;
+    background: rgba(6,20,34,0.95); border: 1.5px solid rgba(142,232,255,0.5);
+  }
+  .aero-fill {
+    height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, #00B8FF, #47F0C8);
+  }
+  .aero-thumb {
+    position: absolute; top: 50%; transform: translate(-50%, -50%);
+    width: 22px; height: 22px; border-radius: 999px;
+    background: radial-gradient(circle at 30% 30%, #FFFFFF, #FFD859);
+    border: 2px solid #071B2C; box-shadow: 0 0 8px rgba(71,240,200,0.65);
+  }
+
+  .vfx-aero {
+    background: rgba(16,52,80,0.88); border: 1.5px solid rgba(142,232,255,0.45);
+    border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
+  }
+  .vfx-top { display: flex; justify-content: space-between; align-items: center; }
+  .vfx-title-wrap { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; font-size: 13px; }
+  .vfx-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .seg-pill {
+    height: 46px; border-radius: 999px; border: 1.5px solid #FFFFFF;
+    font-family: 'Arial Black', sans-serif; font-size: 12.5px; font-weight: 900;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    line-height: 1.1; flex-shrink: 0;
+  }
+  .seg-pill.on {
+    background: linear-gradient(180deg, #FFF2B2, #FFD859); color: #261606;
+    box-shadow: 0 4px 0 #B87A14;
+  }
+  .seg-pill.off {
+    background: rgba(18,58,88,0.92); color: #F4FBFF; border-color: rgba(217,247,255,0.65);
+    box-shadow: 0 4px 0 #071B2C;
+  }
+  .seg-s { font-family: 'Segoe UI', sans-serif; font-size: 11px; font-weight: 700; }
+  .impact-bar {
+    background: rgba(9,28,44,0.90); border: 1px solid rgba(71,240,200,0.45);
+    border-radius: 9px; padding: 5px 8px; font-size: 11px; color: #C8EEFF;
+  }
+  .impact-bar strong { color: #47F0C8; }
+
+  /* Volet Accessibilité : 3 cartes en grille sur mobile pour >= 44px par bascule */
+  .a11y-aero {
+    background: rgba(16,52,80,0.88); border: 1.5px solid rgba(142,232,255,0.45);
+    border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
+  }
+  .a11y-cards { display: flex; flex-direction: column; gap: 6px; }
+  .a11y-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: rgba(9,28,44,0.86); border: 1px solid rgba(142,232,255,0.35);
+    border-radius: 9px; padding: 4px 8px; min-height: 50px;
+  }
+  .a11y-lbl-wrap { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .a11y-t { font-size: 12px; font-weight: 700; color: #F4FBFF; }
+  .a11y-d { font-size: 11px; color: #9ACDE6; }
+  .chip-tgl {
+    min-width: 90px; height: 44px; border-radius: 999px; border: 1.5px solid #FFFFFF;
+    font-family: 'Arial Black', sans-serif; font-size: 11px; font-weight: 900; padding: 0 10px;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .chip-on { background: linear-gradient(180deg, #FFF2B2, #FFD859); color: #261606; box-shadow: 0 2px 0 #B87A14; }
+  .chip-off { background: rgba(18,58,88,0.92); color: #C8EEFF; border-color: rgba(217,247,255,0.55); box-shadow: 0 2px 0 #071B2C; }
+
+  .reset-aero {
+    height: 44px; flex-shrink: 0; width: 100%; border-radius: 999px; border: 1.5px solid #D9F7FF;
+    background: linear-gradient(180deg, rgba(32,92,134,0.92), rgba(14,48,76,0.95));
+    color: #F4FBFF; font-family: 'Arial Black', sans-serif; font-size: 13px; font-weight: 900;
+    box-shadow: 0 4px 0 #071B2C, inset 0 2px 0 rgba(255,255,255,0.28); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  }
+
+  /* Mobile 800x360 : ZERO shrink, ZERO texte < 10.5px, 100% cibles >= 44px */
+  @media (max-width: 900px), (max-height: 450px) {
+    .scrim { padding: 3px 6px; }
+    .glass-panel { width: 98vw; height: 98vh; max-height: 352px; padding: 5px 8px; gap: 4px; border-radius: 13px; }
+    .bubbles-tl { width: 36px; height: 36px; }
+    .panel-header { padding: 2px 8px; border-radius: 10px; }
+    .gear-orb { width: 28px; height: 28px; }
+    .gear-orb img { width: 18px; height: 18px; }
+    .header-title { font-size: 13.5px; }
+    .hint-pill { font-size: 10.5px; padding: 2px 8px; }
+    .btn-close { width: 44px; height: 44px; }
+
+    .settings-grid { gap: 6px; }
+    .aero-col { padding: 5px 7px; gap: 4px; border-radius: 11px; }
+    .kicker { font-size: 10.5px; }
+    .mute-aqua { height: 44px; font-size: 11.5px; padding: 0 11px; box-shadow: 0 2px 0 #0A7E66; }
+    .mute-tag { font-size: 10.5px; padding: 2px 8px; }
+
+    .sliders-col { gap: 3px; }
+    .sl-card { padding: 2px 7px; gap: 1px; border-radius: 9px; }
+    .sl-top { font-size: 10.5px; }
+    .sl-val { font-size: 11px; }
+    .pm-btn { width: 44px; height: 44px; font-size: 17px; box-shadow: 0 2px 0 #071B2C; }
+    .aero-track { height: 10px; }
+    .aero-thumb { width: 17px; height: 17px; }
+
+    .vfx-aero { padding: 4px 7px; gap: 4px; border-radius: 9px; }
+    .vfx-title-wrap { font-size: 11px; }
+    .vfx-seg { gap: 6px; }
+    .seg-pill { height: 44px; font-size: 11px; box-shadow: 0 2px 0 #071B2C; }
+    .seg-pill.on { box-shadow: 0 2px 0 #B87A14; }
+    .seg-s { font-size: 10.5px; }
+    .impact-bar { padding: 3px 7px; font-size: 10.5px; }
+
+    /* 3 bascules Accessibilité côte à côte en mobile pour que chaque bouton fasse >= 44px de haut */
+    .a11y-aero { padding: 4px 7px; gap: 4px; border-radius: 9px; }
+    .a11y-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .a11y-item { flex-direction: column; align-items: stretch; justify-content: space-between; gap: 3px; padding: 4px 5px; min-height: 0; }
+    .a11y-lbl-wrap { justify-content: center; gap: 4px; }
+    .a11y-t { font-size: 10.5px; text-align: center; white-space: nowrap; }
+    .a11y-d { display: none; }
+    .chip-tgl { width: 100%; min-width: 0; height: 44px; font-size: 10.5px; padding: 0 4px; }
+
+    .reset-aero { height: 44px; font-size: 11.5px; box-shadow: 0 2px 0 #071B2C; }
+  }
+</style>
+</head>
+<body>
+  <div class="aero-bg" aria-hidden="true"></div>
+  <div class="scrim">
+    <main class="glass-panel" role="dialog" aria-label="Paramètres Frutiger Aero">
+      <img class="bubbles-tl" src="../../../assets_nano_banana_3/finaux/frutiger_aero/Deco_Frutiger_Bubbles.png" alt="" />
+      <header class="panel-header">
+        <div class="header-left">
+          <span class="gear-orb"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_OrganParts.png" alt="" /></span>
+          <div class="header-title">PARAMÈTRES & ACCESSIBILITÉ</div>
+          <span class="hint-pill">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFD859" stroke-width="2.4" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+            <span>Mobile : Léger conseillé si &lt; 28 FPS</span>
+          </span>
+        </div>
+        <button class="btn-close" aria-label="Fermer">X</button>
+      </header>
+
+      <section class="settings-grid">
+        <div class="aero-col">
+          <div class="kicker"><span>Audio 3D &amp; Volumes</span><span>Pool 24 voix 3D · 8 UI</span></div>
+          <button class="mute-aqua">
+            <span class="mute-left">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#062638" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              <span>MUTE GLOBAL : SON ACTIVÉ</span>
+            </span>
+            <span class="mute-tag">ACTIF</span>
+          </button>
+
+          <div class="sliders-col">
+            <div class="sl-card">
+              <div class="sl-top">
+                <span class="sl-lbl">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4DD2FF" stroke-width="2.4" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                  <span>Musique Jardin</span>
+                </span>
+                <span class="sl-val">50 %</span>
+              </div>
+              <div class="sl-row">
+                <button class="pm-btn" aria-label="Baisser musique">-</button>
+                <div class="aero-track"><div class="aero-fill" style="width:50%;"></div><div class="aero-thumb" style="left:50%;"></div></div>
+                <button class="pm-btn" aria-label="Monter musique">+</button>
+              </div>
+            </div>
+
+            <div class="sl-card">
+              <div class="sl-top">
+                <span class="sl-lbl">
+                  <img src="../../../assets_nano_banana_3/finaux/icons/Icon_CoupDeJus.png" style="width:15px;height:15px;object-fit:contain;" alt="" />
+                  <span>Effets 3D SFX</span>
+                </span>
+                <span class="sl-val">80 %</span>
+              </div>
+              <div class="sl-row">
+                <button class="pm-btn" aria-label="Baisser effets 3D">-</button>
+                <div class="aero-track"><div class="aero-fill" style="width:80%;"></div><div class="aero-thumb" style="left:80%;"></div></div>
+                <button class="pm-btn" aria-label="Monter effets 3D">+</button>
+              </div>
+            </div>
+
+            <div class="sl-card">
+              <div class="sl-top">
+                <span class="sl-lbl">
+                  <img src="../../../assets_nano_banana_3/finaux/icons/Icon_Hud_Quetes_Codex.png" style="width:15px;height:15px;object-fit:contain;" alt="" />
+                  <span>Interface UI</span>
+                </span>
+                <span class="sl-val">80 %</span>
+              </div>
+              <div class="sl-row">
+                <button class="pm-btn" aria-label="Baisser interface">-</button>
+                <div class="aero-track"><div class="aero-fill" style="width:80%;"></div><div class="aero-thumb" style="left:80%;"></div></div>
+                <button class="pm-btn" aria-label="Monter interface">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="aero-col">
+          <div class="vfx-aero">
+            <div class="vfx-top">
+              <span class="vfx-title-wrap">
+                <img src="../../../assets_nano_banana_3/finaux/icons/Icon_OrbeSolaire.png" style="width:16px;height:16px;object-fit:contain;" alt="" />
+                <span>Qualité VFX 3D</span>
+              </span>
+              <span style="font-weight:900;font-size:11.5px;color:#FFD859;">Actif : Élevé (Niv. 4)</span>
+            </div>
+            <div class="vfx-seg">
+              <button class="seg-pill on">
+                <span>Élevé (Niv. 4)</span>
+                <span class="seg-s">Défaut · 120 VFX</span>
+              </button>
+              <button class="seg-pill off">
+                <span>Léger (Mobile)</span>
+                <span class="seg-s">0 secousse · ×0.48</span>
+              </button>
+            </div>
+            <div class="impact-bar">
+              Impact Léger : <strong>0 secousse</strong> · <strong>particules ×0.48</strong> · <strong>60 VFX max</strong>
+            </div>
+          </div>
+
+          <div class="a11y-aero">
+            <div class="kicker"><span>Accessibilité</span><span>WCAG ≥ 4.5:1</span></div>
+            <div class="a11y-cards">
+              <div class="a11y-item">
+                <div class="a11y-lbl-wrap">
+                  <img src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Rare.png" style="width:16px;height:16px;object-fit:contain;" alt="" />
+                  <div>
+                    <div class="a11y-t">Symboles Daltons</div>
+                    <div class="a11y-d">Forme + icône + mot sur rareté</div>
+                  </div>
+                </div>
+                <button class="chip-tgl chip-on">ACTIVÉ</button>
+              </div>
+              <div class="a11y-item">
+                <div class="a11y-lbl-wrap">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4DD2FF" stroke-width="2.4" stroke-linecap="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+                  <div>
+                    <div class="a11y-t">Texte Mobile</div>
+                    <div class="a11y-d">Normal (11 px) ou Grand (13 px)</div>
+                  </div>
+                </div>
+                <button class="chip-tgl chip-off">NORMAL</button>
+              </div>
+              <div class="a11y-item">
+                <div class="a11y-lbl-wrap">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#47F0C8" stroke-width="2.4" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  <div>
+                    <div class="a11y-t">Anti-Flashs</div>
+                    <div class="a11y-d">Coupe secousses &amp; adoucit flashs</div>
+                  </div>
+                </div>
+                <button class="chip-tgl chip-off">DÉSACTIVÉ</button>
+              </div>
+            </div>
+          </div>
+
+          <button class="reset-aero">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#F4FBFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>
+            <span>Réinitialiser par défaut</span>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

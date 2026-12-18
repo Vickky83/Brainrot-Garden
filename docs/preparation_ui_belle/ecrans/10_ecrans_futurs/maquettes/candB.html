@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>10 — Écrans Futurs V1.0A/V1.0B & Frutiger Aero (Candidate B : Frutiger Aero Assumée)</title>
+<style>
+  :root {
+    --text-primary: #F4FBFF;
+    --text-secondary: #C8EEFF;
+    --text-muted: #9ACDE6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100vw; height: 100vh; overflow: hidden;
+    font-family: 'Segoe UI', 'Plus Jakarta Sans', sans-serif;
+    background: #082336; color: var(--text-primary);
+    user-select: none;
+  }
+  .aero-bg {
+    position: fixed; inset: 0;
+    background:
+      url('../../../assets_nano_banana_3/finaux/frutiger_aero/Bg_Frutiger_CausticWater.png') center/cover no-repeat,
+      linear-gradient(180deg, #1989B8 0%, #0D4B6E 100%);
+    display: flex; align-items: center; justify-content: center;
+    padding: 8px 12px;
+  }
+
+  .glass-shell {
+    position: relative;
+    width: min(1160px, 97vw);
+    height: min(675px, 95vh);
+    background: linear-gradient(180deg, rgba(22,74,112,0.88), rgba(10,34,54,0.92));
+    backdrop-filter: blur(10px);
+    border: 2px solid rgba(255,255,255,0.80);
+    border-radius: 18px;
+    box-shadow: 0 14px 36px rgba(3,15,28,0.70), 0 0 26px rgba(0,184,255,0.32), inset 0 2px 0 rgba(255,255,255,0.45);
+    padding: 10px 14px;
+    display: flex; flex-direction: column; gap: 9px; overflow: hidden;
+  }
+  .bubbles-tl { position: absolute; top: -6px; left: -6px; width: 62px; height: 62px; opacity: 0.72; pointer-events: none; }
+
+  .shell-head {
+    position: relative; z-index: 2;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: rgba(9,28,44,0.88); border: 1.5px solid rgba(217,247,255,0.68);
+    border-radius: 13px; padding: 5px 12px; flex-shrink: 0;
+  }
+  .head-title { font-family: 'Trebuchet MS', 'Arial Black', sans-serif; font-weight: 900; font-size: 18px; color: #F4FBFF; }
+  .prep-pill {
+    background: rgba(71,240,200,0.18); border: 1.5px solid #47F0C8; border-radius: 999px;
+    padding: 3px 10px; font-size: 11px; font-weight: 800; color: #B9FFF0; white-space: nowrap;
+  }
+  .btn-x {
+    width: 44px; height: 44px; border-radius: 999px; border: 2px solid #FFD6DC;
+    background: linear-gradient(180deg, #FF707A, #D84852 60%, #9E242E);
+    color: #FFFFFF; font-family: 'Arial Black', sans-serif; font-size: 16px; cursor: pointer; flex-shrink: 0;
+  }
+
+  .quad-grid {
+    position: relative; z-index: 2;
+    flex: 1; min-height: 0;
+    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 10px;
+  }
+  .aero-card {
+    position: relative;
+    background: rgba(9,28,44,0.90);
+    border: 1.5px solid rgba(142,232,255,0.55);
+    border-radius: 14px; padding: 9px 11px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.22);
+    display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+    min-height: 0; overflow: hidden;
+  }
+  .q-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .q-title { display: flex; align-items: center; gap: 7px; font-family: 'Trebuchet MS', 'Arial Black', sans-serif; font-weight: 900; font-size: 14.5px; color: #F4FBFF; }
+  .q-title img { width: 24px; height: 24px; object-fit: contain; }
+  .q-tag {
+    font-size: 10.5px; font-weight: 800; padding: 2px 9px; border-radius: 999px;
+    background: rgba(16,52,80,0.9); border: 1px solid #4DD2FF; color: #C8EEFF; white-space: nowrap;
+  }
+
+  .boss-row { display: flex; align-items: center; gap: 10px; }
+  .boss-orb {
+    width: 60px; height: 60px; border-radius: 14px; flex-shrink: 0;
+    background: radial-gradient(circle, rgba(255,94,224,0.35), rgba(9,28,44,0.95));
+    border: 2px solid #FF5EE0; display: flex; align-items: center; justify-content: center;
+  }
+  .boss-orb img { width: 88%; height: 88%; object-fit: contain; }
+  .hp-wrap { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .hp-meta { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 800; color: #FF98E8; }
+  .hp-track {
+    position: relative; height: 14px; border-radius: 999px;
+    background: rgba(6,18,30,0.95); border: 1.5px solid rgba(142,232,255,0.45); overflow: hidden;
+  }
+  .hp-fill { width: 49%; height: 100%; background: linear-gradient(90deg, #FF5EE0, #47F0C8); }
+  .phase-tick { position: absolute; top: 0; bottom: 0; width: 2px; background: #FFD859; }
+  .chips-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    background: rgba(16,52,80,0.88); border: 1px solid rgba(142,232,255,0.4); border-radius: 999px;
+    padding: 3px 8px; font-size: 11px; font-weight: 700; color: #C8EEFF;
+  }
+  .chip strong { color: #FFD859; }
+
+  .leagues-tiers { display: flex; align-items: center; gap: 6px; }
+  .tier-pill {
+    flex: 1; display: flex; align-items: center; gap: 5px;
+    background: rgba(16,52,80,0.86); border: 1.5px solid rgba(142,232,255,0.4); border-radius: 999px;
+    padding: 4px 8px; font-size: 11px; font-weight: 800;
+  }
+  .tier-pill.active { border-color: #FFD859; background: rgba(255,216,89,0.18); color: #FFD859; }
+  .tier-pill img { width: 22px; height: 22px; object-fit: contain; }
+  .l-rows { display: flex; flex-direction: column; gap: 3px; }
+  .l-row {
+    display: flex; justify-content: space-between; align-items: center;
+    background: rgba(16,52,80,0.84); border: 1px solid rgba(142,232,255,0.35); border-radius: 9px;
+    padding: 4px 9px; font-size: 11.5px; font-weight: 700;
+  }
+  .l-row.promo { border-color: #47F0C8; background: rgba(71,240,200,0.16); color: #B9FFF0; }
+
+  .podium-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .challengers-strip {
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+    font-size: 10.5px; color: var(--text-secondary);
+  }
+  .ch-pill {
+    background: rgba(16,52,80,0.85); border: 1px solid rgba(142,232,255,0.4); border-radius: 999px;
+    padding: 2px 7px; font-weight: 700;
+  }
+  .pod-card {
+    background: rgba(16,52,80,0.88); border: 1.5px solid rgba(142,232,255,0.42); border-radius: 10px;
+    padding: 4px 6px; display: flex; align-items: center; gap: 6px;
+  }
+  .pod-card.p1 { border-color: #FFD859; background: rgba(42,68,96,0.92); }
+  .pod-card img { width: 32px; height: 32px; object-fit: contain; flex-shrink: 0; }
+  .pod-r { font-family: 'Arial Black', sans-serif; font-size: 11px; color: #FFD859; }
+  .pod-n { font-size: 11px; font-weight: 800; color: #F4FBFF; line-height: 1.1; }
+  .vote-strip {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    background: rgba(16,52,80,0.84); border: 1px solid rgba(142,232,255,0.4); border-radius: 999px; padding: 4px 9px;
+  }
+  .v-btn { padding: 3px 9px; border-radius: 999px; border: 1px solid #D9F7FF; background: rgba(18,58,88,0.92); font-size: 11px; font-weight: 800; color: #F4FBFF; }
+  .v-btn.win { background: #FFD859; color: #261606; border-color: #FFFFFF; }
+
+  /* (d) Kit Frutiger Aero complet */
+  .aero-kit-card {
+    background: linear-gradient(180deg, rgba(16,66,98,0.92), rgba(9,32,50,0.94));
+    border: 2px solid #47F0C8;
+    box-shadow: 0 0 18px rgba(71,240,200,0.25), inset 0 2px 0 rgba(255,255,255,0.35);
+  }
+  .kit-bubbles { position: absolute; bottom: -6px; right: -4px; width: 52px; height: 52px; opacity: 0.55; pointer-events: none; z-index: 1; }
+  .kit-stage {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: rgba(9,28,44,0.88); border: 1.5px solid #D9F7FF; border-radius: 12px; padding: 6px 10px;
+  }
+  .kit-stage img { width: 46px; height: 46px; object-fit: contain; }
+  .aqua-cta-pill {
+    height: 38px; padding: 0 14px; border-radius: 999px; border: 2px solid #FFFFFF;
+    background: url('../../../assets_nano_banana_3/finaux/frutiger_aero/Btn_Frutiger_AquaPill.png') center/100% 100% no-repeat,
+                linear-gradient(180deg, #B9FFF0, #47F0C8);
+    color: #062638; font-family: 'Arial Black', sans-serif; font-size: 11.5px; font-weight: 900;
+    display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
+  }
+
+  @media (max-width: 900px), (max-height: 450px) {
+    .aero-bg { padding: 4px 6px; }
+    .glass-shell { width: 98vw; height: 97vh; max-height: 350px; padding: 5px 8px; gap: 5px; border-radius: 14px; }
+    .bubbles-tl { width: 38px; height: 38px; }
+    .shell-head { padding: 2px 8px; border-radius: 10px; }
+    .head-title { font-size: 12.5px; }
+    .prep-pill { font-size: 10px; padding: 2px 7px; }
+    .btn-x { width: 44px; height: 44px; font-size: 15px; }
+
+    .quad-grid { gap: 6px; }
+    .aero-card { padding: 5px 7px; gap: 3px; border-radius: 10px; }
+    .q-title { font-size: 11.5px; gap: 5px; }
+    .q-title img { width: 17px; height: 17px; }
+    .q-tag { font-size: 9.5px; padding: 1px 6px; }
+
+    .boss-orb { width: 40px; height: 40px; }
+    .hp-meta { font-size: 10px; }
+    .hp-track { height: 10px; }
+    .chip { font-size: 9.5px; padding: 2px 6px; }
+
+    .tier-pill { padding: 2px 5px; font-size: 10px; }
+    .tier-pill img { width: 16px; height: 16px; }
+    .l-row { padding: 2px 6px; font-size: 10px; }
+
+    .pod-card { padding: 2px 4px; gap: 4px; }
+    .pod-card img { width: 22px; height: 22px; }
+    .pod-r { font-size: 10px; }
+    .pod-n { font-size: 10px; }
+    .challengers-strip { font-size: 9.5px; gap: 4px; }
+    .ch-pill { padding: 1px 6px; }
+    .vote-strip { padding: 2px 6px; }
+    .v-btn { padding: 1px 6px; font-size: 10px; }
+
+    .kit-bubbles { width: 34px; height: 34px; }
+    .kit-stage { padding: 4px 7px; gap: 6px; }
+    .kit-stage img { width: 32px; height: 32px; }
+    .aqua-cta-pill { height: 28px; padding: 0 10px; font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+  <div class="aero-bg">
+    <main class="glass-shell" role="dialog" aria-label="Écrans Futurs Frutiger Aero">
+      <img class="bubbles-tl" src="../../../assets_nano_banana_3/finaux/frutiger_aero/Deco_Frutiger_Bubbles.png" alt="" />
+      <header class="shell-head">
+        <div class="head-title">ÉCRANS FUTURS (V1.0A / V1.0B / FRUTIGER AERO) — PRÉPARATION ISOLÉE</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="prep-pill">💧 Design System Frutiger Aero Actif</span>
+          <button class="btn-x" aria-label="Fermer">X</button>
+        </div>
+      </header>
+
+      <section class="quad-grid">
+        <article class="aero-card">
+          <div class="q-head">
+            <div class="q-title"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Boss_Mondial.png" alt="" /><span>(a) Boss Mondial Coopératif</span></div>
+            <span class="q-tag">20–24 hybrides · 3 Phases</span>
+          </div>
+          <div class="boss-row">
+            <div class="boss-orb"><img src="../../../assets_nano_banana_3/finaux/portraits/zombies/Portrait_ZombieBoss.png" alt="" /></div>
+            <div class="hp-wrap">
+              <div class="hp-meta"><span>Phase 2/3 • Colosse Oméga</span><span>1 480k / 3 000k PV</span></div>
+              <div class="hp-track"><div class="hp-fill"></div><span class="phase-tick" style="left:33%;"></span><span class="phase-tick" style="left:66%;"></span></div>
+            </div>
+          </div>
+          <div class="chips-row">
+            <span class="chip">Top 3 : <strong>#1 Kai 420k · #2 Lina 365k · #3 Toi 290k</strong></span>
+            <span class="chip">Gains : <strong>150 $ + 2 ⚙️ + Frag. Capsule</strong></span>
+          </div>
+        </article>
+
+        <article class="aero-card">
+          <div class="q-head">
+            <div class="q-title"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_League_Or.png" alt="" /><span>(b) Ligues Hebdomadaires</span></div>
+            <span class="q-tag">Poule 20 · Reset Lundi 2j 14h</span>
+          </div>
+          <div class="leagues-tiers">
+            <div class="tier-pill"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_League_Graine.png" alt="" /><span>Graine</span></div>
+            <div class="tier-pill active"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_League_Or.png" alt="" /><span>Or (Actif)</span></div>
+            <div class="tier-pill"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_League_Brainrot.png" alt="" /><span>Brainrot</span></div>
+          </div>
+          <div class="l-rows">
+            <div class="l-row promo"><span>#4 Toi • 1 840 pts</span><span>▲ Zone Promotion Top 5</span></div>
+            <div class="l-row"><span>#6 Hugo • 1 690 pts</span><span>Coffre Ligue : 180 $ + 2 ⚙️</span></div>
+          </div>
+        </article>
+
+        <article class="aero-card">
+          <div class="q-head">
+            <div class="q-title"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Trophy_HybridContest.png" alt="" /><span>(c) Concours d’Hybrides (90 s)</span></div>
+            <span class="q-tag">Podium 6 hybrides · Chaos Croustillant</span>
+          </div>
+          <div class="podium-row">
+            <div class="pod-card p1"><img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_DragonfruitOmega.png" alt="" /><div><div class="pod-r">#1 · 64 %</div><div class="pod-n">Oméga-Sigma</div></div></div>
+            <div class="pod-card"><img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_CactusTungTung.png" alt="" /><div><div class="pod-r">#2 · 22 %</div><div class="pod-n">Tung-Laser</div></div></div>
+            <div class="pod-card"><img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_BombaBrainrot.png" alt="" /><div><div class="pod-r">#3 · 14 %</div><div class="pod-n">Bomba-Chill</div></div></div>
+          </div>
+          <div class="challengers-strip">
+            <span class="ch-pill">#4 Lotus-Épine</span>
+            <span class="ch-pill">#5 Pisto-Turbo</span>
+            <span class="ch-pill">#6 Maïs-Cristal</span>
+          </div>
+          <div class="vote-strip">
+            <div style="display:flex;gap:5px;"><span class="v-btn win">🔥 18</span><span class="v-btn">👍 11</span><span class="v-btn">😂 9</span></div>
+            <span style="font-size:10.5px;font-weight:700;color:#FFD859;">Vote 30 s · +30 $ / 200 $ + 3 ⚙️</span>
+          </div>
+        </article>
+
+        <article class="aero-card aero-kit-card">
+          <img class="kit-bubbles" src="../../../assets_nano_banana_3/finaux/frutiger_aero/Deco_Frutiger_Bubbles.png" alt="" />
+          <div class="q-head">
+            <div class="q-title"><span>💧 (d) Kit Frutiger Aero &amp; Tokens</span></div>
+            <span class="q-tag" style="border-color:#47F0C8;color:#47F0C8;">WCAG 13,9:1</span>
+          </div>
+          <div class="kit-stage">
+            <img src="../../../assets_nano_banana_3/finaux/frutiger_aero/Panel_Frutiger_Glass.png" alt="" />
+            <div style="flex:1;font-size:11px;color:#F4FBFF;line-height:1.25;">
+              <strong>0 pixel déplacé</strong> : même arbre HUD &amp; Labo avec verre aquatique + plaque #0E2B42/88%
+            </div>
+            <span class="aqua-cta-pill">LANCER VAGUE</span>
+          </div>
+          <div class="chips-row">
+            <span class="chip">Panel_Frutiger_Glass</span>
+            <span class="chip">Deco_Frutiger_Bubbles</span>
+            <span class="chip">Btn_Frutiger_AquaPill</span>
+            <span class="chip">Bg_Frutiger_CausticWater</span>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,138 @@
+{
+  "family_id": "F06",
+  "family_name": "Herbe criarde arrachée",
+  "target_juice_level": 4,
+  "target_profile": "B",
+  "arbitration_status": "PENDING_COORDINATOR",
+  "candidates_evaluated": ["Agent_A", "Agent_B"],
+  "gw_references": [
+    {
+      "file": "gw1/gw1-09-plants-vs-zombies-garden-warfare-sunflower-he.jpg",
+      "source": "digiseller.ru (1920x1080)",
+      "principle_transposed": "Badge comique ultra-lisible au-dessus de l'entité sans texte intégré (IC_ScreamBurst)."
+    },
+    {
+      "file": "gw1/gw1-02-plants-vs-zombies-garden-warfare-1-gameplay-e.jpg",
+      "source": "wallpaperaccess.com (1280x720)",
+      "principle_transposed": "Séparation nette des couches sol / éclats / cœur lumineux."
+    },
+    {
+      "file": "bfn/bfn-04-plants-vs-zombies-garden-warfare-battle-for-neighborville-ga.jpg",
+      "source": "i.ytimg.com (1280x720)",
+      "principle_transposed": "Anticipation tactile puis pop court (0.38s) et retour au calme."
+    }
+  ],
+  "weeds_covered": [
+    { "id": "Paniquille", "rarity": "Commun", "hold_s": 0.28, "primary_hex": "#4ED144", "accent_hex": "#FF4E9E", "audio_keys": ["Weed_Pull", "Weed_PaniquilleScream"] },
+    { "id": "PitiePousse", "rarity": "Commun", "hold_s": 0.30, "primary_hex": "#6DE69C", "accent_hex": "#6BE0FF", "audio_keys": ["Weed_Pull", "Weed_PitiePousseScream"] },
+    { "id": "RonflHerbe", "rarity": "Commun", "hold_s": 0.35, "primary_hex": "#74B86E", "accent_hex": "#FFCE52", "audio_keys": ["Weed_Pull", "Weed_RonflHerbeScream"] },
+    { "id": "RougiPousse", "rarity": "PeuCommun", "hold_s": 0.35, "primary_hex": "#FF86A8", "accent_hex": "#6BE0FF", "audio_keys": ["Weed_Pull", "Weed_RougiPousseScream"] },
+    { "id": "RigolHerbe", "rarity": "PeuCommun", "hold_s": 0.40, "primary_hex": "#F4E844", "accent_hex": "#84EC56", "audio_keys": ["Weed_Pull", "Weed_RigolHerbeScream"] },
+    { "id": "RonceRage", "rarity": "Rare", "hold_s": 0.55, "primary_hex": "#C23E8A", "accent_hex": "#A5FF37", "audio_keys": ["Weed_Pull", "Weed_RonceRageScream"] },
+    { "id": "CramponPousse", "rarity": "Rare", "hold_s": 0.75, "primary_hex": "#EE8030", "accent_hex": "#915C30", "audio_keys": ["Plant_Uproot", "Weed_CramponPousseScream"], "special_mechanic": "step_50pct_resistance_pop" },
+    { "id": "ChocRacine", "rarity": "Epique", "hold_s": 0.55, "primary_hex": "#52E0FF", "accent_hex": "#FFE644", "audio_keys": ["Weed_Pull", "Weed_ChocRacineScream"] },
+    { "id": "DivaFleur", "rarity": "Epique", "hold_s": 0.60, "primary_hex": "#FFC644", "accent_hex": "#FF4EBC", "audio_keys": ["Weed_Pull", "Weed_DivaFleurScream"] },
+    { "id": "TruffeRoi", "rarity": "Brainrot", "hold_s": 0.85, "primary_hex": "#C05CFF", "accent_hex": "#FFD841", "audio_keys": ["Weed_Pull", "Weed_TruffeRoiScream"], "special_mechanic": "crown_flip_45pct" }
+  ],
+  "candidates": {
+    "Agent_A": {
+      "title": "Fidèle Amélioré",
+      "phases_sec": {
+        "hold_anticipation": "0.28..0.85 (restore 0.0000 st si annulé; CramponPousse palier 50% à 0.375s)",
+        "release_ground_ring": "0.00..0.34 (LocalTransparencyModifier=1 + anneau terre + anneau rareté)",
+        "eject_spin": "0.00..0.38 (vrille squash-stretch; TruffeRoi flip couronne à u=0.45 / 0.171s)",
+        "air_pop_and_calm": "0.38..1.45"
+      },
+      "highlight_count": 0,
+      "billboards_per_pull": 3,
+      "critique_scores": { "source": 7.8, "flight": 8.0, "ground": 7.6, "hud_popups": 7.2, "ambiance": 8.4, "average": 7.8 },
+      "judge_verdict": "PASS"
+    },
+    "Agent_B": {
+      "title": "Cartoon Pop Expressif & Stratifié",
+      "phases_sec": {
+        "hold_anticipation": "0.28..0.85 (anneau de tension sol + palier 50% CramponPousse + restore strict 0.0000 st)",
+        "release_ground_ring": "0.00..0.34 (LocalTransparencyModifier=1 + FB_ShockRingCartoon_4x4 + mottes terre)",
+        "eject_spin": "0.00..0.38 (vrille + Trail court Eleve + TruffeRoi flip couronne 360° à 45% / 0.171s + SP_PrismaticGlint)",
+        "air_pop_and_calm": "0.38..1.25 (2 billboards fusionnés avec IC_ScreamBurst)"
+      },
+      "highlight_count": 0,
+      "billboards_per_pull": 2,
+      "critique_scores": { "source": 9.2, "flight": 9.1, "ground": 8.9, "hud_popups": 9.4, "ambiance": 9.0, "average": 9.12 },
+      "judge_verdict": "PASS"
+    }
+  },
+  "textures": [
+    {
+      "texture_key": "IC_ScreamBurst",
+      "path": "docs/preparation_vfx_beau/textures/finales/icons/IC_ScreamBurst.png",
+      "existing_vfxassets_ref": "Nouvelle clé VFXAssets.Icons.ScreamBurst",
+      "size": "256x256 (icône unitaire)",
+      "alpha_mode": "Straight RGBA, bords nets anti-aliasés, contour #1B2536, non tintable",
+      "eleve_settings": { "imageSizePx": "26x26", "uiScalePop": "0.45 -> 1.25 -> 1.0", "duration": 1.15 },
+      "leger_settings": { "imageSizePx": "22x22", "uiScalePop": "0.55 -> 1.18 -> 1.0", "duration": 0.95 }
+    },
+    {
+      "texture_key": "FB_ShockRingCartoon_4x4",
+      "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_ShockRingCartoon_4x4.png",
+      "existing_vfxassets_ref": "VFXAssets.Flipbooks.ShockRing (remplacée)",
+      "size": "512x512 (4x4, 128x128/cellule)",
+      "alpha_mode": "Straight RGBA, bords nets anti-aliasés, #FFFFFF tintable",
+      "eleve_settings": { "emitCount": 1, "size": "1.2 -> 3.6", "lifetime": "0.26..0.34", "lightEmission": 0.72 },
+      "leger_settings": { "emitCount": 1, "size": "1.08 -> 3.24", "lifetime": "0.22..0.28", "lightEmission": 0.72 }
+    },
+    {
+      "texture_key": "FB_PeaPop_4x4",
+      "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_PeaPop_4x4.png",
+      "existing_vfxassets_ref": "VFXAssets.Flipbooks.CartoonImpact (remplacée)",
+      "size": "512x512 (4x4, 128x128/cellule)",
+      "alpha_mode": "Straight RGBA, #FFFFFF tintable",
+      "eleve_settings": { "emitCount": 5, "size": "0.46 -> 0.06", "lifetime": "0.20..0.36", "lightEmission": 0.65 },
+      "leger_settings": { "emitCount": 3, "size": "0.41 -> 0.05", "lifetime": "0.18..0.30", "lightEmission": 0.65 }
+    },
+    {
+      "texture_key": "FB_MagnetGlitchArc_4x4",
+      "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_MagnetGlitchArc_4x4.png",
+      "existing_vfxassets_ref": "VFXAssets.Flipbooks.GlitchPixel (ChocRacine)",
+      "size": "512x512 (4x4, 128x128/cellule)",
+      "alpha_mode": "Straight RGBA, #FFFFFF tintable",
+      "eleve_settings": { "emitCount": 5, "size": "0.48 -> 0.06", "lifetime": "0.22..0.36", "lightEmission": 0.88 },
+      "leger_settings": { "emitCount": 3, "size": "0.43 -> 0.05", "lifetime": "0.18..0.30", "lightEmission": 0.88 }
+    },
+    {
+      "texture_key": "SP_PrismaticGlint",
+      "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_PrismaticGlint.png",
+      "existing_vfxassets_ref": "Nouvelle clé VFXAssets.Sprites.PrismaticGlint",
+      "size": "256x256",
+      "alpha_mode": "Straight RGBA, irisé + variante _White #FFFFFF",
+      "eleve_settings": { "emitCount": 4, "size": "0.55 -> 0.05", "lifetime": "0.24..0.38", "lightEmission": 0.92 },
+      "leger_settings": { "emitCount": 2, "size": "0.50 -> 0.05", "lifetime": "0.20..0.32", "lightEmission": 0.92 }
+    },
+    {
+      "texture_key": "SP_WaterDroplet_Clean",
+      "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_WaterDroplet_Clean.png",
+      "existing_vfxassets_ref": "Nouvelle clé VFXAssets.Sprites.WaterDroplet",
+      "size": "256x256",
+      "alpha_mode": "Straight RGBA, aqua + variante _White #FFFFFF",
+      "eleve_settings": { "emitCount": 5, "size": "0.34 -> 0.06", "lifetime": "0.24..0.38", "lightEmission": 0.72 },
+      "leger_settings": { "emitCount": 3, "size": "0.31 -> 0.05", "lifetime": "0.20..0.32", "lightEmission": 0.72 }
+    },
+    {
+      "texture_key": "TR_CleanStreak",
+      "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_CleanStreak.png",
+      "existing_vfxassets_ref": "VFXAssets.Trails.CleanStreak",
+      "size": "256x256 seamless U",
+      "alpha_mode": "Straight RGBA, #FFFFFF tintable",
+      "eleve_settings": { "lifetime": 0.16, "widthScale": "0.9 -> 0", "lightEmission": 0.72 },
+      "leger_settings": { "enabled": false }
+    }
+  ],
+  "budgets_800x360": {
+    "eleve": { "max_concurrent_vfx": 120, "max_billboards": 28, "particles_per_burst": "5..7", "highlight": 0, "cull_studs": 90 },
+    "leger": { "max_concurrent_vfx": 60, "max_billboards": 14, "particles_per_burst": "2..3 (x0.48)", "highlight": 0, "cull_studs": 90 }
+  },
+  "risks": [
+    "Dérive de pivot si PromptButtonHoldEnded n'est pas capté : atténué par stopActiveWeedHold(true) + AncestryChanged.",
+    "Saturation des 14 billboards en combo rapide sur mobile : résolu par fusion en 2 billboards sous Agent B."
+  ]
+}

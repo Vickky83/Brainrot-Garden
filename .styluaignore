@@ -1,0 +1,2 @@
+# Ignorer les tables de clips d'animation compactées (évite l'expansion à 3800+ lignes)
+src/shared/PlantAnimationClips.luau

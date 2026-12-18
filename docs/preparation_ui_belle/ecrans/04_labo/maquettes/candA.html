@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>04_labo — Candidate A (GW2 Brainrot Premium)</title>
+<style>
+  :root {
+    --surface-top: #263B52;
+    --surface-bot: #162332;
+    --surface-inset: #14202E;
+    --border-outer: #A9BDC4;
+    --border-inner: #46617A;
+    --text-primary: #F4F9FF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100vw; height: 100vh; overflow: hidden;
+    font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+    color: var(--text-primary); background: #142214;
+  }
+
+  .backdrop {
+    position: relative; width: 100%; height: 100%;
+    background: radial-gradient(circle at 50% 45%, #4b9436 0%, #2a5b20 55%, #112412 100%);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .scrim { position: absolute; inset: 0; background: rgba(10, 18, 28, 0.72); }
+  .txt-stroke { text-shadow: -1.5px -1.5px 0 #121E2A, 1.5px -1.5px 0 #121E2A, -1.5px 1.5px 0 #121E2A, 1.5px 1.5px 0 #121E2A, 0 2px 0 #121E2A; }
+  .font-counter { font-family: 'Montserrat', 'Arial Black', sans-serif; font-weight: 900; }
+  .font-cartoon { font-family: 'Fredoka', 'Trebuchet MS', sans-serif; font-weight: 700; }
+
+  .modal {
+    position: relative; z-index: 10; width: 688px; height: 304px;
+    background: linear-gradient(180deg, var(--surface-top), var(--surface-bot));
+    border: 3px solid var(--border-outer); border-radius: 14px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), inset 0 0 0 1.5px var(--border-inner), 0 14px 32px rgba(6,12,20,0.78);
+    padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .leaf-sprig { position: absolute; top: -10px; left: -10px; width: 26px; height: 26px; pointer-events: none; z-index: 15; }
+
+  .m-header {
+    height: 36px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    border-bottom: 1.5px solid #46617A; padding-bottom: 4px;
+  }
+  .m-title { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #3AE8FF; white-space: nowrap; }
+  .m-title img { width: 22px; height: 22px; }
+
+  .tabs { display: flex; align-items: center; gap: 5px; }
+  .tab {
+    height: 28px; padding: 0 9px; border-radius: 8px;
+    background: #33495F; border: 1.5px solid #46617A; border-bottom: 3px solid #121E2A;
+    color: #C2D6EA; font-size: 10.5px; font-weight: 800; display: flex; align-items: center; gap: 4px; white-space: nowrap;
+  }
+  .tab.active { background: #FFD859; color: #261606; border-color: #FFF0A8; border-bottom-color: #B87A14; }
+  .res-group { display: flex; align-items: center; gap: 5px; }
+  .res-pill {
+    display: flex; align-items: center; gap: 4px; padding: 2px 8px 2px 4px; height: 28px;
+    background: #14202E; border: 1.5px solid #46617A; border-radius: 999px;
+  }
+  .res-pill img { width: 18px; height: 18px; }
+  .res-pill span { font-size: 12px; color: #FFD859; }
+  .btn-close { width: 32px; height: 32px; border: none; background: transparent; padding: 0; flex-shrink: 0; }
+  .btn-close img { width: 32px; height: 32px; }
+
+  /* 3 COLONNES LABO */
+  .lab-body {
+    flex: 1; display: grid; grid-template-columns: 124px 1fr 212px; gap: 7px; min-height: 0;
+  }
+
+  /* COL GAUCHE : LISTE PLANTES NON TRONQUÉE */
+  .plant-list {
+    background: #14202E; border: 1.5px solid #46617A; border-radius: 10px; padding: 5px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .col-lbl { font-size: 10px; font-weight: 900; color: #9EB8D1; letter-spacing: 0.4px; padding: 0 3px; }
+  .p-item {
+    display: flex; align-items: center; gap: 5px; padding: 4px 5px; border-radius: 7px;
+    background: #24384E; border: 1.5px solid #3c546d;
+  }
+  .p-item.active {
+    background: linear-gradient(180deg, #ffe68c, #FFD859);
+    border-color: #FFF0A8; color: #261606;
+  }
+  .p-item img { width: 24px; height: 24px; object-fit: contain; flex-shrink: 0; }
+  .p-item-name { font-size: 10.5px; font-weight: 800; line-height: 1.05; }
+  .p-item.active .p-item-name { color: #261606; font-weight: 900; }
+
+  /* COL CENTRE : VUE ÉCLATÉE 3D + 6 ORGANES COMPLETS */
+  .stage-3d {
+    background: radial-gradient(circle at 50% 48%, #1e3e52 0%, #101d2b 75%);
+    border: 1.5px solid #3AE8FF; border-radius: 10px; padding: 5px 6px;
+    position: relative; display: flex; flex-direction: column; justify-content: space-between;
+    overflow: hidden;
+  }
+  .stage-top { display: flex; align-items: center; justify-content: space-between; position: relative; z-index: 4; }
+  .explode-btn {
+    padding: 3px 8px; border-radius: 999px;
+    background: #0e7490; border: 1.5px solid #3AE8FF; color: #F4F9FF;
+    font-size: 10px; font-weight: 900; white-space: nowrap;
+  }
+  .species-pill {
+    padding: 2px 7px; border-radius: 999px; background: rgba(14,22,32,0.88);
+    border: 1px solid #5FEBC3; color: #5FEBC3; font-size: 10px; font-weight: 800;
+  }
+
+  .exploded-arena {
+    position: relative; flex: 1; display: grid; grid-template-columns: 100px 1fr 100px; align-items: center; gap: 2px;
+  }
+  .organ-col { display: flex; flex-direction: column; justify-content: space-between; height: 100%; padding: 4px 0; z-index: 3; }
+  .organ-node {
+    display: flex; align-items: center; gap: 4px;
+    background: rgba(20, 32, 46, 0.94); border: 1.5px solid #46617A; border-radius: 8px;
+    padding: 3px 4px;
+  }
+  .organ-node.selected {
+    border: 2px solid #FFD859; background: rgba(52, 68, 86, 0.96);
+    box-shadow: 0 0 10px rgba(255,216,89,0.5);
+  }
+  .organ-node img { width: 22px; height: 22px; object-fit: contain; flex-shrink: 0; }
+  .org-lbl { font-size: 10px; font-weight: 900; color: #F4F9FF; line-height: 1.05; }
+  .org-sub { font-size: 10px; font-weight: 700; color: #3AE8FF; line-height: 1; white-space: nowrap; }
+  .organ-node.selected .org-lbl { color: #FFD859; }
+
+  .pedestal-center {
+    position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .holo-lines {
+    position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;
+  }
+  .plant-3d { width: 64px; height: 64px; object-fit: contain; position: relative; z-index: 3; margin-bottom: -14px; filter: drop-shadow(0 0 12px rgba(58,232,255,0.45)); }
+  .holo-ped { width: 76px; height: 38px; object-fit: contain; position: relative; z-index: 2; }
+
+  /* COL DROITE : POP-OVER AVANT/APRÈS + SYNERGIES + VALIDATION */
+  .graft-pane {
+    background: #14202E; border: 1.5px solid #46617A; border-radius: 10px; padding: 6px 8px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 4px;
+  }
+  .donor-head {
+    background: #24384E; border: 1.5px solid #FFD859; border-radius: 8px; padding: 4px 6px;
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+  }
+  .donor-title { font-size: 10.5px; font-weight: 900; color: #FFD859; line-height: 1.1; }
+  .donor-cost { font-size: 10.5px; font-weight: 900; color: #3AE8FF; white-space: nowrap; }
+
+  .ba-table { display: flex; flex-direction: column; gap: 3px; }
+  .ba-row {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #1b2b3d; border-radius: 5px; padding: 2px 6px; font-size: 10px; font-weight: 800;
+  }
+  .ba-row .k { color: #C2D6EA; }
+  .ba-row .v { color: #F4F9FF; }
+  .ba-row .up { color: #74EC76; font-weight: 900; }
+
+  .syn-box { display: flex; flex-wrap: wrap; gap: 4px; }
+  .syn-chip {
+    padding: 2px 6px; border-radius: 999px; font-size: 10px; font-weight: 800;
+    background: rgba(95, 235, 195, 0.14); border: 1px solid #5FEBC3; color: #5FEBC3;
+    white-space: nowrap;
+  }
+
+  .btn-graft-cta {
+    width: 100%; height: 44px; border-radius: 10px;
+    background: linear-gradient(180deg, #6be373 0%, #49C652 52%, #39ad41 100%);
+    border: 2px solid #1E6624; border-bottom: 5px solid #247D2C;
+    color: #09240D; font-family: 'Montserrat', 'Arial Black', sans-serif; font-weight: 900;
+    font-size: 12px; display: flex; align-items: center; justify-content: center; gap: 5px;
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.45);
+  }
+
+  @media (min-width: 1100px) {
+    .modal { width: 1080px; height: 590px; padding: 14px 18px 16px; gap: 10px; }
+    .m-header { height: 52px; padding-bottom: 8px; }
+    .m-title { font-size: 23px; }
+    .m-title img { width: 32px; height: 32px; }
+    .tab { height: 38px; padding: 0 16px; font-size: 14px; }
+    .res-pill { height: 38px; padding: 3px 12px 3px 6px; }
+    .res-pill img { width: 24px; height: 24px; }
+    .res-pill span { font-size: 16px; }
+    .btn-close, .btn-close img { width: 42px; height: 42px; }
+
+    .lab-body { grid-template-columns: 220px 1fr 324px; gap: 12px; }
+    .plant-list { padding: 10px; gap: 8px; }
+    .col-lbl { font-size: 12px; }
+    .p-item { padding: 8px 10px; gap: 9px; }
+    .p-item img { width: 38px; height: 38px; }
+    .p-item-name { font-size: 14px; }
+
+    .stage-3d { padding: 12px; }
+    .explode-btn, .species-pill { font-size: 13px; padding: 5px 12px; }
+    .exploded-arena { grid-template-columns: 164px 1fr 164px; }
+    .organ-node { padding: 7px 9px; gap: 8px; }
+    .organ-node img { width: 34px; height: 34px; }
+    .org-lbl { font-size: 14px; }
+    .org-sub { font-size: 12px; }
+    .plant-3d { width: 136px; height: 136px; margin-bottom: -26px; }
+    .holo-ped { width: 168px; height: 84px; }
+
+    .graft-pane { padding: 12px; gap: 10px; }
+    .donor-head { padding: 9px 11px; }
+    .donor-title, .donor-cost { font-size: 14px; }
+    .ba-row { padding: 7px 10px; font-size: 13px; }
+    .syn-chip { font-size: 12px; padding: 4px 10px; }
+    .btn-graft-cta { height: 54px; font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="backdrop">
+  <div class="scrim"></div>
+  <section class="modal">
+    <img class="leaf-sprig" src="../../../assets_nano_banana_3/finaux/frames/Deco_LeafSprig_GW2.png" alt="">
+
+    <header class="m-header">
+      <div class="m-title font-cartoon txt-stroke">
+        <img src="../../../assets_nano_banana_3/finaux/icons/Icon_Hud_Labo.png" alt="">
+        <span>LABO D'ORGANES</span>
+      </div>
+      <div class="tabs">
+        <div class="tab active">🔧 Greffer</div>
+        <div class="tab">🧬 Gènes</div>
+        <div class="tab">✨ Fusion ???</div>
+      </div>
+      <div class="res-group">
+        <div class="res-pill"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_BrainCash.png" alt=""><span class="font-counter">367 $</span></div>
+        <div class="res-pill"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_OrganParts.png" alt=""><span class="font-counter" style="color:#3AE8FF">4</span></div>
+        <button class="btn-close"><img src="../../../assets_nano_banana_3/finaux/frames/Btn_GW2_Close.png" alt="X"></button>
+      </div>
+    </header>
+
+    <div class="lab-body">
+      <!-- COLONNE GAUCHE : LISTE PLANTES (ZÉRO TRONCATURE) -->
+      <aside class="plant-list">
+        <div class="col-lbl">MES PLANTES (5)</div>
+        <div class="p-item active"><img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_PistoSigma.png" alt=""><span class="p-item-name">Pisto-Sigma</span></div>
+        <div class="p-item"><img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_TournesolSkibidi.png" alt=""><span class="p-item-name">Tournesol Skibidi</span></div>
+        <div class="p-item"><img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_MentheChill.png" alt=""><span class="p-item-name">Menthe Chill</span></div>
+        <div class="p-item"><img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_CactusTungTung.png" alt=""><span class="p-item-name">Cactus TungTung</span></div>
+        <div class="p-item"><img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_ChampiAcide.png" alt=""><span class="p-item-name">Bio-Sigma #04 🧬</span></div>
+      </aside>
+
+      <!-- COLONNE CENTRE : VUE ÉCLATÉE 3D + 6 ORGANES COMPLETS -->
+      <main class="stage-3d">
+        <div class="stage-top">
+          <span class="explode-btn">🧩 Éclater 3D : ON</span>
+          <span class="species-pill">2/2 espèces ✓</span>
+        </div>
+
+        <div class="exploded-arena">
+          <svg class="holo-lines" viewBox="0 0 300 200" preserveAspectRatio="none">
+            <line x1="92" y1="30" x2="146" y2="56" stroke="#3AE8FF" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.8"/>
+            <line x1="92" y1="100" x2="142" y2="96" stroke="#3AE8FF" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.8"/>
+            <line x1="92" y1="170" x2="146" y2="120" stroke="#3AE8FF" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.8"/>
+            <line x1="208" y1="30" x2="156" y2="62" stroke="#3AE8FF" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.8"/>
+            <line x1="208" y1="100" x2="162" y2="96" stroke="#FFD859" stroke-width="2.2" stroke-dasharray="4 3"/>
+            <line x1="208" y1="170" x2="156" y2="138" stroke="#3AE8FF" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.8"/>
+          </svg>
+
+          <!-- 3 organes gauche -->
+          <div class="organ-col">
+            <div class="organ-node">
+              <img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Organ_Hat.png" alt="">
+              <div><div class="org-lbl">Coiffe</div><div class="org-sub">DoubleTir</div></div>
+            </div>
+            <div class="organ-node">
+              <img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Organ_Stem.png" alt="">
+              <div><div class="org-lbl">Tige</div><div class="org-sub">PV Nv.3</div></div>
+            </div>
+            <div class="organ-node">
+              <img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Organ_Core.png" alt="">
+              <div><div class="org-lbl">Cœur</div><div class="org-sub">Dégâts Nv.4</div></div>
+            </div>
+          </div>
+
+          <!-- Socle Holo + Plante -->
+          <div class="pedestal-center">
+            <img class="plant-3d" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_PistoSigma.png" alt="">
+            <img class="holo-ped" src="../../../assets_nano_banana_3/finaux/frames/HoloPedestal_GW2.png" alt="">
+          </div>
+
+          <!-- 3 organes droite -->
+          <div class="organ-col">
+            <div class="organ-node">
+              <img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Organ_Head.png" alt="">
+              <div><div class="org-lbl">Pétales</div><div class="org-sub">Gel ❄️</div></div>
+            </div>
+            <div class="organ-node selected">
+              <img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Organ_Limbs.png" alt="">
+              <div><div class="org-lbl">Bras</div><div class="org-sub" style="color:#FFD859">Cactus Nv.4</div></div>
+            </div>
+            <div class="organ-node">
+              <img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Organ_Base.png" alt="">
+              <div><div class="org-lbl">Racines</div><div class="org-sub">Or Nv.2</div></div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- COLONNE DROITE : AVANT/APRÈS + SYNERGIES + CTA ENCASTRÉ -->
+      <aside class="graft-pane">
+        <div class="donor-head">
+          <div class="donor-title">Bras : Cactus TungTung</div>
+          <div class="donor-cost">65 $ + 1 ⚙️</div>
+        </div>
+
+        <div class="ba-table">
+          <div class="ba-row"><span class="k">Dégâts</span><span class="v">25 → <b>34</b> <span class="up">(+9)</span></span></div>
+          <div class="ba-row"><span class="k">Cadence</span><span class="v">1.4 → <b>2.1/s</b> <span class="up">(+50%)</span></span></div>
+          <div class="ba-row"><span class="k">PV Max</span><span class="v">180 → <b>210</b> <span class="up">(+30)</span></span></div>
+          <div class="ba-row"><span class="k">Élément</span><span class="v">Neutre → <b style="color:#7CE6FF">Gel ❄️</b></span></div>
+        </div>
+
+        <div class="syn-box">
+          <span class="syn-chip">🔥❄️ Pyro-Cryo +18%</span>
+          <span class="syn-chip">☣️ Bio-Toxique +15%</span>
+        </div>
+
+        <button class="btn-graft-cta">🧬 GREFFER / FUSER</button>
+      </aside>
+    </div>
+  </section>
+</div>
+</body>
+</html>

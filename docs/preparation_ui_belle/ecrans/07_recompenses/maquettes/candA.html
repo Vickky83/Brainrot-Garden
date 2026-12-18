@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>07 — Récompenses & Rétention (Candidate A : GW2 Brainrot Premium)</title>
+<style>
+  :root {
+    --surface-primary: #1E3044;
+    --surface-inset: #14202E;
+    --surface-card: #24384E;
+    --border-outer: #A9BDC4;
+    --border-inner: #46617A;
+    --border-active: #FFD859;
+    --accent-cta: #49C652;
+    --accent-cta-deep: #247D2C;
+    --accent-active: #FFD859;
+    --accent-bio: #3AE8FF;
+    --text-primary: #F4F9FF;
+    --text-secondary: #C2D6EA;
+    --text-muted: #9EB8D1;
+    --text-on-green: #09240D;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100vw; height: 100vh; overflow: hidden;
+    font-family: 'Segoe UI', 'Plus Jakarta Sans', sans-serif;
+    background: #132219; color: var(--text-primary);
+    user-select: none;
+  }
+  .garden-bg {
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at 50% 25%, rgba(120,210,255,0.22), transparent 60%),
+                linear-gradient(180deg, #325C40 0%, #23462C 100%);
+  }
+  .lawn-grid {
+    position: absolute; left: 10%; right: 10%; top: 18%; bottom: 10%;
+    display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(5, 1fr); gap: 3px;
+    transform: perspective(900px) rotateX(18deg); opacity: 0.65; filter: blur(1px);
+  }
+  .lawn-tile { border-radius: 6px; background: #3E843A; }
+  .lawn-tile:nth-child(even) { background: #357532; }
+
+  .scrim {
+    position: fixed; inset: 0; z-index: 2;
+    background: rgba(10, 18, 28, 0.66);
+    display: flex; flex-direction: column; align-items: center;
+    padding: 8px 14px 12px; gap: 10px;
+  }
+
+  /* TopBar cible avec orbes en vol propre au-dessus du panneau (sans couper la bordure) */
+  .topbar-stage {
+    position: relative; z-index: 12;
+    width: min(940px, 95vw);
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+    flex-shrink: 0;
+  }
+  .orb-fly-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(20, 32, 46, 0.88);
+    border: 1.5px solid #FFD859; border-radius: 999px;
+    padding: 3px 10px; font-size: 11.5px; font-weight: 800; color: #FFE885;
+    white-space: nowrap;
+  }
+  .orb-fly-pill.cyan { border-color: #3AE8FF; color: #A6F4FF; }
+  .orb-fly-pill img { width: 18px; height: 18px; object-fit: contain; }
+
+  .topbar-target {
+    display: flex; align-items: center; gap: 10px;
+    background: linear-gradient(180deg, #263B52, #162332);
+    border: 2.5px solid var(--border-outer);
+    border-radius: 12px;
+    padding: 5px 12px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.55);
+  }
+  .tb-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--surface-inset);
+    border: 2px solid #46617A;
+    border-radius: 9px;
+    padding: 4px 10px;
+    font-family: 'Arial Black', sans-serif;
+    font-size: 15px;
+  }
+  .tb-badge img { width: 20px; height: 20px; object-fit: contain; }
+  .tb-badge.cash { border-color: #FFD859; color: #FFD859; box-shadow: 0 0 14px rgba(255,216,89,0.45); }
+  .tb-badge.organ { border-color: #3AE8FF; color: #3AE8FF; box-shadow: 0 0 14px rgba(58,232,255,0.42); }
+  .tb-badge.wave { border-color: #49C652; color: #F4F9FF; font-size: 13px; }
+  .gain-pop-chip {
+    background: #FFD859; color: #261606;
+    font-size: 11px; font-weight: 900; padding: 1px 7px; border-radius: 999px;
+    border: 1.5px solid #121E2A;
+  }
+  .gain-pop-chip.cyan { background: #3AE8FF; color: #062330; }
+
+  /* Panneau Récompenses Principal */
+  .reward-panel {
+    position: relative; z-index: 10;
+    width: min(940px, 95vw);
+    flex: 1; min-height: 0;
+    background: linear-gradient(180deg, #263B52 0%, #162332 100%);
+    border: 3px solid var(--border-outer);
+    border-radius: 16px;
+    box-shadow: 0 14px 36px rgba(6,12,20,0.75), inset 0 2px 0 rgba(255,255,255,0.22);
+    padding: 12px 16px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .leaf-tl { position: absolute; top: -10px; left: -8px; width: 40px; height: 40px; pointer-events: none; z-index: 6; }
+
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: linear-gradient(180deg, #28405A, #162433);
+    border: 2px solid #46617A; border-radius: 11px;
+    padding: 5px 12px; flex-shrink: 0;
+  }
+  .header-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .header-title-row img { width: 26px; height: 26px; object-fit: contain; }
+  .header-title {
+    font-family: 'Trebuchet MS', 'Arial Black', sans-serif;
+    font-weight: 900; font-size: 18px; color: #FFD859;
+    text-shadow: 0 2px 0 #121E2A; white-space: nowrap;
+  }
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .skip-pill {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    background: #33495F; border: 2px solid #A9BDC4; border-radius: 9px;
+    color: #F4F9FF; font-size: 12px; font-weight: 800; padding: 0 12px;
+    white-space: nowrap; height: 44px; cursor: pointer;
+    box-shadow: 0 3px 0 #121E2A;
+  }
+  .btn-close {
+    width: 44px; height: 44px; border: none; flex-shrink: 0; cursor: pointer;
+    background: url('../../../assets_nano_banana_3/finaux/frames/Btn_GW2_Close.png') center/contain no-repeat;
+    font-size: 0;
+  }
+
+  .reward-body {
+    flex: 1; min-height: 0;
+    display: grid; grid-template-columns: 1.46fr 0.84fr; gap: 12px;
+  }
+
+  .reveal-stage {
+    position: relative; overflow: hidden;
+    background: radial-gradient(circle at 50% 48%, #223B54 0%, #111C28 100%);
+    border: 2px solid #FFD859; border-radius: 12px;
+    padding: 9px 12px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+    min-height: 0;
+  }
+  .sunburst-spin {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 440px; height: 440px; opacity: 0.26; pointer-events: none; object-fit: contain;
+  }
+  .stage-top {
+    position: relative; z-index: 2;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .stage-kicker {
+    font-family: 'Arial Black', sans-serif; font-size: 13px; color: #FFD859;
+    text-shadow: 0 2px 0 #121E2A;
+  }
+  .capsule-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(58, 232, 255, 0.16); border: 1.5px solid #3AE8FF;
+    border-radius: 999px; padding: 3px 10px; font-size: 11.5px; font-weight: 800; color: #A6F4FF;
+  }
+  .capsule-pill img { width: 16px; height: 16px; object-fit: contain; }
+
+  .cards-3 {
+    position: relative; z-index: 2;
+    flex: 1; min-height: 0; padding-top: 6px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-items: stretch;
+  }
+  .reward-card {
+    position: relative;
+    background: linear-gradient(180deg, #283F58 0%, #172534 100%);
+    border-radius: 11px; padding: 8px 8px 7px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    text-align: center; gap: 4px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.45);
+  }
+  .reward-card.leg { border: 3px double #FFC32D; }
+  .reward-card.brainrot {
+    border: 3.5px solid #FF41D2;
+    box-shadow: 0 0 18px rgba(255,65,210,0.35), 0 0 0 2px #3AE8FF inset;
+    background: linear-gradient(180deg, #35234B 0%, #1A1B33 100%);
+  }
+  .reward-card.epique { border: 3px solid #B255FF; }
+
+  .card-badges-top {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+  }
+  .elem-dot {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: rgba(14,24,36,0.88); border-radius: 999px; padding: 2px 7px;
+    font-size: 11px; font-weight: 800; border: 1px solid #46617A;
+  }
+  .elem-dot img { width: 14px; height: 14px; }
+  .rarity-gem-sm { width: 22px; height: 22px; object-fit: contain; }
+
+  .card-portrait { width: 168px; height: 168px; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.45)); }
+  .card-name { font-family: 'Trebuchet MS', 'Arial Black', sans-serif; font-weight: 900; font-size: 15px; color: #F4F9FF; line-height: 1.1; }
+  .card-sub { font-size: 11.5px; color: var(--text-secondary); font-weight: 600; }
+  .rarity-word {
+    font-size: 11px; font-weight: 900; padding: 3px 9px; border-radius: 999px;
+    letter-spacing: 0.3px;
+  }
+  .rw-leg { background: rgba(255,195,45,0.2); border: 1px solid #FFC32D; color: #FFD859; }
+  .rw-br { background: rgba(255,65,210,0.25); border: 1px solid #FF41D2; color: #FF8AE8; }
+  .rw-ep { background: rgba(178,85,255,0.22); border: 1px solid #B255FF; color: #E0B0FF; }
+  .picked-ribbon {
+    position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+    background: #FFD859; color: #261606; font-size: 11px; font-weight: 900;
+    padding: 2px 9px; border-radius: 999px; border: 1.5px solid #121E2A; white-space: nowrap;
+  }
+
+  /* Colonne Droite */
+  .side-col {
+    display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-height: 0;
+  }
+  .inset-box {
+    background: var(--surface-inset); border: 2px solid var(--border-inner);
+    border-radius: 11px; padding: 9px 10px;
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .box-title {
+    font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
+    color: var(--text-muted); display: flex; justify-content: space-between;
+  }
+  .popups-stack { display: flex; flex-direction: column; gap: 6px; }
+  .gain-popup {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #24384E; border: 1.5px solid #46617A; border-radius: 8px;
+    padding: 6px 9px;
+  }
+  .gain-left { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 800; }
+  .gain-left img { width: 20px; height: 20px; object-fit: contain; }
+  .gain-val { font-family: 'Arial Black', sans-serif; font-size: 14px; }
+  .val-gold { color: #FFD859; }
+  .val-cyan { color: #3AE8FF; }
+  .val-green { color: #74EC76; }
+
+  .orb-arc-card {
+    background: linear-gradient(180deg, #1A2F44, #12202E);
+    border: 1.5px solid #3AE8FF;
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .orb-arc-card img { width: 28px; height: 28px; object-fit: contain; flex-shrink: 0; }
+  .arc-info { font-size: 11.5px; color: var(--text-secondary); line-height: 1.25; }
+  .arc-info strong { color: #FFD859; }
+
+  .retention-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .ret-mini {
+    background: #1E3145; border: 1.5px solid #46617A; border-radius: 8px;
+    padding: 7px 8px; display: flex; flex-direction: column; gap: 3px;
+  }
+  .ret-mini.ready { border-color: #FFD859; background: #263A4E; }
+  .ret-k { font-size: 11px; font-weight: 800; color: #FFD859; display: flex; align-items: center; gap: 4px; }
+  .ret-k img { width: 15px; height: 15px; }
+  .ret-v { font-size: 12.5px; font-weight: 800; color: #F4F9FF; }
+  .ret-sub { font-size: 11px; color: var(--text-secondary); }
+  .days-pips { display: flex; gap: 3px; margin-top: 2px; }
+  .dpip { flex: 1; height: 5px; border-radius: 99px; background: #35506B; }
+  .dpip.done { background: #49C652; }
+  .dpip.now { background: #FFD859; }
+
+  .footer-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
+  }
+  .orb-legend {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: var(--surface-inset); border: 1.5px solid #46617A; border-radius: 9px;
+    padding: 7px 12px; font-size: 12px; font-weight: 700; color: var(--text-secondary);
+  }
+  .orb-legend img { width: 18px; height: 18px; }
+  .cta-claim {
+    height: 46px; min-width: 260px; padding: 0 22px;
+    border-radius: 11px; border: 2px solid #121E2A;
+    background: linear-gradient(180deg, #6CE175 0%, #49C652 55%, #39AA42 100%);
+    color: var(--text-on-green); font-family: 'Arial Black', sans-serif; font-size: 15px; font-weight: 900;
+    box-shadow: 0 5px 0 #247D2C, inset 0 2px 0 rgba(255,255,255,0.45);
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    cursor: pointer; white-space: nowrap;
+  }
+
+  /* Mobile 800x360 : ZERO texte < 10.5px, cibles >= 44px, grands portraits >= 76px */
+  @media (max-width: 900px), (max-height: 450px) {
+    .scrim { padding: 4px 8px 5px; gap: 4px; }
+    .topbar-stage { gap: 8px; }
+    .orb-fly-pill { font-size: 10.5px; padding: 2px 8px; }
+    .orb-fly-pill img { width: 14px; height: 14px; }
+    .topbar-target { padding: 3px 8px; gap: 6px; border-radius: 9px; }
+    .tb-badge { padding: 2px 7px; font-size: 12px; gap: 4px; }
+    .tb-badge img { width: 15px; height: 15px; }
+    .tb-badge.wave { font-size: 11px; }
+    .gain-pop-chip { font-size: 10.5px; padding: 0 5px; }
+
+    .reward-panel { width: 98vw; padding: 5px 9px 6px; gap: 4px; border-radius: 12px; }
+    .leaf-tl { width: 26px; height: 26px; top: -6px; left: -6px; }
+    .panel-header { padding: 2px 8px; }
+    .header-title-row img { width: 19px; height: 19px; }
+    .header-title { font-size: 13.5px; }
+    .skip-pill { font-size: 11px; padding: 0 10px; height: 44px; }
+    .btn-close { width: 44px; height: 44px; }
+
+    .reward-body { gap: 7px; grid-template-columns: 1.44fr 0.86fr; }
+    .reveal-stage { padding: 4px 7px; gap: 2px; }
+    .stage-kicker { font-size: 10.5px; }
+    .capsule-pill { font-size: 10.5px; padding: 1px 7px; }
+    .cards-3 { gap: 5px; padding-top: 5px; }
+    .reward-card { padding: 4px 4px 3px; gap: 2px; border-radius: 8px; }
+    .card-portrait { width: 78px; height: 78px; }
+    .card-name { font-size: 11px; }
+    .card-sub { display: none; }
+    .rarity-word { font-size: 10.5px; padding: 1px 6px; }
+    .rarity-gem-sm { width: 16px; height: 16px; }
+    .elem-dot { font-size: 10.5px; padding: 1px 5px; }
+    .elem-dot img { width: 12px; height: 12px; }
+    .picked-ribbon { font-size: 10.5px; top: -8px; padding: 1px 6px; }
+
+    .side-col { gap: 4px; }
+    .inset-box { padding: 4px 6px; gap: 3px; border-radius: 8px; }
+    .box-title { font-size: 10.5px; }
+    .popups-stack { gap: 2px; }
+    .gain-popup { padding: 2px 6px; }
+    .gain-left { font-size: 10.5px; gap: 5px; }
+    .gain-left img { width: 15px; height: 15px; }
+    .gain-val { font-size: 11.5px; }
+    .orb-arc-card { display: none; }
+
+    .retention-grid { gap: 5px; }
+    .ret-mini { padding: 3px 5px; gap: 1px; }
+    .ret-k { font-size: 10.5px; }
+    .ret-k img { width: 13px; height: 13px; }
+    .ret-v { font-size: 11px; }
+    .ret-sub { font-size: 10.5px; line-height: 1.1; }
+    .days-pips { display: none; }
+    .ret-note-desktop { display: none; }
+
+    .orb-legend { padding: 5px 9px; font-size: 10.5px; }
+    .orb-legend img { width: 15px; height: 15px; }
+    .cta-claim { height: 44px; min-width: 195px; font-size: 12.5px; box-shadow: 0 3px 0 #247D2C; }
+  }
+</style>
+</head>
+<body>
+  <div class="garden-bg" aria-hidden="true">
+    <div class="lawn-grid" id="lawnGrid"></div>
+  </div>
+
+  <div class="scrim">
+    <div class="topbar-stage">
+      <div class="orb-fly-pill">
+        <img src="../../../assets_nano_banana_3/finaux/icons/Icon_OrbeSolaire.png" alt="" />
+        <span>Envol vers HUD ↗</span>
+      </div>
+
+      <div class="topbar-target">
+        <div class="tb-badge cash">
+          <img src="../../../assets_nano_banana_3/finaux/icons/Icon_BrainCash.png" alt="" />
+          <span>425 $</span>
+          <span class="gain-pop-chip">+180 $</span>
+        </div>
+        <div class="tb-badge organ">
+          <img src="../../../assets_nano_banana_3/finaux/icons/Icon_OrganParts.png" alt="" />
+          <span>5 ⚙️</span>
+          <span class="gain-pop-chip cyan">+2</span>
+        </div>
+        <div class="tb-badge wave">
+          <img src="../../../assets_nano_banana_3/finaux/icons/Icon_Vague.png" alt="" />
+          <span>VAGUE 10</span>
+        </div>
+      </div>
+
+      <div class="orb-fly-pill cyan">
+        <img src="../../../assets_nano_banana_3/finaux/icons/Icon_OrganParts.png" alt="" />
+        <span>↖ Orbes aimantées</span>
+      </div>
+    </div>
+
+    <main class="reward-panel" role="dialog" aria-label="Récompenses et Rétention">
+      <img class="leaf-tl" src="../../../assets_nano_banana_3/finaux/frames/Deco_LeafSprig_GW2.png" alt="" />
+
+      <header class="panel-header">
+        <div class="header-title-row">
+          <img src="../../../assets_nano_banana_3/finaux/icons/Icon_CapsuleRare.png" alt="" />
+          <div class="header-title">RÉCOMPENSES — COFFRE BOSS & CAPSULE RARE</div>
+        </div>
+        <div class="header-actions">
+          <button class="skip-pill">👆 1 Tap : Passer</button>
+          <button class="btn-close" aria-label="Fermer">X</button>
+        </div>
+      </header>
+
+      <section class="reward-body">
+        <div class="reveal-stage">
+          <img class="sunburst-spin" src="../../../assets_nano_banana_3/finaux/frames/Deco_Sunburst_GW2.png" alt="" />
+          <div class="stage-top">
+            <span class="stage-kicker">👑 COFFRE BOSS — CHOISIS 1 GRAINE PARMI 3</span>
+            <span class="capsule-pill">
+              <img src="../../../assets_nano_banana_3/finaux/icons/Icon_CapsuleRare.png" alt="" />
+              <span>Capsule Rare +1</span>
+            </span>
+          </div>
+
+          <div class="cards-3">
+            <article class="reward-card leg">
+              <div class="card-badges-top">
+                <span class="elem-dot"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Feu.png" alt="" />Feu</span>
+                <img class="rarity-gem-sm" src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Legendaire.png" alt="Légendaire" />
+              </div>
+              <img class="card-portrait" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_BombaBrainrot.png" alt="Bomba Brainrot" />
+              <div>
+                <div class="card-name">Bomba Brainrot</div>
+                <div class="card-sub">300 $ · Zone AoE</div>
+              </div>
+              <span class="rarity-word rw-leg">✦ LÉGENDAIRE</span>
+            </article>
+
+            <article class="reward-card brainrot">
+              <span class="picked-ribbon">✓ CHOISIE</span>
+              <div class="card-badges-top">
+                <span class="elem-dot"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Brainrot.png" alt="" />Brainrot</span>
+                <img class="rarity-gem-sm" src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Brainrot.png" alt="Brainrot" />
+              </div>
+              <img class="card-portrait" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_DragonfruitOmega.png" alt="Dragonfruit Oméga" />
+              <div>
+                <div class="card-name">Dragonfruit Oméga</div>
+                <div class="card-sub">460 $ · Tir Oméga</div>
+              </div>
+              <span class="rarity-word rw-br">⚡ BRAINROT</span>
+            </article>
+
+            <article class="reward-card epique">
+              <div class="card-badges-top">
+                <span class="elem-dot"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Gel.png" alt="" />Gel</span>
+                <img class="rarity-gem-sm" src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Epique.png" alt="Épique" />
+              </div>
+              <img class="card-portrait" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_LotusCristal.png" alt="Lotus Cristal" />
+              <div>
+                <div class="card-name">Lotus Cristal</div>
+                <div class="card-sub">340 $ · Prisme Gel</div>
+              </div>
+              <span class="rarity-word rw-ep">⬢ ÉPIQUE</span>
+            </article>
+          </div>
+        </div>
+
+        <div class="side-col">
+          <div class="inset-box">
+            <div class="box-title">
+              <span>Popups de gains</span>
+              <span>Butin vague</span>
+            </div>
+            <div class="popups-stack">
+              <div class="gain-popup">
+                <span class="gain-left"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_BrainCash.png" alt="" />BrainCash</span>
+                <span class="gain-val val-gold">+180 $</span>
+              </div>
+              <div class="gain-popup">
+                <span class="gain-left"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_OrganParts.png" alt="" />OrganParts</span>
+                <span class="gain-val val-cyan">+2 ⚙️</span>
+              </div>
+              <div class="gain-popup">
+                <span class="gain-left"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_CoupDeJus.png" alt="" />Coup de Jus</span>
+                <span class="gain-val val-green">100 % PRÊT</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="orb-arc-card">
+            <img src="../../../assets_nano_banana_3/finaux/icons/Icon_OrbeSolaire.png" alt="" />
+            <div class="arc-info">
+              <strong>Orbes aimantées !</strong> Envol automatique vers tes compteurs du haut dès la fin de vague.
+            </div>
+          </div>
+
+          <div class="inset-box" style="flex:1;justify-content:space-between;">
+            <div class="box-title">
+              <span>Rétention Jardin</span>
+              <span>Bonus actifs</span>
+            </div>
+            <div class="retention-grid">
+              <div class="ret-mini ready">
+                <div class="ret-k"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_Hud_Bonus.png" alt="" />Jour 5 / 7</div>
+                <div class="ret-v">+150 $ Prêt</div>
+                <div class="ret-sub">J7 : Coffre Mythique</div>
+                <div class="days-pips">
+                  <span class="dpip done"></span><span class="dpip done"></span><span class="dpip done"></span><span class="dpip done"></span><span class="dpip now"></span><span class="dpip"></span><span class="dpip"></span>
+                </div>
+              </div>
+              <div class="ret-mini">
+                <div class="ret-k"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_OrbeSolaire.png" alt="" />Hors-Ligne</div>
+                <div class="ret-v">4h 20m / 8h</div>
+                <div class="ret-sub">+240 $ · +1 ⚙️</div>
+                <div class="days-pips">
+                  <span class="dpip done"></span><span class="dpip done"></span><span class="dpip done"></span><span class="dpip"></span><span class="dpip"></span>
+                </div>
+              </div>
+            </div>
+            <div class="ret-note-desktop" style="background:#1A2B3D;border:1px solid #35506B;border-radius:7px;padding:6px 8px;font-size:11.5px;color:#C2D6EA;">
+              <strong style="color:#FFD859;">Prestige R0 → R1 :</strong> +25 % BrainCash · +5 % chance rareté.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer-bar">
+        <div class="orb-legend">
+          <img src="../../../assets_nano_banana_3/finaux/icons/Icon_OrbeSolaire.png" alt="" />
+          <span><strong>Orbes aimantées !</strong> Envol vers le HUD · Touchez n’importe où pour passer</span>
+        </div>
+        <button class="cta-claim">✓ RÉCLAMER LA RÉCOMPENSE</button>
+      </footer>
+    </main>
+  </div>
+  <script>
+    const grid = document.getElementById('lawnGrid');
+    for (let i = 0; i < 45; i++) {
+      const d = document.createElement('div');
+      d.className = 'lawn-tile';
+      grid.appendChild(d);
+    }
+  </script>
+</body>
+</html>

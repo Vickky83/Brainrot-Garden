@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>07 — Récompenses & Rétention (Candidate B : Brainrot Pop / Frutiger Aero)</title>
+<style>
+  :root {
+    --border-inner: rgba(142, 232, 255, 0.55);
+    --text-primary: #F4FBFF;
+    --text-secondary: #C8EEFF;
+    --text-muted: #9ACDE6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100vw; height: 100vh; overflow: hidden;
+    font-family: 'Segoe UI', 'Plus Jakarta Sans', sans-serif;
+    background: #0A2538; color: var(--text-primary);
+    user-select: none;
+  }
+  .aero-bg {
+    position: fixed; inset: 0;
+    background:
+      url('../../../assets_nano_banana_3/finaux/frutiger_aero/Bg_Frutiger_CausticWater.png') center/cover no-repeat,
+      linear-gradient(180deg, #1989B8 0%, #0D4B6E 100%);
+  }
+  .scrim {
+    position: fixed; inset: 0; z-index: 2;
+    background: radial-gradient(circle at 50% 35%, rgba(71, 240, 200, 0.16), rgba(6, 22, 38, 0.65));
+    display: flex; flex-direction: column; align-items: center;
+    padding: 8px 14px 12px; gap: 10px;
+  }
+  .side-arc-svg { position: fixed; inset: 0; pointer-events: none; z-index: 9; }
+  .orb-dot-fly {
+    position: fixed; width: 22px; height: 22px; pointer-events: none; z-index: 11;
+    filter: drop-shadow(0 0 6px rgba(255,216,89,0.9));
+  }
+  .orb-dot-fly.cyan { filter: drop-shadow(0 0 6px rgba(71,240,200,0.9)); }
+
+  .topbar-aero {
+    position: relative; z-index: 12;
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(14, 43, 66, 0.88);
+    backdrop-filter: blur(10px);
+    border: 2px solid rgba(255,255,255,0.78);
+    border-radius: 999px; padding: 5px 14px;
+    box-shadow: 0 6px 20px rgba(0, 184, 255, 0.25);
+    flex-shrink: 0;
+  }
+  .tb-pill {
+    position: relative; display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(9, 28, 44, 0.90);
+    border: 1.5px solid rgba(142,232,255,0.55); border-radius: 999px;
+    padding: 4px 10px; font-family: 'Arial Black', sans-serif; font-size: 14px;
+  }
+  .tb-pill img { width: 19px; height: 19px; object-fit: contain; }
+  .tb-pill.cash { border-color: #FFD859; color: #FFD859; box-shadow: 0 0 12px rgba(255,216,89,0.4); }
+  .tb-pill.organ { border-color: #00B8FF; color: #4DD2FF; box-shadow: 0 0 12px rgba(0,184,255,0.4); }
+  .pulse-cap {
+    background: #47F0C8; color: #062638; font-size: 10px; font-weight: 900;
+    padding: 1px 6px; border-radius: 999px; border: 1.5px solid #FFFFFF; margin-left: 2px;
+  }
+
+  .glass-board {
+    position: relative; z-index: 10;
+    width: min(940px, 93vw); flex: 1; min-height: 0;
+    background: linear-gradient(180deg, rgba(22,74,112,0.90), rgba(10,34,54,0.92));
+    backdrop-filter: blur(10px);
+    border: 2px solid rgba(255,255,255,0.78); border-radius: 18px;
+    box-shadow: 0 14px 36px rgba(3,15,28,0.68), inset 0 2px 0 rgba(255,255,255,0.45);
+    padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden;
+  }
+  .bubbles-tl { position: absolute; top: -6px; left: -6px; width: 64px; height: 64px; opacity: 0.72; pointer-events: none; }
+
+  .board-head {
+    position: relative; z-index: 2;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: rgba(9,28,44,0.88); border: 1.5px solid rgba(217,247,255,0.65);
+    border-radius: 13px; padding: 6px 12px; flex-shrink: 0;
+  }
+  .head-l { display: flex; align-items: center; gap: 8px; }
+  .head-l img { width: 26px; height: 26px; object-fit: contain; }
+  .head-title { font-family: 'Trebuchet MS', 'Arial Black', sans-serif; font-weight: 900; font-size: 18px; color: #F4FBFF; }
+  .skip-chip {
+    background: rgba(18,58,88,0.9); border: 1.5px solid #D9F7FF; border-radius: 999px;
+    padding: 5px 11px; font-size: 11.5px; font-weight: 800; color: #C8EEFF;
+  }
+  .btn-x {
+    width: 44px; height: 44px; border-radius: 999px; border: 2px solid #FFD6DC;
+    background: linear-gradient(180deg, #FF707A, #D84852 60%, #9E242E);
+    color: #FFFFFF; font-family: 'Arial Black', sans-serif; font-size: 16px; cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .board-grid {
+    position: relative; z-index: 2;
+    flex: 1; min-height: 0;
+    display: grid; grid-template-columns: 1.42fr 0.88fr; gap: 12px;
+  }
+
+  .aero-reveal {
+    position: relative; overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, rgba(0,184,255,0.22), rgba(9,28,44,0.92));
+    border: 2px solid #47F0C8; border-radius: 14px; padding: 10px 12px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-height: 0;
+  }
+  .sun-bg {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+    width: 420px; height: 420px; opacity: 0.25; pointer-events: none;
+  }
+  .reveal-top { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; }
+  .reveal-kicker { font-family: 'Arial Black', sans-serif; font-size: 13px; color: #FFD859; }
+  .cap-tag {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(71,240,200,0.18); border: 1.5px solid #47F0C8; border-radius: 999px;
+    padding: 3px 9px; font-size: 11px; font-weight: 800; color: #B9FFF0;
+  }
+  .cap-tag img { width: 15px; height: 15px; }
+
+  .cards-row {
+    position: relative; z-index: 2; flex: 1; min-height: 0;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  }
+  .a-card {
+    position: relative;
+    background: rgba(16,52,80,0.88);
+    border-radius: 13px; padding: 10px 8px 8px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    text-align: center; gap: 6px;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.28);
+  }
+  .a-card.leg { border: 2.5px double #FFC32D; }
+  .a-card.br {
+    border: 3px solid #FF5EE0;
+    box-shadow: 0 0 18px rgba(71,240,200,0.35), inset 0 0 0 2px #47F0C8;
+    background: linear-gradient(180deg, rgba(48,28,84,0.92), rgba(14,38,66,0.95));
+  }
+  .a-card.ep { border: 2.5px solid #CA85FF; }
+  .pick-tag {
+    position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+    background: #47F0C8; color: #062638; font-size: 10.5px; font-weight: 900;
+    padding: 2px 9px; border-radius: 999px; border: 1.5px solid #FFFFFF; white-space: nowrap;
+  }
+  .c-head { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+  .c-elem {
+    display: inline-flex; align-items: center; gap: 3px;
+    background: rgba(9,28,44,0.88); border: 1px solid rgba(142,232,255,0.45);
+    border-radius: 999px; padding: 2px 6px; font-size: 10.5px; font-weight: 800;
+  }
+  .c-elem img { width: 14px; height: 14px; }
+  .c-gem { width: 22px; height: 22px; }
+  .c-img { width: 116px; height: 116px; object-fit: contain; }
+  .c-name { font-family: 'Trebuchet MS', 'Arial Black', sans-serif; font-weight: 900; font-size: 15px; color: #F4FBFF; line-height: 1.1; }
+  .c-sub { font-size: 11px; color: var(--text-secondary); font-weight: 600; }
+  .c-rar { font-size: 11px; font-weight: 900; padding: 3px 9px; border-radius: 999px; }
+
+  .side-stack { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .aero-box {
+    background: rgba(9,28,44,0.90); border: 1.5px solid var(--border-inner);
+    border-radius: 13px; padding: 9px 10px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .box-h { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; display: flex; justify-content: space-between; }
+  .pop-item {
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(16,52,80,0.86); border: 1px solid rgba(217,247,255,0.35);
+    border-radius: 9px; padding: 6px 9px;
+  }
+  .pop-l { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 800; }
+  .pop-l img { width: 20px; height: 20px; }
+  .pop-r { font-family: 'Arial Black', sans-serif; font-size: 14px; }
+
+  .orb-arc-card {
+    background: rgba(9,28,44,0.88);
+    border: 1.5px solid #47F0C8;
+    border-radius: 12px; padding: 7px 9px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .arc-mini-svg { width: 78px; height: 40px; flex-shrink: 0; }
+  .arc-info { font-size: 11px; color: var(--text-secondary); line-height: 1.25; }
+  .arc-info strong { color: #47F0C8; }
+
+  .ret-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .ret-card {
+    background: rgba(16,52,80,0.86); border: 1.5px solid rgba(142,232,255,0.45);
+    border-radius: 9px; padding: 7px 8px; display: flex; flex-direction: column; gap: 3px;
+  }
+  .ret-card.gold { border-color: #FFD859; }
+  .ret-t { font-size: 11px; font-weight: 800; color: #FFD859; display: flex; align-items: center; gap: 4px; }
+  .ret-t img { width: 15px; height: 15px; }
+  .ret-m { font-size: 12.5px; font-weight: 800; color: #F4FBFF; }
+  .ret-s { font-size: 10.5px; color: #C8EEFF; }
+  .days-pips { display: flex; gap: 3px; margin-top: 2px; }
+  .dpip { flex: 1; height: 5px; border-radius: 99px; background: rgba(142,232,255,0.22); }
+  .dpip.done { background: #47F0C8; }
+  .dpip.now { background: #FFD859; }
+
+  .foot-row {
+    position: relative; z-index: 2;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
+  }
+  .arc-chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: rgba(9,28,44,0.88); border: 1.5px solid rgba(142,232,255,0.5);
+    border-radius: 999px; padding: 6px 12px; font-size: 11.5px; font-weight: 700; color: #C8EEFF;
+  }
+  .arc-chip img { width: 18px; height: 18px; }
+  .aqua-claim {
+    height: 46px; min-width: 250px; padding: 0 22px; border-radius: 999px;
+    border: 2px solid #FFFFFF;
+    background: linear-gradient(180deg, #B9FFF0 0%, #47F0C8 48%, #13B896 100%);
+    color: #062638; font-family: 'Arial Black', sans-serif; font-size: 15px; font-weight: 900;
+    box-shadow: 0 5px 0 #0A7E66, 0 6px 16px rgba(71,240,200,0.35);
+    cursor: pointer; white-space: nowrap;
+  }
+
+  @media (max-width: 900px), (max-height: 450px) {
+    .scrim { padding: 4px 8px 6px; gap: 4px; }
+    .topbar-aero { padding: 3px 10px; gap: 6px; }
+    .tb-pill { padding: 2px 8px; font-size: 11.5px; gap: 4px; }
+    .tb-pill img { width: 14px; height: 14px; }
+    .pulse-cap { font-size: 9px; padding: 0 4px; }
+
+    .glass-board { width: 97vw; padding: 5px 9px 7px; gap: 4px; border-radius: 14px; }
+    .bubbles-tl { width: 40px; height: 40px; }
+    .board-head { padding: 2px 8px; border-radius: 10px; }
+    .head-l img { width: 19px; height: 19px; }
+    .head-title { font-size: 13.5px; }
+    .skip-chip { font-size: 10px; padding: 3px 8px; }
+    .btn-x { width: 40px; height: 40px; font-size: 14px; }
+
+    .board-grid { gap: 7px; grid-template-columns: 1.40fr 0.90fr; }
+    .aero-reveal { padding: 5px 7px; gap: 4px; }
+    .reveal-kicker { font-size: 10.5px; }
+    .cap-tag { font-size: 10px; padding: 2px 6px; }
+    .cards-row { gap: 5px; }
+    .a-card { padding: 4px 4px 3px; gap: 1px; border-radius: 9px; }
+    .c-img { width: 46px; height: 46px; }
+    .c-name { font-size: 11px; }
+    .c-sub { display: none; }
+    .c-rar { font-size: 9.5px; padding: 1px 5px; }
+    .c-gem { width: 15px; height: 15px; }
+    .c-elem { font-size: 9.5px; padding: 1px 4px; }
+    .pick-tag { font-size: 9px; top: -7px; padding: 1px 5px; }
+
+    .side-stack { gap: 4px; }
+    .aero-box { padding: 4px 6px; gap: 3px; border-radius: 9px; }
+    .box-h { font-size: 9.5px; }
+    .pop-item { padding: 2px 6px; }
+    .pop-l { font-size: 10.5px; }
+    .pop-l img { width: 14px; height: 14px; }
+    .pop-r { font-size: 11px; }
+    .orb-arc-card { display: none; }
+
+    .ret-row { gap: 5px; }
+    .ret-card { padding: 4px 6px; gap: 1px; }
+    .ret-t { font-size: 9.5px; }
+    .ret-t img { width: 12px; height: 12px; }
+    .ret-m { font-size: 10.5px; }
+    .ret-s { font-size: 9.5px; line-height: 1.1; }
+    .days-pips { display: none; }
+    .ret-note-desktop { display: none; }
+
+    .arc-chip { padding: 4px 9px; font-size: 10px; }
+    .arc-chip img { width: 14px; height: 14px; }
+    .aqua-claim { height: 44px; min-width: 190px; font-size: 12.5px; box-shadow: 0 3px 0 #0A7E66; }
+  }
+</style>
+</head>
+<body>
+  <div class="aero-bg" aria-hidden="true"></div>
+  <div class="scrim">
+    <svg class="side-arc-svg" viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M 16 330 Q 12 20 270 22" fill="none" stroke="#FFD859" stroke-width="3" stroke-dasharray="6 5" opacity="0.90" />
+      <path d="M 984 310 Q 988 20 535 22" fill="none" stroke="#47F0C8" stroke-width="3" stroke-dasharray="6 5" opacity="0.92" />
+    </svg>
+    <img class="orb-dot-fly" style="left:1.5%; top:24%;" src="../../../assets_nano_banana_3/finaux/icons/Icon_OrbeSolaire.png" alt="" />
+    <img class="orb-dot-fly cyan" style="right:1.5%; top:24%;" src="../../../assets_nano_banana_3/finaux/icons/Icon_OrganParts.png" alt="" />
+    <div class="topbar-aero">
+      <div class="tb-pill cash">
+        <img src="../../../assets_nano_banana_3/finaux/icons/Icon_BrainCash.png" alt="" />
+        <span>425 $</span>
+        <span class="pulse-cap">≤1.26×</span>
+      </div>
+      <div class="tb-pill organ">
+        <img src="../../../assets_nano_banana_3/finaux/icons/Icon_OrganParts.png" alt="" />
+        <span>5 ⚙️</span>
+        <span class="pulse-cap">≤1.26×</span>
+      </div>
+      <div class="tb-pill" style="color:#F4FBFF;font-size:12px;">
+        <img src="../../../assets_nano_banana_3/finaux/icons/Icon_Vague.png" alt="" />
+        <span>VAGUE 10 TERMINÉE</span>
+      </div>
+    </div>
+
+    <main class="glass-board" role="dialog" aria-label="Récompenses Frutiger Aero">
+      <img class="bubbles-tl" src="../../../assets_nano_banana_3/finaux/frutiger_aero/Deco_Frutiger_Bubbles.png" alt="" />
+      <header class="board-head">
+        <div class="head-l">
+          <img src="../../../assets_nano_banana_3/finaux/icons/Icon_CapsuleRare.png" alt="" />
+          <div class="head-title">RÉCOMPENSES — COFFRE BOSS & CAPSULE RARE</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="skip-chip">👆 1 Tap pour passer</span>
+          <button class="btn-x" aria-label="Fermer">X</button>
+        </div>
+      </header>
+
+      <section class="board-grid">
+        <div class="aero-reveal">
+          <img class="sun-bg" src="../../../assets_nano_banana_3/finaux/frames/Deco_Sunburst_GW2.png" alt="" />
+          <div class="reveal-top">
+            <span class="reveal-kicker">👑 COFFRE BOSS — 1 PARMI 3</span>
+            <span class="cap-tag"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_CapsuleRare.png" alt="" />Capsule Rare +1</span>
+          </div>
+          <div class="cards-row">
+            <article class="a-card leg">
+              <div class="c-head">
+                <span class="c-elem"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Feu.png" alt="" />Feu</span>
+                <img class="c-gem" src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Legendaire.png" alt="" />
+              </div>
+              <img class="c-img" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_BombaBrainrot.png" alt="" />
+              <div>
+                <div class="c-name">Bomba Brainrot</div>
+                <div class="c-sub">Pose 300 $ · Zone AoE</div>
+              </div>
+              <span class="c-rar" style="background:rgba(255,195,45,0.2);border:1px solid #FFC32D;color:#FFD859;">✦ LÉGENDAIRE</span>
+            </article>
+            <article class="a-card br">
+              <span class="pick-tag">✓ CHOISIE</span>
+              <div class="c-head">
+                <span class="c-elem"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Brainrot.png" alt="" />Brainrot</span>
+                <img class="c-gem" src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Brainrot.png" alt="" />
+              </div>
+              <img class="c-img" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_DragonfruitOmega.png" alt="" />
+              <div>
+                <div class="c-name">Dragonfruit Oméga</div>
+                <div class="c-sub">Pose 460 $ · Tir Oméga</div>
+              </div>
+              <span class="c-rar" style="background:rgba(255,94,224,0.25);border:1px solid #FF5EE0;color:#FFB2F0;">⚡ BRAINROT</span>
+            </article>
+            <article class="a-card ep">
+              <div class="c-head">
+                <span class="c-elem"><img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Gel.png" alt="" />Gel</span>
+                <img class="c-gem" src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Epique.png" alt="" />
+              </div>
+              <img class="c-img" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_LotusCristal.png" alt="" />
+              <div>
+                <div class="c-name">Lotus Cristal</div>
+                <div class="c-sub">Pose 340 $ · Prisme Gel</div>
+              </div>
+              <span class="c-rar" style="background:rgba(202,133,255,0.2);border:1px solid #CA85FF;color:#E5C2FF;">⬢ ÉPIQUE</span>
+            </article>
+          </div>
+        </div>
+
+        <div class="side-stack">
+          <div class="aero-box">
+            <div class="box-h"><span>Popups gains</span><span>Vague 10</span></div>
+            <div class="pop-item">
+              <span class="pop-l"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_BrainCash.png" alt="" />BrainCash</span>
+              <span class="pop-r" style="color:#FFD859;">+180 $</span>
+            </div>
+            <div class="pop-item">
+              <span class="pop-l"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_OrganParts.png" alt="" />OrganParts</span>
+              <span class="pop-r" style="color:#4DD2FF;">+2 ⚙️</span>
+            </div>
+            <div class="pop-item">
+              <span class="pop-l"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_CoupDeJus.png" alt="" />Coup de Jus</span>
+              <span class="pop-r" style="color:#47F0C8;">100 % PRÊT</span>
+            </div>
+          </div>
+
+          <div class="orb-arc-card">
+            <svg class="arc-mini-svg" viewBox="0 0 80 42">
+              <path d="M 8 36 Q 40 2 72 10" fill="none" stroke="#47F0C8" stroke-width="2.5" stroke-dasharray="4 3" />
+              <circle cx="8" cy="36" r="4" fill="#FFD859" />
+              <circle cx="42" cy="14" r="5" fill="#47F0C8" />
+              <circle cx="72" cy="10" r="6" fill="#47F0C8" opacity="0.45" />
+            </svg>
+            <div class="arc-info">
+              <strong>Trajectoire orbes :</strong> arc <strong>2.20 st</strong> aimanté vers TopBar, impact <strong>≤ 1.26×</strong>.
+            </div>
+          </div>
+
+          <div class="aero-box" style="flex:1;justify-content:space-between;">
+            <div class="box-h"><span>Rétention Jardin</span><span>Actifs</span></div>
+            <div class="ret-row">
+              <div class="ret-card gold">
+                <div class="ret-t"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_Hud_Bonus.png" alt="" />Jour 5/7</div>
+                <div class="ret-m">+150 $ Prêt</div>
+                <div class="ret-s">J7 : Mythique</div>
+                <div class="days-pips">
+                  <span class="dpip done"></span><span class="dpip done"></span><span class="dpip done"></span><span class="dpip done"></span><span class="dpip now"></span><span class="dpip"></span><span class="dpip"></span>
+                </div>
+              </div>
+              <div class="ret-card">
+                <div class="ret-t" style="color:#4DD2FF;"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_OrbeSolaire.png" alt="" />Hors-Ligne</div>
+                <div class="ret-m">4h 20m / 8h</div>
+                <div class="ret-s">+240 $ · +1 ⚙️</div>
+                <div class="days-pips">
+                  <span class="dpip done"></span><span class="dpip done"></span><span class="dpip done"></span><span class="dpip"></span><span class="dpip"></span>
+                </div>
+              </div>
+            </div>
+            <div class="ret-note-desktop" style="background:rgba(16,52,80,0.82);border:1px solid rgba(142,232,255,0.4);border-radius:8px;padding:6px 8px;font-size:11px;color:#C8EEFF;">
+              <strong style="color:#FFD859;">Prestige R0 → R1 :</strong> +25 % BrainCash · +5 % chance rareté.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="foot-row">
+        <div class="arc-chip">
+          <img src="../../../assets_nano_banana_3/finaux/icons/Icon_OrbeSolaire.png" alt="" />
+          <span>Orbes aimantés arc <strong>2.20 st</strong> vers TopBar · éclat <strong>≤ 1.26×</strong></span>
+        </div>
+        <button class="aqua-claim">✓ RÉCLAMER LA RÉCOMPENSE</button>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,112 @@
+{
+  "family_id": "F07",
+  "family_name": "Récompenses (BrainCash, GoldenHarvest, Organes, LootCapsule)",
+  "target_juice_level": 4,
+  "target_profile": "B",
+  "arbitration_status": "PENDING_COORDINATOR",
+  "candidates_evaluated": ["Agent_A", "Agent_B_v2"],
+  "gw_references": [
+    {
+      "file": "gw1/gw1-07-plants-vs-zombies-garden-warfare-sunflower-he.jpg",
+      "source": "s1.dmcdn.net (1280x720)",
+      "principle_transposed": "Rayons dorés solaires propres autour du producteur sans masquer l'action."
+    },
+    {
+      "file": "gw1/gw1-10-plants-vs-zombies-garden-warfare-sunflower-he.jpg",
+      "source": "i.ytimg.com (1280x720)",
+      "principle_transposed": "Éclat récompense lisible et trajectoire claire vers l'UI."
+    },
+    {
+      "file": "gw2/gw2-05-plants-vs-zombies-garden-warfare-2-gameplay-e.jpg",
+      "source": "images.steamusercontent.com (1024x576)",
+      "principle_transposed": "Étoiles/croix lumineuses franches lisibles en mouvement."
+    },
+    {
+      "file": "bfn/bfn-11-plants-vs-zombies-battle-for-neighborville-ni.jpg",
+      "source": "cdn.allware.com (1920x1080)",
+      "principle_transposed": "Colonne verticale de repérage lisible de loin sans gêner la ligne de combat."
+    }
+  ],
+  "sub_cases": ["BrainCash_Orb", "GoldenHarvest_x2", "OrganParts_Orb", "LootCapsule_RareBeam"],
+  "candidates": {
+    "Agent_A": {
+      "title": "Fidèle Amélioré",
+      "phases_sec": {
+        "spawn_pop": "0.00..0.24",
+        "magnetic_arc_flight": "0.00..0.58 (arc min 2.20 st, isOwner==true uniquement)",
+        "hud_pulse": "arrivee..+0.24 (<= 1.26x)",
+        "loot_capsule_beam": "0.00..2.50 (TR_BeamTexture, Width 2.3->0.85)"
+      },
+      "highlight_count": 0,
+      "critique_scores": { "core": 8.0, "flight_beam": 8.2, "ground": 7.9, "hud_popups": 7.7, "ambiance": 8.4, "average": 8.04 },
+      "judge_verdict": "PASS"
+    },
+    "Agent_B_v1": {
+      "title": "Hyper-Jackpot (Rejeté par VETO)",
+      "judge_verdict": "VETO",
+      "veto_reasons": [
+        "Pulse HUD 1.34x dépasse la limite Charte <= 1.26x",
+        "8 sparks HUD saturent la TopBar en 800x360",
+        "LootCapsuleBeam Width0=3.4 st obstrue les zombies derrière la capsule"
+      ]
+    },
+    "Agent_B_v2": {
+      "title": "Arcade Précis & Prismatique (Corrigé)",
+      "phases_sec": {
+        "spawn_pop": "0.00..0.24 (mini-anneau décollage 0.18s en Eleve)",
+        "magnetic_arc_flight": "0.00..0.58 (arc 2.20 st + double anneau cyan rotatif sur Organes)",
+        "hud_pulse": "arrivee..+0.24 (<= 1.26x strict via UIScale + debounce 0.24s, isOwner==true, IC_CashSpark + 3 glints)",
+        "loot_capsule_beam": "0.00..2.50 (TR_BeamTexture Width 1.90->0.65, H=22 st, Transparency 0.28..0.85..1.0)"
+      },
+      "highlight_count": 0,
+      "critique_scores": { "core": 9.2, "flight_beam": 9.3, "ground": 8.8, "hud_popups": 9.4, "ambiance": 9.1, "average": 9.16 },
+      "judge_verdict": "PASS_CANDIDATE"
+    }
+  },
+  "textures": [
+    {
+      "texture_key": "IC_CashSpark",
+      "path": "docs/preparation_vfx_beau/textures/finales/icons/IC_CashSpark.png",
+      "existing_vfxassets_ref": "Nouvelle clé VFXAssets.Icons.CashSpark",
+      "size": "256x256 (icône unitaire)",
+      "alpha_mode": "Straight RGBA, bords nets anti-aliasés, contour #1B2536, non tintable",
+      "eleve_settings": { "billboardIconPx": "24x24", "hudBurstIconPx": "20x20", "uiScalePop": "0.5 -> 1.24 -> 1.0" },
+      "leger_settings": { "billboardIconPx": "20x20", "hudBurstIconPx": "18x18", "uiScalePop": "0.6 -> 1.18 -> 1.0" }
+    },
+    {
+      "texture_key": "TR_BeamTexture",
+      "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_BeamTexture.png",
+      "existing_vfxassets_ref": "VFXAssets.Trails.BeamTexture (nouvelle clé corrigeant l'existant nil)",
+      "size": "512x256 seamless U",
+      "alpha_mode": "Straight RGBA, #FFFFFF tintable",
+      "eleve_settings": { "beamWidth0": 1.90, "beamWidth1": 0.65, "textureSpeed": 2.0, "textureLength": 7.0, "lightEmission": 0.88 },
+      "leger_settings": { "beamWidth0": 1.65, "beamWidth1": 0.55, "textureSpeed": 1.6, "textureLength": 7.0, "lightEmission": 0.82 }
+    },
+    {
+      "texture_key": "SP_PrismaticGlint",
+      "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_PrismaticGlint.png",
+      "existing_vfxassets_ref": "Nouvelle clé VFXAssets.Sprites.PrismaticGlint",
+      "size": "256x256",
+      "alpha_mode": "Straight RGBA, irisé + variante _White #FFFFFF",
+      "eleve_settings": { "emitCount": 6, "size": "0.52 -> 0.06", "lifetime": "0.35..0.65", "lightEmission": 0.90 },
+      "leger_settings": { "emitCount": 3, "size": "0.46 -> 0.05", "lifetime": "0.30..0.55", "lightEmission": 0.85 }
+    },
+    {
+      "texture_key": "TR_CleanStreak",
+      "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_CleanStreak.png",
+      "existing_vfxassets_ref": "VFXAssets.Trails.CleanStreak",
+      "size": "256x256 seamless U",
+      "alpha_mode": "Straight RGBA, #FFFFFF tintable",
+      "eleve_settings": { "lifetime": 0.22, "widthScale": "1.0 -> 0", "lightEmission": 0.82 },
+      "leger_settings": { "lifetime": 0.16, "widthScale": "0.85 -> 0", "lightEmission": 0.75 }
+    }
+  ],
+  "budgets_800x360": {
+    "eleve": { "max_concurrent_vfx": 120, "max_billboards": 28, "hud_pulse_max": 1.26, "highlight": 0, "owner_filter": "isOwner == true" },
+    "leger": { "max_concurrent_vfx": 60, "max_billboards": 14, "hud_pulse_max": 1.26, "highlight": 0, "owner_filter": "isOwner == true" }
+  },
+  "risks": [
+    "Double pulse HUD lors de la synchronisation serveur : évité via lastBadgePulseTime (anti-double-pulse 0.24s) et filtre isOwner == true.",
+    "Faisceau LootCapsule gênant la lecture de ligne : évité avec largeur réduite (1.90->0.70 st) et transparence croissante vers le haut."
+  ]
+}

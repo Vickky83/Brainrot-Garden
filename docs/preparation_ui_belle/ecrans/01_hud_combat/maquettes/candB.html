@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="frutiger_aero">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>01_hud_combat — Candidate B (Brainrot Pop / Frutiger Aero)</title>
+<style>
+  :root {
+    --surface-primary: rgba(14, 43, 66, 0.86);
+    --surface-top: rgba(22, 74, 112, 0.88);
+    --surface-bot: rgba(10, 34, 54, 0.90);
+    --surface-inset: rgba(9, 28, 44, 0.90);
+    --surface-card: rgba(16, 52, 80, 0.86);
+    --border-outer: #D9F7FF;
+    --border-inner: rgba(142, 232, 255, 0.55);
+    --border-active: #FFD859;
+    --accent-cta: #47F0C8;
+    --accent-cta-deep: #0A7E66;
+    --accent-bio: #00B8FF;
+    --accent-brainrot: #FF5EE0;
+    --accent-danger: #D84852;
+    --text-primary: #F4FBFF;
+    --text-secondary: #C8EEFF;
+    --text-on-aqua: #062638;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100vw; height: 100vh; overflow: hidden;
+    font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+    color: var(--text-primary);
+    background: #0d3a54;
+  }
+
+  /* ====== DÉCOR FRUTIGER AERO JARDIN PELOUSE 5x9 ====== */
+  .garden-world {
+    position: relative; width: 100%; height: 100%; overflow: hidden;
+    background: linear-gradient(180deg, #1ea7ff 0%, #8be8ff 24%, #57d66d 27%, #37b455 62%, #248d44 100%);
+  }
+  .caustic-sky {
+    position: absolute; top: 0; left: 0; right: 0; height: 28%;
+    background: url('../../../assets_nano_banana_3/finaux/frutiger_aero/Bg_Frutiger_CausticWater.png') center/cover no-repeat;
+    opacity: 0.45; mix-blend-mode: screen; pointer-events: none;
+  }
+  .eco-arch {
+    position: absolute; top: 22%; left: 0; right: 0; height: 5%;
+    background: linear-gradient(180deg, rgba(217,247,255,0.85), rgba(71,240,200,0.45));
+    border-bottom: 3px solid #0e4a66;
+  }
+  .lawn-grid-wrap {
+    position: absolute; left: 14%; right: 10%; top: 30%; bottom: 18%;
+    perspective: 780px; pointer-events: none;
+  }
+  .lawn-grid {
+    width: 100%; height: 100%;
+    display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(5, 1fr); gap: 3px;
+    transform: rotateX(22deg); transform-origin: center center;
+    border: 4px solid rgba(217,247,255,0.8); border-radius: 12px;
+    background: rgba(16, 78, 52, 0.7);
+    box-shadow: 0 14px 28px rgba(4, 24, 42, 0.45);
+  }
+  .tile.even { background: linear-gradient(180deg, #5be36b, #3ec254); border-radius: 3px; }
+  .tile.odd { background: linear-gradient(180deg, #47d15a, #32ae48); border-radius: 3px; }
+  .tile.locked-col { background: linear-gradient(180deg, #3b8e6d, #2c7159); opacity: 0.85; border-radius: 3px; }
+  .tile.selected-tile { outline: 3px solid #FFD859; box-shadow: inset 0 0 14px rgba(255,216,89,0.75); }
+
+  .lawn-actor {
+    position: absolute; transform: translate(-50%, -62%);
+    display: flex; flex-direction: column; align-items: center; pointer-events: none;
+  }
+  .lawn-actor img { width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(6,24,40,0.6)); }
+  .actor-shadow { width: 34px; height: 9px; border-radius: 50%; background: rgba(7,27,44,0.45); margin-top: -6px; }
+  .actor-hp { width: 34px; height: 5px; border-radius: 3px; background: #071B2C; border: 1px solid #D9F7FF; overflow: hidden; margin-bottom: 1px; }
+  .actor-hp > span { display: block; height: 100%; background: #47F0C8; }
+  .actor-hp.zombie > span { background: #FF5EE0; }
+  .proj-bolt {
+    position: absolute; width: 16px; height: 8px; border-radius: 999px;
+    background: linear-gradient(90deg, #00B8FF, #FFFFFF); box-shadow: 0 0 12px #47F0C8;
+  }
+  .sun-orb-world { position: absolute; width: 32px; height: 32px; filter: drop-shadow(0 0 10px #FFD859); }
+
+  /* ====== VERRE DÉPOLI FRUTIGER AERO (PLAQUE #0E2B42/88% CONTRASTÉE) ====== */
+  .aero-glass {
+    background: linear-gradient(180deg, var(--surface-top) 0%, var(--surface-bot) 100%);
+    backdrop-filter: blur(10px);
+    border: 2px solid var(--border-outer);
+    border-radius: 14px;
+    box-shadow:
+      inset 0 1.5px 0 rgba(255,255,255,0.72),
+      inset 0 0 12px rgba(0,184,255,0.28),
+      0 8px 22px rgba(4, 20, 36, 0.56);
+    position: relative;
+  }
+  .aero-glass::before {
+    content: ""; position: absolute; top: 1px; left: 4px; right: 4px; height: 42%;
+    background: linear-gradient(180deg, rgba(255,255,255,0.26) 0%, rgba(217,247,255,0.06) 75%, transparent 100%);
+    border-radius: 11px 11px 4px 4px; pointer-events: none;
+  }
+  .aero-inset {
+    background: var(--surface-inset);
+    border: 1.5px solid var(--border-inner);
+    border-radius: 999px;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.45);
+  }
+  .bubbles-deco {
+    position: absolute; width: 28px; height: 28px; pointer-events: none; opacity: 0.85; z-index: 2;
+  }
+  .txt-stroke {
+    text-shadow: -1.5px -1.5px 0 #071B2C, 1.5px -1.5px 0 #071B2C, -1.5px 1.5px 0 #071B2C, 1.5px 1.5px 0 #071B2C, 0 2px 0 #071B2C;
+  }
+  .font-counter { font-family: 'Montserrat', 'Arial Black', sans-serif; font-weight: 900; }
+  .font-cartoon { font-family: 'Fredoka', 'Trebuchet MS', sans-serif; font-weight: 700; }
+
+  /* ====== TOPBAR ====== */
+  .topbar {
+    position: absolute; top: 6px; left: 14px; right: 14px; height: 50px;
+    display: flex; align-items: center; justify-content: space-between; padding: 4px 10px; gap: 8px; z-index: 20;
+  }
+  .top-group { display: flex; align-items: center; gap: 8px; position: relative; z-index: 2; }
+  .res-pill { display: flex; align-items: center; gap: 5px; padding: 3px 10px 3px 5px; height: 36px; }
+  .res-pill img { width: 26px; height: 26px; object-fit: contain; }
+  .res-val { font-size: 16px; line-height: 1; }
+  .res-val.gold { color: #FFD859; }
+  .res-val.cyan { color: #4DD2FF; }
+
+  .life-pill { display: flex; align-items: center; gap: 6px; padding: 3px 10px; height: 36px; }
+  .life-pill img { width: 24px; height: 24px; }
+  .life-meta { display: flex; flex-direction: column; gap: 2px; }
+  .life-num { font-size: 12px; line-height: 1; color: #F4FBFF; }
+  .life-segs { display: flex; gap: 2px; }
+  .life-seg { width: 11px; height: 6px; border-radius: 999px; background: #47F0C8; border: 1px solid #062638; }
+
+  .btn-aqua-cta {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 38px; padding: 0 15px;
+    background: linear-gradient(180deg, #b9fff0 0%, #47F0C8 28%, #10b998 85%, #0A7E66 100%);
+    border: 2px solid #D9F7FF; border-bottom: 5px solid #0A7E66; border-radius: 999px;
+    color: #062638; font-family: 'Montserrat', 'Arial Black', sans-serif; font-weight: 900; font-size: 13px;
+    box-shadow: 0 0 14px rgba(71,240,200,0.45);
+    white-space: nowrap;
+  }
+  .wave-badge {
+    display: flex; align-items: center; gap: 5px; padding: 3px 10px; height: 36px;
+    background: rgba(9, 28, 44, 0.92); border: 2px solid #FFD859; border-radius: 999px;
+  }
+  .wave-badge img { width: 22px; height: 22px; }
+  .wave-title { font-size: 13px; color: #FFD859; }
+  .compass-pill {
+    display: flex; align-items: center; gap: 4px; padding: 2px 9px; height: 28px;
+    background: rgba(9, 28, 44, 0.90); border: 1.5px solid rgba(142,232,255,0.6); border-radius: 999px;
+    font-size: 11px; color: #C8EEFF; white-space: nowrap;
+  }
+
+  /* ====== BOSS BAR ====== */
+  .boss-bar {
+    position: absolute; top: 60px; left: 50%; transform: translateX(-50%);
+    width: 310px; height: 26px; display: flex; align-items: center; gap: 7px; padding: 2px 10px;
+    background: rgba(24, 14, 48, 0.90); border: 2px solid #FF5EE0; border-radius: 999px;
+    box-shadow: 0 0 14px rgba(255,94,224,0.4); z-index: 18;
+  }
+  .boss-bar img { width: 18px; height: 18px; }
+  .boss-name { font-size: 10.5px; font-weight: 800; color: #FFD859; white-space: nowrap; }
+  .boss-track { flex: 1; height: 10px; background: #071B2C; border-radius: 999px; border: 1px solid #FF5EE0; overflow: hidden; }
+  .boss-fill { width: 78%; height: 100%; background: linear-gradient(90deg, #FF5EE0, #00B8FF); }
+  .boss-hp { font-size: 10.5px; font-weight: 900; color: #F4FBFF; white-space: nowrap; }
+
+  /* ====== NAV GAUCHE ====== */
+  .left-nav { position: absolute; left: 14px; top: 64px; display: flex; flex-direction: column; gap: 6px; z-index: 18; }
+  .nav-tile {
+    width: 52px; height: 46px; border-radius: 13px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: linear-gradient(180deg, rgba(28,88,132,0.90), rgba(12,42,68,0.92));
+    border: 2px solid #D9F7FF; border-bottom: 4px solid #0068B5; position: relative;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 4px 10px rgba(4,20,36,0.5);
+  }
+  .nav-tile.gold-ready { border-color: #FFD859; box-shadow: 0 0 14px rgba(255,216,89,0.5); }
+  .nav-tile img { width: 22px; height: 22px; object-fit: contain; }
+  .nav-tile span { font-size: 10px; font-weight: 800; color: #F4FBFF; line-height: 1.05; }
+  .notif-dot {
+    position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 3px;
+    border-radius: 999px; background: #FFD859; color: #261606; border: 1.5px solid #071B2C;
+    font-size: 10px; font-weight: 900; display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ====== PLANT INSPECT CARD ====== */
+  .inspect-card { position: absolute; left: 74px; top: 64px; width: 184px; padding: 7px 8px; z-index: 16; }
+  .inspect-head { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; position: relative; z-index: 2; }
+  .inspect-head img { width: 32px; height: 32px; border-radius: 9px; background: #091c2c; border: 2px solid #FFD859; }
+  .inspect-title { font-size: 12px; color: #FFD859; line-height: 1.05; }
+  .inspect-sub { font-size: 10px; color: #C8EEFF; font-weight: 700; }
+  .inspect-stats {
+    display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 700;
+    padding: 3px 8px; margin-bottom: 5px; position: relative; z-index: 2;
+  }
+  .upg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; position: relative; z-index: 2; }
+  .upg-btn {
+    height: 28px; border-radius: 999px;
+    background: linear-gradient(180deg, rgba(32,96,142,0.92), rgba(14,48,76,0.94));
+    border: 1.5px solid rgba(217,247,255,0.75); border-bottom: 3px solid #0068B5;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 7px;
+    font-size: 10px; font-weight: 800; color: #F4FBFF;
+  }
+  .upg-btn b { color: #FFD859; }
+
+  /* ====== DROITE : MENU + WAVE PREVIEW ====== */
+  .right-col { position: absolute; right: 14px; top: 64px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; z-index: 18; }
+  .right-top-row { display: flex; align-items: center; gap: 6px; }
+  .menu-btn {
+    width: 68px; height: 44px; border-radius: 999px;
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    background: linear-gradient(180deg, rgba(32,96,142,0.92), rgba(14,48,76,0.94));
+    border: 2px solid #D9F7FF; border-bottom: 4px solid #0068B5;
+    font-size: 12px; font-weight: 900; color: #F4FBFF;
+  }
+  .menu-pills {
+    display: flex; gap: 4px; padding: 4px 8px;
+    background: rgba(9,28,44,0.9); border: 1.5px solid rgba(217,247,255,0.6); border-radius: 999px;
+  }
+  .mini-chip { font-size: 10px; font-weight: 700; color: #C8EEFF; padding: 3px 7px; background: rgba(24,72,108,0.85); border-radius: 999px; }
+  .wave-preview { width: 192px; padding: 7px 9px; }
+  .wp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; position: relative; z-index: 2; }
+  .wp-title { font-size: 11.5px; font-weight: 900; color: #FFD859; }
+  .wp-prime { font-size: 10.5px; font-weight: 900; color: #47F0C8; }
+  .wp-zombies { display: flex; align-items: center; gap: 5px; margin-bottom: 4px; position: relative; z-index: 2; }
+  .wp-z-chip {
+    display: flex; align-items: center; gap: 3px;
+    background: rgba(9,28,44,0.9); border: 1px solid rgba(142,232,255,0.5); border-radius: 999px; padding: 2px 6px;
+    font-size: 10.5px; font-weight: 800;
+  }
+  .wp-z-chip img { width: 16px; height: 16px; }
+  .wp-tags { display: flex; align-items: center; justify-content: space-between; font-size: 10px; font-weight: 700; position: relative; z-index: 2; }
+  .tag-warn { color: #FF98A0; }
+  .tag-counter { color: #4DD2FF; }
+
+  /* ====== BAS CENTRE : HOTBAR FRUTIGER AERO ====== */
+  .bottom-dock {
+    position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+    height: 76px; padding: 5px 10px;
+    display: flex; align-items: center; gap: 6px; z-index: 20;
+  }
+  .juice-btn {
+    width: 82px; height: 60px; border-radius: 13px; position: relative; z-index: 2;
+    background: radial-gradient(circle at 50% 30%, rgba(0,184,255,0.45), rgba(8,36,64,0.94) 80%);
+    border: 2.5px solid #FFD859; border-bottom: 4px solid #B87A14;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px 5px;
+    box-shadow: 0 0 16px rgba(0,184,255,0.55);
+  }
+  .juice-top { display: flex; align-items: center; gap: 3px; }
+  .juice-top img { width: 22px; height: 22px; }
+  .juice-lbl { font-size: 10px; font-weight: 900; color: #FFD859; line-height: 1; }
+  .juice-sub { font-size: 10px; font-weight: 900; color: #47F0C8; }
+  .juice-gauge { width: 100%; height: 6px; background: #071B2C; border-radius: 999px; border: 1px solid #4DD2FF; overflow: hidden; margin-top: 2px; }
+  .juice-gauge > span { display: block; width: 100%; height: 100%; background: linear-gradient(90deg, #00B8FF, #47F0C8, #FFD859); }
+
+  .quick-cards { display: flex; gap: 5px; position: relative; z-index: 2; }
+  .q-card {
+    width: 54px; height: 60px; border-radius: 12px;
+    background: linear-gradient(180deg, rgba(24,78,118,0.9), rgba(10,36,58,0.94));
+    border: 2px solid rgba(217,247,255,0.65); border-bottom: 4px solid #0068B5;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 3px 2px; position: relative;
+  }
+  .q-card.selected {
+    border: 2.5px solid #FFD859; transform: translateY(-6px);
+    box-shadow: 0 0 14px rgba(255,216,89,0.6);
+  }
+  .q-card img.port { width: 34px; height: 34px; object-fit: contain; }
+  .q-card .q-cost { font-size: 11px; font-weight: 900; color: #FFD859; line-height: 1; }
+  .q-elem { position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; }
+
+  .tools-col { display: flex; gap: 4px; position: relative; z-index: 2; }
+  .tool-btn {
+    width: 44px; height: 60px; border-radius: 12px;
+    background: linear-gradient(180deg, rgba(28,88,132,0.92), rgba(12,42,68,0.95));
+    border: 2px solid #D9F7FF; border-bottom: 4px solid #0068B5;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  }
+  .tool-btn.active { border-color: #FFD859; }
+  .tool-btn.danger { background: linear-gradient(180deg, #e0535e, #8d2029); border-color: #ffd0d4; border-bottom-color: #5e1118; }
+  .tool-btn img { width: 22px; height: 22px; object-fit: contain; }
+  .tool-btn span { font-size: 10px; font-weight: 800; color: #F4FBFF; line-height: 1; }
+
+  /* SAFE ZONES */
+  .safe-thumb, .safe-jump { display: none; }
+  @media (max-width: 900px) {
+    .safe-thumb {
+      display: flex; align-items: center; justify-content: center;
+      position: absolute; left: 16px; bottom: 14px; width: 108px; height: 108px;
+      border-radius: 50%; border: 2px dashed rgba(217,247,255,0.42);
+      background: rgba(9,28,44,0.22); color: rgba(244,251,255,0.58);
+      font-size: 10px; font-weight: 700; pointer-events: none; z-index: 12;
+    }
+    .safe-jump {
+      display: flex; align-items: center; justify-content: center;
+      position: absolute; right: 16px; bottom: 16px; width: 88px; height: 88px;
+      border-radius: 50%; border: 2px dashed rgba(217,247,255,0.42);
+      background: rgba(9,28,44,0.25); color: rgba(244,251,255,0.58);
+      font-size: 10px; font-weight: 800; pointer-events: none; z-index: 12;
+    }
+    .compass-pill { display: none; }
+    .menu-pills { display: none; }
+    .boss-bar { width: 274px; top: 58px; height: 24px; }
+  }
+
+  @media (min-width: 1100px) {
+    .topbar { top: 12px; left: 16px; right: 16px; height: 68px; padding: 6px 16px; }
+    .res-pill, .life-pill, .wave-badge { height: 48px; padding: 4px 14px; }
+    .res-pill img, .life-pill img { width: 32px; height: 32px; }
+    .res-val { font-size: 22px; }
+    .life-num { font-size: 15px; }
+    .life-seg { width: 16px; height: 8px; }
+    .btn-aqua-cta { height: 50px; padding: 0 22px; font-size: 17px; }
+    .wave-title { font-size: 17px; }
+    .compass-pill { height: 36px; font-size: 13px; padding: 4px 12px; }
+    .boss-bar { top: 88px; width: 460px; height: 34px; }
+    .boss-name, .boss-hp { font-size: 13px; }
+    .left-nav { left: 16px; top: 96px; gap: 10px; }
+    .nav-tile { width: 68px; height: 64px; }
+    .nav-tile img { width: 30px; height: 30px; }
+    .nav-tile span { font-size: 12px; }
+    .inspect-card { left: 96px; top: 96px; width: 236px; padding: 12px; }
+    .inspect-head img { width: 44px; height: 44px; }
+    .inspect-title { font-size: 15px; }
+    .inspect-sub { font-size: 12px; }
+    .inspect-stats { font-size: 12px; padding: 6px 10px; }
+    .upg-btn { height: 36px; font-size: 12px; padding: 0 10px; }
+    .right-col { right: 16px; top: 96px; gap: 10px; }
+    .menu-btn { width: 88px; height: 50px; font-size: 15px; }
+    .mini-chip { font-size: 12px; padding: 5px 10px; }
+    .wave-preview { width: 264px; padding: 12px; }
+    .wp-title { font-size: 15px; }
+    .wp-prime { font-size: 13px; }
+    .wp-z-chip { font-size: 13px; padding: 4px 10px; }
+    .wp-z-chip img { width: 22px; height: 22px; }
+    .wp-tags { font-size: 12px; }
+    .bottom-dock { bottom: 14px; height: 104px; padding: 8px 14px; gap: 12px; }
+    .juice-btn { width: 128px; height: 84px; padding: 6px 10px; }
+    .juice-top img { width: 30px; height: 30px; }
+    .juice-lbl { font-size: 13px; }
+    .juice-sub { font-size: 12px; }
+    .q-card { width: 76px; height: 84px; padding: 5px 4px; }
+    .q-card img.port { width: 48px; height: 48px; }
+    .q-card .q-cost { font-size: 14px; }
+    .tool-btn { width: 64px; height: 84px; gap: 4px; }
+    .tool-btn img { width: 30px; height: 30px; }
+    .tool-btn span { font-size: 12px; }
+    .lawn-actor img { width: 66px; height: 66px; }
+  }
+</style>
+</head>
+<body>
+<div class="garden-world">
+  <div class="caustic-sky"></div>
+  <div class="eco-arch"></div>
+
+  <div class="lawn-grid-wrap">
+    <div class="lawn-grid" id="lawnGrid"></div>
+    <div class="lawn-actor" style="left: 16%; top: 28%;">
+      <div class="actor-hp"><span style="width:100%"></span></div>
+      <img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_TournesolSkibidi.png" alt="">
+      <div class="actor-shadow"></div>
+    </div>
+    <div class="lawn-actor" style="left: 16%; top: 68%;">
+      <div class="actor-hp"><span style="width:100%"></span></div>
+      <img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_TournesolSkibidi.png" alt="">
+      <div class="actor-shadow"></div>
+    </div>
+    <div class="lawn-actor" style="left: 28%; top: 48%;">
+      <div class="actor-hp"><span style="width:100%"></span></div>
+      <img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_PistoSigma.png" alt="">
+      <div class="actor-shadow"></div>
+    </div>
+    <div class="lawn-actor" style="left: 40%; top: 48%;">
+      <div class="actor-hp"><span style="width:92%"></span></div>
+      <img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_MentheChill.png" alt="">
+      <div class="actor-shadow"></div>
+    </div>
+    <div class="lawn-actor" style="left: 52%; top: 48%;">
+      <div class="actor-hp"><span style="width:82%"></span></div>
+      <img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_NoixGigaChad.png" alt="">
+      <div class="actor-shadow"></div>
+    </div>
+    <div class="proj-bolt" style="left: 58%; top: 45%;"></div>
+    <img class="sun-orb-world" style="left: 21%; top: 22%;" src="../../../assets_nano_banana_3/finaux/icons/Icon_OrbeSolaire.png" alt="">
+    <div class="lawn-actor" style="left: 74%; top: 47%;">
+      <div class="actor-hp zombie"><span style="width:68%"></span></div>
+      <img src="../../../assets_nano_banana_3/finaux/portraits/zombies/Portrait_ZombieBouclier.png" alt="">
+      <div class="actor-shadow"></div>
+    </div>
+    <div class="lawn-actor" style="left: 84%; top: 68%;">
+      <div class="actor-hp zombie"><span style="width:95%"></span></div>
+      <img src="../../../assets_nano_banana_3/finaux/portraits/zombies/Portrait_ZombieBasique.png" alt="">
+      <div class="actor-shadow"></div>
+    </div>
+  </div>
+
+  <!-- TOPBAR -->
+  <header class="topbar aero-glass">
+    <img class="bubbles-deco" style="top:-8px; left:-8px;" src="../../../assets_nano_banana_3/finaux/frutiger_aero/Deco_Frutiger_Bubbles.png" alt="">
+    <div class="top-group">
+      <div class="res-pill aero-inset">
+        <img src="../../../assets_nano_banana_3/finaux/icons/Icon_BrainCash.png" alt="$">
+        <span class="res-val gold font-counter txt-stroke">367 $</span>
+      </div>
+      <div class="res-pill aero-inset">
+        <img src="../../../assets_nano_banana_3/finaux/icons/Icon_OrganParts.png" alt="Organes">
+        <span class="res-val cyan font-counter txt-stroke">4</span>
+      </div>
+      <div class="life-pill aero-inset">
+        <img src="../../../assets_nano_banana_3/finaux/icons/Icon_VieJardin.png" alt="Vie">
+        <div class="life-meta">
+          <span class="life-num font-counter">Vie 5/5</span>
+          <div class="life-segs">
+            <span class="life-seg"></span><span class="life-seg"></span><span class="life-seg"></span><span class="life-seg"></span><span class="life-seg"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="top-group">
+      <button class="btn-aqua-cta">▶ LANCER VAGUE</button>
+      <div class="wave-badge">
+        <img src="../../../assets_nano_banana_3/finaux/icons/Icon_Vague.png" alt="Vague">
+        <span class="wave-title font-counter">Vague 3</span>
+      </div>
+      <div class="compass-pill">🧭 <span>Col. 4 prête • Pelouse 5×9</span></div>
+    </div>
+  </header>
+
+  <div class="boss-bar">
+    <img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Boss_Mondial.png" alt="Boss">
+    <span class="boss-name">TITAN CHANTIER • 🛡️ Carapace</span>
+    <div class="boss-track"><div class="boss-fill"></div></div>
+    <span class="boss-hp font-counter">2450/3000</span>
+  </div>
+
+  <!-- NAV GAUCHE -->
+  <nav class="left-nav">
+    <div class="nav-tile gold-ready">
+      <span class="notif-dot">1</span>
+      <img src="../../../assets_nano_banana_3/finaux/icons/Icon_Hud_Labo.png" alt="Labo">
+      <span>Labo</span>
+    </div>
+    <div class="nav-tile">
+      <img src="../../../assets_nano_banana_3/finaux/icons/Icon_Hud_Shop.png" alt="Shop">
+      <span>Shop</span>
+    </div>
+    <div class="nav-tile gold-ready">
+      <span class="notif-dot">!</span>
+      <img src="../../../assets_nano_banana_3/finaux/icons/Icon_Hud_Bonus.png" alt="Bonus">
+      <span>Bonus</span>
+    </div>
+  </nav>
+
+  <!-- PLANT INSPECT CARD -->
+  <aside class="inspect-card aero-glass">
+    <img class="bubbles-deco" style="bottom:-6px; right:-6px; width:22px; height:22px;" src="../../../assets_nano_banana_3/finaux/frutiger_aero/Deco_Frutiger_Bubbles.png" alt="">
+    <div class="inspect-head">
+      <img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_PistoSigma.png" alt="Pisto-Sigma">
+      <div>
+        <div class="inspect-title font-cartoon txt-stroke">Pisto-Sigma Nv.2</div>
+        <div class="inspect-sub">❄️ Gel • DoubleTir</div>
+      </div>
+    </div>
+    <div class="inspect-stats aero-inset">
+      <span>❤️ 180 PV</span>
+      <span>⚡ 28 DPS</span>
+    </div>
+    <div class="upg-grid">
+      <div class="upg-btn"><span>Dégâts</span><b>55$</b></div>
+      <div class="upg-btn"><span>Cad.</span><b>120$</b></div>
+      <div class="upg-btn"><span>Vie</span><b>240$</b></div>
+      <div class="upg-btn"><span>Or</span><b>420$</b></div>
+    </div>
+  </aside>
+
+  <!-- DROITE -->
+  <aside class="right-col">
+    <div class="right-top-row">
+      <div class="menu-pills">
+        <span class="mini-chip">Quêtes</span>
+        <span class="mini-chip">Codex</span>
+        <span class="mini-chip">Top</span>
+        <span class="mini-chip">Arène</span>
+      </div>
+      <div class="menu-btn">☰ Menu</div>
+    </div>
+    <div class="wave-preview aero-glass">
+      <div class="wp-head">
+        <span class="wp-title font-counter">APERÇU VAGUE 3</span>
+        <span class="wp-prime font-counter">+61 $</span>
+      </div>
+      <div class="wp-zombies">
+        <div class="wp-z-chip"><img src="../../../assets_nano_banana_3/finaux/portraits/zombies/Portrait_ZombieBasique.png" alt=""><span>×6</span></div>
+        <div class="wp-z-chip"><img src="../../../assets_nano_banana_3/finaux/portraits/zombies/Portrait_ZombieBouclier.png" alt=""><span>×3</span></div>
+        <div class="wp-z-chip"><img src="../../../assets_nano_banana_3/finaux/portraits/zombies/Portrait_ZombieParkour.png" alt=""><span>×1</span></div>
+      </div>
+      <div class="wp-tags">
+        <span class="tag-warn">⚠️ Carapace</span>
+        <span class="tag-counter">Contre: Gel / Acide</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- BAS CENTRE -->
+  <section class="bottom-dock aero-glass">
+    <img class="bubbles-deco" style="top:-8px; right:-8px;" src="../../../assets_nano_banana_3/finaux/frutiger_aero/Deco_Frutiger_Bubbles.png" alt="">
+    <div class="juice-btn">
+      <div class="juice-top">
+        <img src="../../../assets_nano_banana_3/finaux/icons/Icon_CoupDeJus.png" alt="Jus">
+        <span class="juice-lbl">COUP DE JUS</span>
+      </div>
+      <span class="juice-sub">PRÊT 4.0s</span>
+      <div class="juice-gauge"><span></span></div>
+    </div>
+
+    <div class="quick-cards">
+      <div class="q-card">
+        <img class="q-elem" src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Neutre.png" alt="">
+        <img class="port" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_TournesolSkibidi.png" alt="">
+        <span class="q-cost font-counter">50 $</span>
+      </div>
+      <div class="q-card selected">
+        <img class="q-elem" src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Neutre.png" alt="">
+        <img class="port" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_PistoSigma.png" alt="">
+        <span class="q-cost font-counter">80 $</span>
+      </div>
+      <div class="q-card">
+        <img class="q-elem" src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Gel.png" alt="">
+        <img class="port" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_MentheChill.png" alt="">
+        <span class="q-cost font-counter">90 $</span>
+      </div>
+      <div class="q-card">
+        <img class="q-elem" src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Neutre.png" alt="">
+        <img class="port" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_CactusTungTung.png" alt="">
+        <span class="q-cost font-counter">160 $</span>
+      </div>
+    </div>
+
+    <div class="tools-col">
+      <div class="tool-btn active">
+        <img src="../../../assets_nano_banana_3/finaux/icons/Icon_Hud_Quetes_Codex.png" alt="Stats">
+        <span>Stats</span>
+      </div>
+      <div class="tool-btn danger">
+        <img src="../../../assets_nano_banana_3/finaux/icons/Icon_Tool_Pelle.png" alt="Pelle">
+        <span>Pelle</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="safe-thumb">Thumbstick</div>
+  <div class="safe-jump">Saut</div>
+</div>
+
+<script>
+  const g = document.getElementById('lawnGrid');
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 9; c++) {
+      const d = document.createElement('div');
+      let cls = 'tile ' + ((r + c) % 2 === 0 ? 'even' : 'odd');
+      if (c >= 6) cls += ' locked-col';
+      if (r === 2 && c === 1) cls += ' selected-tile';
+      d.className = cls;
+      g.appendChild(d);
+    }
+  }
+</script>
+</body>
+</html>

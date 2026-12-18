@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>09 — Tutoriel & Mini-Objectifs (Candidate B : Brainrot Pop / Frutiger Aero)</title>
+<style>
+  :root {
+    --text-primary: #F4FBFF;
+    --text-secondary: #C8EEFF;
+    --text-on-aqua: #062638;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100vw; height: 100vh; overflow: hidden;
+    font-family: 'Segoe UI', 'Plus Jakarta Sans', sans-serif;
+    background: #103A4A; color: var(--text-primary);
+    user-select: none;
+  }
+  .aero-garden {
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse at 50% 10%, rgba(120,235,255,0.42), transparent 55%),
+      linear-gradient(180deg, #27806B 0%, #2F7E44 42%, #1D5731 100%);
+    overflow: hidden;
+  }
+  .water-caustics {
+    position: fixed; inset: 0; opacity: 0.22; pointer-events: none;
+    background: url('../../../assets_nano_banana_3/finaux/frutiger_aero/Bg_Frutiger_CausticWater.png') center/cover no-repeat;
+  }
+  .porch {
+    position: absolute; left: 0; top: 14%; bottom: 8%; width: 10%;
+    background: linear-gradient(90deg, #4B3829, #7D5E44);
+    border-right: 4px solid #2A1D12;
+  }
+  .lawn-stage {
+    position: absolute; left: 14%; right: 12%; top: 27%; bottom: 22%;
+    display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(5, 1fr); gap: 5px;
+    transform: perspective(860px) rotateX(22deg);
+  }
+  .tile {
+    position: relative; border-radius: 8px;
+    background: linear-gradient(180deg, #53B058, #3D9244);
+    border: 1.5px solid rgba(217,247,255,0.22);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .tile:nth-child(even) { background: linear-gradient(180deg, #479C4D, #34813B); }
+  .tile.locked { background: rgba(14,43,66,0.55); opacity: 0.72; }
+  .tile.planted img { width: 80%; height: 80%; object-fit: contain; filter: drop-shadow(0 5px 4px rgba(0,0,0,0.4)); }
+  .tile.target-free {
+    background: radial-gradient(circle, rgba(71,240,200,0.58), rgba(255,216,89,0.42));
+    border: 3px solid #FFD859;
+    box-shadow: 0 0 24px rgba(71,240,200,0.85), inset 0 0 12px rgba(255,255,255,0.6);
+  }
+  .ghost-plant { width: 82%; height: 82%; object-fit: contain; opacity: 0.65; filter: drop-shadow(0 0 10px rgba(71,240,200,0.95)); }
+  .ghost-label {
+    position: absolute; top: -20px; left: 50%; transform: translateX(-50%);
+    background: rgba(9,28,44,0.92); border: 1.5px solid #47F0C8; border-radius: 999px;
+    color: #47F0C8; font-size: 10px; font-weight: 900; padding: 2px 7px; white-space: nowrap;
+  }
+
+  .beam-svg { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+  .player-marker {
+    position: fixed; left: 11.5%; top: 56%; transform: translate(-50%,-50%); z-index: 4;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  .player-avatar {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: linear-gradient(180deg, #B9FFF0, #00B8FF);
+    border: 2.5px solid #FFFFFF; box-shadow: 0 0 14px rgba(71,240,200,0.65);
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+  }
+  .player-tag {
+    background: rgba(9,28,44,0.9); border: 1px solid #47F0C8; border-radius: 999px;
+    padding: 1px 7px; font-size: 10px; font-weight: 800; color: #47F0C8;
+  }
+
+  /* HUD Aero */
+  .hud-topbar {
+    position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 10;
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(14,43,66,0.88); backdrop-filter: blur(10px);
+    border: 2px solid rgba(255,255,255,0.78); border-radius: 999px;
+    padding: 5px 12px; box-shadow: 0 8px 22px rgba(3,15,28,0.55);
+  }
+  .tb-stat {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(9,28,44,0.90); border: 1.5px solid rgba(142,232,255,0.5); border-radius: 999px;
+    padding: 4px 10px; font-family: 'Arial Black', sans-serif; font-size: 14px;
+  }
+  .tb-stat img { width: 18px; height: 18px; }
+  .tb-stat.cash { color: #FFD859; border-color: #FFD859; }
+  .tb-stat.organ { color: #4DD2FF; border-color: #00B8FF; }
+  .tb-stat.hp { color: #47F0C8; }
+  .btn-aqua-wave {
+    height: 36px; padding: 0 14px; border-radius: 999px; border: 2px solid #FFFFFF;
+    background: linear-gradient(180deg, #B9FFF0, #47F0C8 50%, #13B896);
+    color: var(--text-on-aqua); font-family: 'Arial Black', sans-serif; font-size: 12.5px; font-weight: 900;
+    box-shadow: 0 3px 0 #0A7E66; white-space: nowrap;
+  }
+
+  .tutorial-banner {
+    position: fixed; top: 62px; left: 50%; transform: translateX(-50%); z-index: 10;
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(14,43,66,0.92); backdrop-filter: blur(10px);
+    border: 2px solid #FFD859; border-radius: 999px;
+    padding: 5px 12px; box-shadow: 0 8px 22px rgba(3,15,28,0.6), 0 0 16px rgba(255,216,89,0.28);
+    max-width: 94vw;
+  }
+  .step-pills { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .sp {
+    padding: 3px 7px; border-radius: 999px; font-family: 'Arial Black', sans-serif; font-size: 11px;
+    background: rgba(9,28,44,0.9); border: 1.5px solid rgba(142,232,255,0.45); color: #9ACDE6;
+  }
+  .sp.done { background: #13B896; border-color: #B9FFF0; color: #062638; }
+  .sp.active { background: #FFD859; border-color: #FFFFFF; color: #261606; font-size: 12px; }
+  .tuto-text { font-size: 13px; font-weight: 800; color: #F4FBFF; white-space: nowrap; }
+  .tuto-text strong { color: #47F0C8; }
+  .btn-skip {
+    height: 30px; padding: 0 12px; border-radius: 999px; border: 1.5px solid #D9F7FF;
+    background: rgba(18,58,88,0.9); color: #F4FBFF; font-size: 11.5px; font-weight: 800;
+    cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+
+  .mini-compass-preview {
+    position: fixed; top: 110px; left: 50%; transform: translateX(-50%); z-index: 9;
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(9,28,44,0.90); border: 1.5px solid #47F0C8; border-radius: 999px;
+    padding: 4px 12px; font-size: 11.5px; font-weight: 700; color: #F4FBFF; white-space: nowrap;
+  }
+  .compass-tag {
+    background: rgba(71,240,200,0.2); color: #47F0C8;
+    font-size: 10px; font-weight: 900; padding: 1px 6px; border-radius: 999px;
+  }
+
+  .left-nav-tuto {
+    position: fixed; left: 14px; top: 72px; z-index: 10;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .labo-orb {
+    position: relative; width: 68px; height: 70px; border-radius: 16px;
+    background: linear-gradient(180deg, rgba(24,78,116,0.94), rgba(10,36,58,0.94));
+    border: 2.5px solid #FFD859;
+    box-shadow: 0 0 20px rgba(71,240,200,0.45), inset 0 2px 0 rgba(255,255,255,0.45);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  }
+  .labo-orb img { width: 34px; height: 34px; object-fit: contain; }
+  .labo-orb span.lbl { font-family: 'Arial Black', sans-serif; font-size: 11.5px; color: #FFD859; }
+  .labo-badge {
+    position: absolute; top: -8px; right: -10px;
+    background: linear-gradient(180deg, #B9FFF0, #47F0C8);
+    color: #062638; border: 2px solid #FFFFFF; border-radius: 999px;
+    font-family: 'Arial Black', sans-serif; font-size: 10px; font-weight: 900; padding: 2px 6px;
+    display: inline-flex; align-items: center; gap: 3px;
+  }
+  .labo-badge img { width: 12px; height: 12px; object-fit: contain; }
+  .labo-call {
+    background: rgba(9,28,44,0.92); border: 1.5px solid #FFD859; border-radius: 999px;
+    padding: 4px 9px; font-size: 10.5px; font-weight: 800; color: #FFD859; white-space: nowrap;
+  }
+  .hidden-note {
+    background: rgba(9,28,44,0.82); border: 1.5px dashed rgba(142,232,255,0.45); border-radius: 10px;
+    padding: 4px 7px; font-size: 10px; color: #C8EEFF; max-width: 118px; line-height: 1.2;
+  }
+
+  .hotbar-aero {
+    position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 10;
+    display: flex; align-items: flex-end; gap: 8px;
+    background: rgba(14,43,66,0.90); backdrop-filter: blur(10px);
+    border: 2px solid rgba(255,255,255,0.78); border-radius: 16px;
+    padding: 7px 10px; box-shadow: 0 8px 22px rgba(3,15,28,0.62);
+  }
+  .a-slot {
+    width: 64px; height: 74px; border-radius: 11px;
+    background: rgba(16,52,80,0.88); border: 1.5px solid rgba(142,232,255,0.5);
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 5px 4px 4px;
+  }
+  .a-slot.sel {
+    border: 2.5px solid #FFD859; transform: translateY(-6px);
+    box-shadow: 0 0 14px rgba(255,216,89,0.55);
+  }
+  .a-slot img { width: 42px; height: 42px; object-fit: contain; }
+  .a-cost {
+    width: 100%; text-align: center; background: rgba(9,28,44,0.92); border-radius: 999px;
+    font-family: 'Arial Black', sans-serif; font-size: 11px; color: #FFD859; padding: 1px 0;
+  }
+
+  .touch-zone {
+    display: none; position: fixed; border: 1.5px dashed rgba(217,247,255,0.3); border-radius: 50%;
+    color: rgba(217,247,255,0.5); font-size: 10px; font-weight: 700;
+    align-items: center; justify-content: center; pointer-events: none; z-index: 2;
+  }
+
+  @media (max-width: 900px), (max-height: 450px) {
+    .hud-topbar { top: 6px; padding: 3px 9px; gap: 5px; }
+    .tb-stat { padding: 2px 7px; font-size: 12px; }
+    .tb-stat img { width: 15px; height: 15px; }
+    .btn-aqua-wave { height: 28px; padding: 0 10px; font-size: 11px; }
+
+    .tutorial-banner { top: 44px; padding: 3px 9px; gap: 6px; }
+    .sp { font-size: 10px; padding: 2px 5px; }
+    .sp.active { font-size: 10.5px; }
+    .tuto-text { font-size: 11px; }
+    .btn-skip { height: 26px; padding: 0 9px; font-size: 10.5px; }
+
+    .mini-compass-preview { top: 82px; padding: 2px 9px; font-size: 10px; }
+    .compass-tag { font-size: 9.5px; }
+
+    .left-nav-tuto { left: 10px; top: 66px; gap: 5px; }
+    .labo-orb { width: 56px; height: 58px; border-radius: 13px; }
+    .labo-orb img { width: 26px; height: 26px; }
+    .labo-orb span.lbl { font-size: 10.5px; }
+    .labo-badge { font-size: 9.5px; padding: 1px 5px; right: -8px; }
+    .labo-call { font-size: 9.5px; padding: 2px 7px; }
+    .hidden-note { font-size: 9.5px; max-width: 108px; padding: 3px 5px; }
+
+    .lawn-stage { left: 18%; right: 14%; top: 31%; bottom: 25%; }
+    .hotbar-aero { bottom: 6px; padding: 5px 8px; gap: 6px; }
+    .a-slot { width: 52px; height: 60px; padding: 3px; }
+    .a-slot img { width: 34px; height: 34px; }
+    .a-cost { font-size: 10px; }
+    .touch-zone { display: flex; }
+  }
+</style>
+</head>
+<body>
+  <div class="aero-garden" aria-hidden="true">
+    <div class="water-caustics"></div>
+    <div class="porch"></div>
+    <div class="lawn-stage" id="lawnStage"></div>
+  </div>
+
+  <div class="touch-zone" style="left:18px;bottom:14px;width:96px;height:96px;">Joystick</div>
+  <div class="touch-zone" style="right:18px;bottom:14px;width:82px;height:82px;">Saut</div>
+
+  <svg class="beam-svg" viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M 120 278 Q 260 175 408 265" fill="none" stroke="#FFD859" stroke-width="6" stroke-linecap="round" opacity="0.92" />
+    <path d="M 120 278 Q 260 175 408 265" fill="none" stroke="#47F0C8" stroke-width="2.5" stroke-dasharray="8 6" />
+  </svg>
+
+  <div class="player-marker">
+    <div class="player-avatar">🧑‍🌾</div>
+    <span class="player-tag">Toi</span>
+  </div>
+
+  <header class="hud-topbar">
+    <div class="tb-stat cash"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_BrainCash.png" alt="" /><span>135 $</span></div>
+    <div class="tb-stat organ"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_OrganParts.png" alt="" /><span>1 ⚙️</span></div>
+    <div class="tb-stat hp"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_VieJardin.png" alt="" /><span>5/5</span></div>
+    <button class="btn-aqua-wave">▶ LANCER VAGUE</button>
+  </header>
+
+  <div class="tutorial-banner" role="status">
+    <div class="step-pills">
+      <span class="sp done">1</span>
+      <span class="sp done">2</span>
+      <span class="sp active">3/4</span>
+      <span class="sp">4</span>
+    </div>
+    <div class="tuto-text">Ouvre le <strong>Labo</strong> à gauche pour greffer ton 1er organe !</div>
+    <button class="btn-skip">Passer</button>
+  </div>
+
+  <div class="mini-compass-preview">
+    <span class="compass-tag">Hors tuto · Mini-Boussole</span>
+    <span>🧭 Pose un hybride sur une case libre ou arrose ta pelouse</span>
+  </div>
+
+  <aside class="left-nav-tuto">
+    <div class="labo-orb">
+      <span class="labo-badge">+1 <img src="../../../assets_nano_banana_3/finaux/icons/Icon_OrganParts.png" alt="" /></span>
+      <img src="../../../assets_nano_banana_3/finaux/icons/Icon_Hud_Labo.png" alt="Labo" />
+      <span class="lbl">Labo</span>
+    </div>
+    <div class="labo-call">✨ Labo Prêt !</div>
+    <div class="hidden-note">Shop, Bonus &amp; Menu masqués pendant 60 s</div>
+  </aside>
+
+  <footer class="hotbar-aero">
+    <div class="a-slot"><img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_TournesolSkibidi.png" alt="" /><div class="a-cost">50 $</div></div>
+    <div class="a-slot sel"><img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_PistoSigma.png" alt="" /><div class="a-cost">80 $</div></div>
+    <div class="a-slot"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_Tool_Pelle.png" alt="" /><div class="a-cost" style="color:#C8EEFF;">Pelle</div></div>
+  </footer>
+
+  <script>
+    const stage = document.getElementById('lawnStage');
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 9; c++) {
+        const t = document.createElement('div');
+        t.className = 'tile' + (c >= 6 ? ' locked' : '');
+        if (r === 2 && c === 0) {
+          t.classList.add('planted');
+          t.innerHTML = '<img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_TournesolSkibidi.png" alt="" />';
+        } else if (r === 2 && c === 2) {
+          t.classList.add('target-free');
+          t.innerHTML = '<span class="ghost-label">Case libre · Pose ici</span><img class="ghost-plant" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_PistoSigma.png" alt="" />';
+        }
+        stage.appendChild(t);
+      }
+    }
+  </script>
+</body>
+</html>

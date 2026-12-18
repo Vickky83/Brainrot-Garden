@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>09 — Tutoriel & Mini-Objectifs (Candidate A : GW2 Brainrot Premium)</title>
+<style>
+  :root {
+    --surface-primary: #1E3044;
+    --surface-inset: #14202E;
+    --surface-card: #24384E;
+    --border-outer: #A9BDC4;
+    --border-inner: #46617A;
+    --border-active: #FFD859;
+    --accent-cta: #49C652;
+    --accent-cta-deep: #247D2C;
+    --accent-active: #FFD859;
+    --accent-bio: #3AE8FF;
+    --text-primary: #F4F9FF;
+    --text-secondary: #C2D6EA;
+    --text-on-gold: #261606;
+    --text-on-green: #09240D;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100vw; height: 100vh; overflow: hidden;
+    font-family: 'Segoe UI', 'Plus Jakarta Sans', sans-serif;
+    background: #1B3B24; color: var(--text-primary);
+    user-select: none;
+  }
+
+  /* Scène Jardin 5x9 vivante et 100 % dégagée au centre */
+  .garden-world {
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse at 50% 15%, rgba(145, 224, 255, 0.35), transparent 55%),
+      linear-gradient(180deg, #4B8D52 0%, #38753E 35%, #2B5E31 100%);
+    overflow: hidden;
+  }
+  .porch {
+    position: absolute; left: 0; top: 14%; bottom: 8%; width: 10%;
+    background: linear-gradient(90deg, #5C3A20, #8F5E38);
+    border-right: 5px solid #3B2311;
+    box-shadow: 6px 0 18px rgba(0,0,0,0.35);
+  }
+  .lawn-stage {
+    position: absolute; left: 14%; right: 12%; top: 30%; bottom: 22%;
+    display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(5, 1fr); gap: 5px;
+    transform: perspective(860px) rotateX(22deg);
+  }
+  .tile {
+    position: relative;
+    border-radius: 7px;
+    background: linear-gradient(180deg, #4FA249, #428D3D);
+    border: 1.5px solid rgba(255,255,255,0.14);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .tile:nth-child(even) { background: linear-gradient(180deg, #449140, #387D34); }
+  .tile.locked {
+    background: linear-gradient(180deg, #2D5333, #244329);
+    opacity: 0.72;
+  }
+  .tile.planted img { width: 80%; height: 80%; object-fit: contain; filter: drop-shadow(0 5px 4px rgba(0,0,0,0.45)); }
+
+  .tile.target-free {
+    background: radial-gradient(circle, rgba(255,216,89,0.52), rgba(73,198,82,0.42));
+    border: 3px solid #FFD859;
+    box-shadow: 0 0 22px rgba(255,216,89,0.85), inset 0 0 12px rgba(255,240,168,0.65);
+  }
+  .ghost-plant {
+    width: 82%; height: 82%; object-fit: contain;
+    opacity: 0.65;
+    filter: drop-shadow(0 0 10px rgba(255,216,89,0.95));
+  }
+  .ghost-label {
+    position: absolute; top: -22px; left: 50%; transform: translateX(-50%);
+    background: #14202E; border: 1.5px solid #FFD859; border-radius: 999px;
+    color: #FFD859; font-size: 11px; font-weight: 900; padding: 2px 8px; white-space: nowrap;
+  }
+
+  .beam-svg { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+  .player-marker {
+    position: fixed; left: 11.5%; top: 56%; transform: translate(-50%, -50%);
+    z-index: 4;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  .player-avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: linear-gradient(180deg, #5FEBC3, #1E9E76);
+    border: 2.5px solid #FFD859;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 19px;
+  }
+  .player-tag {
+    background: rgba(20,32,46,0.92); border: 1.5px solid #FFD859; border-radius: 999px;
+    padding: 1px 8px; font-size: 11px; font-weight: 800; color: #FFD859;
+  }
+
+  /* TopBar épurée démarrage (LANCER VAGUE >= 44px) */
+  .hud-topbar {
+    position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 10;
+    display: flex; align-items: center; gap: 8px;
+    background: linear-gradient(180deg, #263B52, #162332);
+    border: 2.5px solid var(--border-outer); border-radius: 13px;
+    padding: 5px 10px;
+    box-shadow: 0 8px 22px rgba(6,12,20,0.58);
+  }
+  .tb-stat {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: var(--surface-inset); border: 1.5px solid #46617A; border-radius: 8px;
+    padding: 5px 9px; font-family: 'Arial Black', sans-serif; font-size: 15px;
+    min-height: 36px;
+  }
+  .tb-stat img { width: 19px; height: 19px; object-fit: contain; }
+  .tb-stat.cash { color: #FFD859; border-color: #B87A14; }
+  .tb-stat.organ { color: #3AE8FF; border-color: #3AE8FF; }
+  .tb-stat.hp { color: #74EC76; }
+  .btn-wave-cta {
+    height: 46px; padding: 0 16px; border-radius: 10px; border: 2px solid #121E2A;
+    background: linear-gradient(180deg, #6CE175, #49C652 55%, #39AA42);
+    color: var(--text-on-green); font-family: 'Arial Black', sans-serif; font-size: 13.5px; font-weight: 900;
+    box-shadow: 0 4px 0 #247D2C; white-space: nowrap; cursor: pointer;
+  }
+
+  /* Bandeau Tutoriel Compact 1 ligne (Passer >= 44px, zéro troncature) */
+  .tutorial-banner {
+    position: fixed; top: 72px; left: 50%; transform: translateX(-50%); z-index: 10;
+    display: flex; align-items: center; gap: 10px;
+    background: linear-gradient(180deg, #263B52, #162332);
+    border: 2.5px solid #FFD859; border-radius: 12px;
+    padding: 5px 12px;
+    box-shadow: 0 8px 20px rgba(6,12,20,0.62), 0 0 16px rgba(255,216,89,0.28);
+    max-width: 94vw;
+  }
+  .step-pills { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .sp {
+    padding: 4px 8px; border-radius: 7px; font-family: 'Arial Black', sans-serif; font-size: 11.5px;
+    background: #14202E; border: 1.5px solid #46617A; color: #9EB8D1;
+  }
+  .sp.done { background: #247D2C; border-color: #49C652; color: #F4F9FF; }
+  .sp.active { background: #FFD859; border-color: #7A4B08; color: #261606; font-size: 12px; }
+  .tuto-text {
+    font-size: 13px; font-weight: 800; color: #F4F9FF;
+    white-space: nowrap;
+  }
+  .tuto-text strong { color: #FFD859; }
+  .btn-skip {
+    height: 44px; padding: 0 14px; border-radius: 9px; border: 1.5px solid #A9BDC4;
+    background: #33495F; color: #F4F9FF; font-size: 12.5px; font-weight: 800;
+    box-shadow: 0 3px 0 #121E2A;
+    cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+
+  /* Mini-Boussole hors tuto dans le coin haut-droit libre (ne chevauche ni TopBar ni pelouse) */
+  .mini-compass-corner {
+    position: fixed; top: 10px; right: 12px; z-index: 9;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 3px;
+    background: rgba(20, 32, 46, 0.92);
+    border: 1.5px solid #3AE8FF; border-radius: 10px;
+    padding: 5px 10px;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.45);
+  }
+  .compass-tag {
+    background: rgba(58,232,255,0.18); color: #3AE8FF;
+    font-size: 10.5px; font-weight: 900; padding: 1px 7px; border-radius: 999px;
+  }
+  .compass-line {
+    font-size: 11px; font-weight: 700; color: #EAF4FF; white-space: nowrap;
+  }
+
+  /* Colonne Gauche : Tuile Labo seule avec badge +1 ⚙️ contenu STRICTEMENT à l'intérieur */
+  .left-nav-tuto {
+    position: fixed; left: 12px; top: 72px; z-index: 10;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  }
+  .labo-tile {
+    position: relative;
+    width: 78px; height: 84px;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #2E4661, #1A2B3D);
+    border: 3px solid #FFD859;
+    box-shadow: 0 0 18px rgba(255,216,89,0.55), 0 4px 0 #121E2A;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 5px 4px 5px;
+    cursor: pointer; overflow: hidden;
+  }
+  .labo-inner-top {
+    width: 100%; display: flex; align-items: center; justify-content: center; gap: 3px;
+    background: linear-gradient(180deg, #6CE175, #49C652);
+    color: #09240D; border-radius: 6px;
+    font-family: 'Arial Black', sans-serif; font-size: 10.5px; font-weight: 900;
+    padding: 2px 4px; line-height: 1;
+  }
+  .labo-inner-top img { width: 12px; height: 12px; object-fit: contain; }
+  .labo-tile img.icon-main { width: 34px; height: 34px; object-fit: contain; }
+  .labo-tile span.lbl { font-family: 'Arial Black', sans-serif; font-size: 11.5px; color: #FFD859; line-height: 1; }
+
+  .labo-ready-call {
+    background: #14202E; border: 1.5px solid #FFD859; border-radius: 8px;
+    padding: 4px 9px; font-size: 11px; font-weight: 800; color: #FFD859;
+    white-space: nowrap;
+  }
+
+  /* Hotbar bas-centre hors zone Thumbstick & Jump */
+  .hotbar-dock {
+    position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 10;
+    display: flex; align-items: flex-end; gap: 8px;
+    background: linear-gradient(180deg, #263B52, #162332);
+    border: 2.5px solid var(--border-outer); border-radius: 13px;
+    padding: 7px 10px;
+    box-shadow: 0 8px 22px rgba(6,12,20,0.62);
+  }
+  .seed-card {
+    position: relative; width: 64px; height: 74px;
+    border-radius: 9px; background: #24384E; border: 2px solid #46617A;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 5px 4px 4px;
+  }
+  .seed-card.selected {
+    border: 3px solid #FFD859; transform: translateY(-6px);
+    box-shadow: 0 0 14px rgba(255,216,89,0.55);
+  }
+  .seed-card img { width: 42px; height: 42px; object-fit: contain; }
+  .seed-cost {
+    width: 100%; text-align: center; background: #14202E; border-radius: 5px;
+    font-family: 'Arial Black', sans-serif; font-size: 11px; color: #FFD859; padding: 1px 0;
+  }
+
+  .touch-zone {
+    display: none;
+    position: fixed; border: 1.5px dashed rgba(255,255,255,0.22); border-radius: 50%;
+    color: rgba(255,255,255,0.45); font-size: 10.5px; font-weight: 700;
+    align-items: center; justify-content: center; pointer-events: none; z-index: 2;
+  }
+
+  /* Mobile 800x360 : ZERO texte < 10.5px, LANCER VAGUE & Passer >= 44px, zéro collision pelouse */
+  @media (max-width: 900px), (max-height: 450px) {
+    .hud-topbar { top: 6px; left: 12px; transform: none; padding: 3px 8px; gap: 5px; }
+    .tb-stat { padding: 3px 7px; font-size: 12px; min-height: 32px; }
+    .tb-stat img { width: 15px; height: 15px; }
+    .btn-wave-cta { height: 44px; padding: 0 12px; font-size: 12px; box-shadow: 0 3px 0 #247D2C; }
+
+    .mini-compass-corner { top: 6px; right: 10px; padding: 4px 8px; max-width: 252px; }
+    .compass-tag { font-size: 10.5px; }
+    .compass-line { font-size: 10.5px; white-space: normal; line-height: 1.15; text-align: right; }
+
+    .tutorial-banner { top: 62px; padding: 3px 9px; gap: 7px; border-radius: 10px; max-width: 96vw; }
+    .sp { font-size: 10.5px; padding: 3px 6px; }
+    .sp.active { font-size: 11px; }
+    .tuto-text { font-size: 11.5px; }
+    .btn-skip { height: 44px; padding: 0 12px; font-size: 11.5px; }
+
+    .left-nav-tuto { left: 10px; top: 118px; gap: 4px; }
+    .labo-tile { width: 68px; height: 74px; padding: 4px; }
+    .labo-inner-top { font-size: 10.5px; padding: 2px 3px; }
+    .labo-tile img.icon-main { width: 26px; height: 26px; }
+    .labo-tile span.lbl { font-size: 10.5px; }
+    .labo-ready-call { font-size: 10.5px; padding: 3px 7px; }
+
+    .lawn-stage { left: 18%; right: 14%; top: 34%; bottom: 25%; }
+    .hotbar-dock { bottom: 6px; padding: 5px 8px; gap: 6px; }
+    .seed-card { width: 54px; height: 62px; padding: 3px; }
+    .seed-card img { width: 34px; height: 34px; }
+    .seed-cost { font-size: 10.5px; }
+    .ghost-label { font-size: 10.5px; top: -20px; }
+    .player-tag { font-size: 10.5px; }
+
+    .touch-zone { display: flex; }
+  }
+</style>
+</head>
+<body>
+  <div class="garden-world" aria-hidden="true">
+    <div class="porch"></div>
+    <div class="lawn-stage" id="lawnStage"></div>
+  </div>
+
+  <div class="touch-zone" style="left:18px;bottom:14px;width:96px;height:96px;">Joystick</div>
+  <div class="touch-zone" style="right:18px;bottom:14px;width:82px;height:82px;">Saut</div>
+
+  <svg class="beam-svg" viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="beamGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#FFE876" stop-opacity="0.95" />
+        <stop offset="100%" stop-color="#49C652" stop-opacity="0.95" />
+      </linearGradient>
+    </defs>
+    <path d="M 120 278 Q 260 185 408 272" fill="none" stroke="url(#beamGrad)" stroke-width="6" stroke-linecap="round" opacity="0.9" />
+    <path d="M 120 278 Q 260 185 408 272" fill="none" stroke="#FFF9D6" stroke-width="2" stroke-dasharray="8 6" />
+  </svg>
+
+  <div class="player-marker">
+    <div class="player-avatar">🧑‍🌾</div>
+    <span class="player-tag">Toi</span>
+  </div>
+
+  <!-- TopBar épurée démarrage -->
+  <header class="hud-topbar">
+    <div class="tb-stat cash"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_BrainCash.png" alt="" /><span>135 $</span></div>
+    <div class="tb-stat organ"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_OrganParts.png" alt="" /><span>1 ⚙️</span></div>
+    <div class="tb-stat hp"><img src="../../../assets_nano_banana_3/finaux/icons/Icon_VieJardin.png" alt="" /><span>5/5</span></div>
+    <button class="btn-wave-cta">▶ LANCER VAGUE</button>
+  </header>
+
+  <!-- Mini-Boussole hors tuto placée proprement dans le coin haut-droit libre -->
+  <aside class="mini-compass-corner" aria-label="Aperçu Mini-Boussole hors tuto">
+    <span class="compass-tag">Hors tuto · Mini-Boussole</span>
+    <span class="compass-line">🧭 Arrose tes plantes ou greffe au Labo</span>
+  </aside>
+
+  <!-- Bandeau Tutoriel 1 ligne compact (jamais tronqué, Passer >= 44px) -->
+  <div class="tutorial-banner" role="status" aria-label="Progression Tutoriel">
+    <div class="step-pills">
+      <span class="sp done">1</span>
+      <span class="sp done">2</span>
+      <span class="sp active">3/4</span>
+      <span class="sp">4</span>
+    </div>
+    <div class="tuto-text">Ouvre le <strong>Labo</strong> à gauche pour greffer ton 1er organe !</div>
+    <button class="btn-skip">Passer</button>
+  </div>
+
+  <!-- Colonne Gauche : Tuile Labo avec badge +1 ⚙️ contenu strictement à l'intérieur -->
+  <aside class="left-nav-tuto">
+    <div class="labo-tile">
+      <span class="labo-inner-top">+1 <img src="../../../assets_nano_banana_3/finaux/icons/Icon_OrganParts.png" alt="" /></span>
+      <img class="icon-main" src="../../../assets_nano_banana_3/finaux/icons/Icon_Hud_Labo.png" alt="Labo" />
+      <span class="lbl">Labo</span>
+    </div>
+    <div class="labo-ready-call">✨ Labo Prêt !</div>
+  </aside>
+
+  <!-- Hotbar démarrage bas-centre -->
+  <footer class="hotbar-dock">
+    <div class="seed-card">
+      <img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_TournesolSkibidi.png" alt="Tournesol" />
+      <div class="seed-cost">50 $</div>
+    </div>
+    <div class="seed-card selected">
+      <img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_PistoSigma.png" alt="Pisto-Sigma" />
+      <div class="seed-cost">80 $</div>
+    </div>
+    <div class="seed-card">
+      <img src="../../../assets_nano_banana_3/finaux/icons/Icon_Tool_Pelle.png" alt="Pelle" />
+      <div class="seed-cost" style="color:#C2D6EA;">Pelle</div>
+    </div>
+  </footer>
+
+  <script>
+    const stage = document.getElementById('lawnStage');
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 9; c++) {
+        const t = document.createElement('div');
+        t.className = 'tile' + (c >= 6 ? ' locked' : '');
+        if (r === 2 && c === 0) {
+          t.classList.add('planted');
+          t.innerHTML = '<img src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_TournesolSkibidi.png" alt="" />';
+        } else if (r === 2 && c === 2) {
+          t.classList.add('target-free');
+          t.innerHTML = '<span class="ghost-label">Case libre · Pose ici</span><img class="ghost-plant" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_PistoSigma.png" alt="" />';
+        }
+        stage.appendChild(t);
+      }
+    }
+  </script>
+</body>
+</html>

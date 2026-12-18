@@ -1,0 +1,113 @@
+{
+  "family_id": "F08",
+  "family_name": "Labo 3D (OrganViewportPreview & LabFusion Monde)",
+  "target_juice_level": 4,
+  "target_profile": "B",
+  "arbitration_status": "PENDING_COORDINATOR",
+  "candidates_evaluated": ["Agent_A", "Agent_B"],
+  "engine_rule": "0 ParticleEmitter inside ViewportFrame (3D MeshPart/Part/Tween + projected UI only). Zero UI/gameplay/rig changes.",
+  "gw_references": [
+    {
+      "file": "gw2/gw2-12-plants-vs-zombies-garden-warfare-2-rose-arcan.png",
+      "source": "content.pulse.ea.com (1920x1080)",
+      "principle_transposed": "Anneaux lumineux orbitaux autour des membres (LabSocketRing3D & triple anneau ADN)."
+    },
+    {
+      "file": "gw2/gw2-13-plants-vs-zombies-garden-warfare-2-rose-arcan.jpg",
+      "source": "images.gamewatcherstatic.com (1280x720)",
+      "principle_transposed": "Noyau concentré et halo orbital contrasté lors de la convergence."
+    },
+    {
+      "file": "gw2/gw2-14-plants-vs-zombies-garden-warfare-2-rose-arcan.jpg",
+      "source": "file.hstatic.net (1024x576)",
+      "principle_transposed": "Rotation propre et séparation lisible en pose dynamique."
+    },
+    {
+      "file": "bfn/bfn-05-plants-vs-zombies-battle-for-neighborville-ga.jpg",
+      "source": "static0.srcdn.com (1400x700)",
+      "principle_transposed": "Faisceau de révélation LabFusion monde."
+    },
+    {
+      "file": "bfn/bfn-11-plants-vs-zombies-battle-for-neighborville-ni.jpg",
+      "source": "cdn.allware.com (1920x1080)",
+      "principle_transposed": "Étincelles prismatiques nettes sur recette secrète."
+    }
+  ],
+  "candidates": {
+    "Agent_A": {
+      "title": "Fidèle Amélioré",
+      "viewport_particle_emitters": 0,
+      "phases_sec": {
+        "exploded_view": "0.06 micro-tremble -> 0.32 Back.Out -> 0.032x6 pilules ExplodedLabel_*",
+        "graft_sequence": "0.05 tremble -> 0.28 explode -> 0.07 pullback + 0.26 eject -> 0.28 enter + 0.14 squash -> 0.30 cascade 0.04s + GraftBridge 0.18s",
+        "hybrid_birth": "0.46 (+0.05x5) spirale -> 0.45 triple anneau ADN + 10 cubes 3D + 0.18 squash",
+        "world_lab_fusion": "0.00..0.85 (1.05 secret)"
+      },
+      "critique_scores": { "viewport_core": 8.2, "eject_spiral": 8.3, "bridges_pedestal": 7.8, "pills_ui": 8.6, "world_labfusion": 8.0, "average": 8.18 },
+      "judge_verdict": "PASS"
+    },
+    "Agent_B": {
+      "title": "Atelier Holo-DNA Facetté (0 ParticleEmitter en Viewport)",
+      "viewport_particle_emitters": 0,
+      "phases_sec": {
+        "exploded_view": "0.06 micro-tremble -> 0.32 Back.Out -> 0.032x6 pilules ExplodedLabel_*",
+        "graft_sequence": "0.05 tremble -> 0.28 explode -> 0.07 pullback + VFXMesh_ShockRing cyan + 0.26 eject -> 0.28 enter + ring or + 0.14 squash -> 0.30 cascade 0.04s + GraftBridge pulse double-ton 0.26s",
+        "hybrid_birth": "0.46 (+0.05x5) spirale -> 0.45 triple VFXMesh_ShockRing + 12 facettes VFXMesh_ImpactBurst (6 en Leger) + GraftBridge pulse + 0.18 squash",
+        "world_lab_fusion": "0.00..0.85 (1.05 secret) avec VFXMesh_DNAHelix + TR_BeamTexture + SP_PrismaticGlint"
+      },
+      "critique_scores": { "viewport_core": 9.3, "eject_spiral": 9.2, "bridges_pedestal": 9.1, "pills_ui": 9.0, "world_labfusion": 9.2, "average": 9.16 },
+      "judge_verdict": "PASS"
+    }
+  },
+  "viewport_frame_layers": {
+    "ExplodedView_3D": { "texture_meta": "N/A — 0 ParticleEmitter in ViewportFrame (3D mesh/Tween only)" },
+    "GraftSequence_3D": { "texture_meta": "N/A — 0 ParticleEmitter in ViewportFrame (3D mesh/Tween only)" },
+    "HybridBirth_3D": { "texture_meta": "N/A — 0 ParticleEmitter in ViewportFrame (3D mesh/Tween only)" }
+  },
+  "textures": [
+    {
+      "texture_key": "SP_PrismaticGlint",
+      "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_PrismaticGlint.png",
+      "existing_vfxassets_ref": "VFXAssets.Sprites.PrismaticGlint (monde LabFusion uniquement)",
+      "size": "256x256",
+      "alpha_mode": "Straight RGBA, irisé + variante _White #FFFFFF",
+      "eleve_settings": { "emitCount": 8, "size": "0.48 -> 0.06", "lifetime": "0.35..0.58", "lightEmission": 0.88 },
+      "leger_settings": { "emitCount": 4, "size": "0.43 -> 0.05", "lifetime": "0.30..0.48", "lightEmission": 0.85 }
+    },
+    {
+      "texture_key": "TR_BeamTexture",
+      "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_BeamTexture.png",
+      "existing_vfxassets_ref": "VFXAssets.Trails.BeamTexture (monde LabFusion uniquement)",
+      "size": "512x256 seamless U",
+      "alpha_mode": "Straight RGBA, #FFFFFF tintable",
+      "eleve_settings": { "beamWidth0": 1.6, "beamWidth1": 0.9, "textureSpeed": 2.2, "lightEmission": 0.88 },
+      "leger_settings": { "enabled": false }
+    },
+    {
+      "texture_key": "FB_JuiceOverdrive_4x4",
+      "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_JuiceOverdrive_4x4.png",
+      "existing_vfxassets_ref": "Nouvelle clé VFXAssets.Flipbooks.JuiceOverdrive (monde LabFusion Secret)",
+      "size": "1024x1024 (4x4, 256x256/cellule)",
+      "alpha_mode": "Straight RGBA, #FFFFFF tintable",
+      "eleve_settings": { "emitCount": 6, "size": "0.72 -> 0.08", "lifetime": "0.38..0.62", "lightEmission": 0.90 },
+      "leger_settings": { "emitCount": 3, "size": "0.65 -> 0.07", "lifetime": "0.32..0.50", "lightEmission": 0.85 }
+    },
+    {
+      "texture_key": "FB_ShockRingCartoon_4x4",
+      "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_ShockRingCartoon_4x4.png",
+      "existing_vfxassets_ref": "VFXAssets.Flipbooks.ShockRing (monde LabFusion)",
+      "size": "512x512 (4x4, 128x128/cellule)",
+      "alpha_mode": "Straight RGBA, #FFFFFF tintable",
+      "eleve_settings": { "emitCount": 1, "size": "1.5 -> 5.2", "lifetime": "0.35..0.45", "lightEmission": 0.82 },
+      "leger_settings": { "emitCount": 1, "size": "1.35 -> 4.68", "lifetime": "0.30..0.38", "lightEmission": 0.78 }
+    }
+  ],
+  "budgets_800x360": {
+    "eleve": { "viewport_particle_emitters": 0, "max_3d_shards_viewport": 12, "world_labfusion_vfx": 120, "highlight": 0 },
+    "leger": { "viewport_particle_emitters": 0, "max_3d_shards_viewport": 6, "world_labfusion_vfx": 60, "highlight": 0 }
+  },
+  "risks": [
+    "Fermeture prématurée du Labo (< 0.4 s) : couverte par cancelSequences() nettoyant transitionTrove, sequenceTrove et fxTrove.",
+    "Chevauchement des 6 pilules ExplodedLabel_* sur mobile : géré par le tri Y + 3 passes anti-chevauchement."
+  ]
+}

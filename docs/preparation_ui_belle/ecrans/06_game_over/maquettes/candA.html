@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>06 — Game Over Pédagogique (Candidate A : GW2 Brainrot Premium)</title>
+<style>
+  :root {
+    --surface-primary: #1E3044;
+    --surface-top: #263B52;
+    --surface-bottom: #162332;
+    --surface-inset: #14202E;
+    --surface-card: #24384E;
+    --surface-card-elevated: #2E4661;
+    --surface-wood: #B8824C;
+    --border-outer: #A9BDC4;
+    --border-inner: #46617A;
+    --border-active: #FFD859;
+    --border-ink: #121E2A;
+    --accent-cta: #49C652;
+    --accent-cta-deep: #247D2C;
+    --accent-active: #FFD859;
+    --accent-active-deep: #B87A14;
+    --accent-bio: #3AE8FF;
+    --accent-brainrot: #FF41D2;
+    --text-primary: #F4F9FF;
+    --text-secondary: #C2D6EA;
+    --text-muted: #9EB8D1;
+    --text-on-gold: #261606;
+    --text-on-green: #09240D;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    font-family: 'Segoe UI', 'Plus Jakarta Sans', sans-serif;
+    background: #132219;
+    color: var(--text-primary);
+    user-select: none;
+  }
+
+  /* Décor Jardin 5x9 stylisé réaliste en arrière-plan */
+  .garden-bg {
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 50% 18%, rgba(124, 212, 255, 0.25), transparent 55%),
+      linear-gradient(180deg, #355F43 0%, #2B5335 35%, #23462C 100%);
+    overflow: hidden;
+  }
+  .lawn-grid {
+    position: absolute;
+    left: 11%;
+    right: 8%;
+    top: 16%;
+    bottom: 12%;
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    grid-template-rows: repeat(5, 1fr);
+    gap: 3px;
+    transform: perspective(900px) rotateX(20deg);
+    opacity: 0.72;
+    filter: blur(1.2px);
+  }
+  .lawn-tile {
+    border-radius: 6px;
+    background: #3F853B;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .lawn-tile:nth-child(even) { background: #367633; }
+  .lawn-porch {
+    position: absolute;
+    left: 0;
+    top: 14%;
+    bottom: 10%;
+    width: 10%;
+    background: linear-gradient(90deg, #5C3D25, #8C603A);
+    border-right: 4px solid #3C2412;
+    filter: blur(1px);
+  }
+  .backdrop-scrim {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 18, 28, 0.70);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 16px;
+  }
+
+  /* Panneau Principal GW2 Acier-Menthe Riveté */
+  .modal-panel {
+    position: relative;
+    width: min(840px, 88vw);
+    height: min(560px, 88vh);
+    background: linear-gradient(180deg, var(--surface-top) 0%, var(--surface-bottom) 100%);
+    border: 3px solid var(--border-outer);
+    border-radius: 16px;
+    box-shadow:
+      0 14px 36px rgba(6, 12, 20, 0.72),
+      inset 0 2px 0 rgba(255,255,255,0.22),
+      inset 0 -4px 0 #586E7C;
+    padding: 16px 18px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Rivets métal aux coins */
+  .rivet {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #DCE8ED, #586E7C);
+    border: 1px solid #121E2A;
+    z-index: 4;
+  }
+  .rivet.tl { top: 7px; left: 7px; }
+  .rivet.tr { top: 7px; right: 7px; }
+  .rivet.bl { bottom: 7px; left: 7px; }
+  .rivet.br { bottom: 7px; right: 7px; }
+
+  .leaf-decor {
+    position: absolute;
+    top: -10px;
+    left: -8px;
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+    pointer-events: none;
+    z-index: 5;
+    transform: rotate(-12deg);
+  }
+
+  /* En-tête coach bienveillant */
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: linear-gradient(180deg, #273D56, #162433);
+    border: 2px solid #46617A;
+    border-radius: 12px;
+    padding: 8px 12px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.14);
+    flex-shrink: 0;
+  }
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .wave-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: linear-gradient(180deg, #FFE074, #E09F1F);
+    color: var(--text-on-gold);
+    font-family: 'Arial Black', 'Segoe UI', sans-serif;
+    font-weight: 900;
+    font-size: 13px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    border: 2px solid #7A4B08;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .wave-pill img { width: 18px; height: 18px; object-fit: contain; }
+  .header-title-wrap { min-width: 0; }
+  .header-title {
+    font-family: 'Trebuchet MS', 'Arial Black', sans-serif;
+    font-weight: 900;
+    font-size: 20px;
+    line-height: 1.1;
+    color: var(--text-primary);
+    text-shadow: 0 2px 0 #121E2A;
+    white-space: nowrap;
+  }
+  .header-sub {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+
+  .btn-close {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    border: none;
+    background: url('../../../assets_nano_banana_3/finaux/frames/Btn_GW2_Close.png') center/contain no-repeat;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Arial Black', sans-serif;
+    font-size: 0;
+  }
+
+  /* Corps 2 colonnes : Cause à gauche, Contre conseillé à droite */
+  .modal-body {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 0.92fr 1.18fr;
+    gap: 12px;
+  }
+
+  .inset-card {
+    background: var(--surface-inset);
+    border: 2px solid var(--border-inner);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    box-shadow: inset 0 3px 10px rgba(0,0,0,0.45);
+    min-height: 0;
+  }
+
+  .section-kicker {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* Bloc zombie fautif */
+  .killer-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface-card);
+    border: 2px solid #46617A;
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+  .portrait-box {
+    position: relative;
+    width: 72px;
+    height: 72px;
+    border-radius: 10px;
+    background: radial-gradient(circle at 50% 45%, #2C4663, #111B27);
+    border: 2.5px solid #A9BDC4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .portrait-box img {
+    width: 88%;
+    height: 88%;
+    object-fit: contain;
+    z-index: 2;
+  }
+  .mini-support-tag {
+    position: absolute;
+    bottom: 2px;
+    right: 2px;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: #14202E;
+    border: 1.5px solid #FFA726;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 3;
+  }
+  .mini-support-tag img { width: 20px; height: 20px; }
+
+  .killer-info { min-width: 0; flex: 1; }
+  .killer-name {
+    font-family: 'Trebuchet MS', 'Arial Black', sans-serif;
+    font-weight: 900;
+    font-size: 16px;
+    color: var(--text-primary);
+    text-shadow: 0 2px 0 #121E2A;
+    margin-bottom: 3px;
+  }
+  .killer-desc {
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.25;
+  }
+
+  /* Badges Mutations Actives */
+  .mutations-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .mut-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 800;
+    background: #24384E;
+  }
+  .mut-carapace {
+    border: 2px double #9DB4C9;
+    color: #D4E4F4;
+  }
+  .mut-surcharge {
+    border: 2.5px dashed #E168FF;
+    color: #F4A8FF;
+    background: rgba(143, 24, 115, 0.28);
+  }
+
+  /* Bloc Contre Conseillé (Point Focal Or) */
+  .counter-card {
+    position: relative;
+    background: linear-gradient(180deg, #1B2D41 0%, #13202E 100%);
+    border: 3px solid var(--border-active);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    overflow: hidden;
+    box-shadow: 0 0 18px rgba(255, 216, 89, 0.16), inset 0 2px 0 rgba(255,240,168,0.22);
+    min-height: 0;
+  }
+  .sunburst-bg {
+    position: absolute;
+    right: -40px;
+    top: -40px;
+    width: 240px;
+    height: 240px;
+    opacity: 0.16;
+    pointer-events: none;
+    object-fit: contain;
+  }
+  .counter-header {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .counter-kicker {
+    font-family: 'Arial Black', sans-serif;
+    font-size: 13px;
+    color: var(--accent-active);
+    text-shadow: 0 2px 0 #121E2A;
+  }
+  .counter-main {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .counter-portrait {
+    position: relative;
+    width: 82px;
+    height: 82px;
+    border-radius: 12px;
+    background: radial-gradient(circle at 50% 45%, #2D4E3B, #111D28);
+    border: 3px solid #B255FF;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .counter-portrait img.plant { width: 88%; height: 88%; object-fit: contain; }
+  .rarity-gem {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    width: 24px;
+    height: 24px;
+  }
+
+  .counter-specs {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .counter-species {
+    font-family: 'Trebuchet MS', 'Arial Black', sans-serif;
+    font-weight: 900;
+    font-size: 18px;
+    color: var(--text-primary);
+    text-shadow: 0 2px 0 #121E2A;
+  }
+  .spec-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .spec-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    border: 1.5px solid;
+  }
+  .spec-organ {
+    background: rgba(58, 232, 255, 0.14);
+    border-color: #3AE8FF;
+    color: #9EEBFF;
+  }
+  .spec-elem {
+    background: rgba(145, 242, 74, 0.16);
+    border-color: #91F24A;
+    color: #B4FA7D;
+  }
+  .spec-pill img { width: 16px; height: 16px; object-fit: contain; }
+
+  .counter-tip {
+    position: relative;
+    z-index: 2;
+    background: rgba(20, 32, 46, 0.85);
+    border: 1.5px solid #46617A;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    line-height: 1.3;
+  }
+  .counter-tip strong { color: #A5F768; }
+
+  /* Bilan positif non punitif */
+  .positive-summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    background: var(--surface-inset);
+    border: 2px solid var(--border-inner);
+    border-radius: 10px;
+    padding: 8px 10px;
+    flex-shrink: 0;
+  }
+  .sum-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #1E3145;
+    border: 1.5px solid #35506B;
+    border-radius: 8px;
+    padding: 6px 8px;
+    min-width: 0;
+  }
+  .sum-item img { width: 22px; height: 22px; object-fit: contain; flex-shrink: 0; }
+  .sum-label { font-size: 11px; color: var(--text-secondary); font-weight: 600; line-height: 1.15; }
+  .sum-val { font-family: 'Arial Black', sans-serif; font-size: 13px; color: #74EC76; line-height: 1.15; }
+  .sum-val.gold { color: #FFD859; }
+  .sum-val.cyan { color: #3AE8FF; }
+
+  /* Pied Actions strictement encastré (>= 12px marge) */
+  .actions-row {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .cta-btn {
+    height: 48px;
+    border-radius: 11px;
+    border: 2px solid #121E2A;
+    font-family: 'Arial Black', 'Segoe UI', sans-serif;
+    font-weight: 900;
+    font-size: 15px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 14px;
+    white-space: nowrap;
+  }
+  .cta-green {
+    background: linear-gradient(180deg, #6CE175 0%, #49C652 52%, #39AA42 100%);
+    color: var(--text-on-green);
+    box-shadow: 0 5px 0 #247D2C, inset 0 2px 0 rgba(255,255,255,0.45);
+  }
+  .cta-gold {
+    background: linear-gradient(180deg, #FFE885 0%, #FFD859 55%, #E8B028 100%);
+    color: var(--text-on-gold);
+    box-shadow: 0 5px 0 #B87A14, inset 0 2px 0 rgba(255,255,255,0.55);
+  }
+  .cta-btn img { width: 20px; height: 20px; object-fit: contain; }
+
+  /* Responsive Mobile 800x360 */
+  @media (max-width: 900px), (max-height: 450px) {
+    .backdrop-scrim { padding: 6px 10px; }
+    .modal-panel {
+      width: 96vw;
+      height: 94vh;
+      max-height: 344px;
+      padding: 10px 12px;
+      gap: 6px;
+      border-radius: 12px;
+    }
+    .leaf-decor { width: 32px; height: 32px; top: -6px; left: -6px; }
+    .modal-header { padding: 4px 8px; border-radius: 9px; }
+    .wave-pill { font-size: 11px; padding: 3px 8px; }
+    .wave-pill img { width: 14px; height: 14px; }
+    .header-title { font-size: 15px; }
+    .header-sub { font-size: 10.5px; }
+    .btn-close { width: 44px; height: 44px; }
+    .mut-badge { font-size: 10.5px; padding: 3px 8px; border-radius: 6px; }
+
+    .modal-body { gap: 8px; grid-template-columns: 0.94fr 1.16fr; }
+    .inset-card, .counter-card { padding: 7px 9px; gap: 5px; border-radius: 9px; }
+    .section-kicker { font-size: 10px; }
+
+    .killer-row { padding: 5px 7px; gap: 8px; }
+    .portrait-box { width: 48px; height: 48px; }
+    .mini-support-tag { width: 18px; height: 18px; }
+    .mini-support-tag img { width: 14px; height: 14px; }
+    .killer-name { font-size: 13px; margin-bottom: 1px; }
+    .killer-desc { font-size: 10.5px; }
+
+    .mut-badge { font-size: 10.5px; padding: 3px 7px; border-radius: 6px; }
+
+    .counter-kicker { font-size: 11px; }
+    .counter-portrait { width: 54px; height: 54px; border-radius: 9px; }
+    .rarity-gem { width: 18px; height: 18px; top: -4px; right: -4px; }
+    .counter-species { font-size: 14px; }
+    .spec-pill { font-size: 10.5px; padding: 2px 7px; }
+    .spec-pill img { width: 13px; height: 13px; }
+    .counter-tip { padding: 4px 7px; font-size: 10.5px; line-height: 1.2; }
+
+    .positive-summary { padding: 4px 6px; gap: 6px; }
+    .sum-item { padding: 4px 6px; gap: 6px; }
+    .sum-item img { width: 18px; height: 18px; }
+    .sum-label { font-size: 10px; }
+    .sum-val { font-size: 11.5px; }
+
+    .actions-row { gap: 8px; }
+    .cta-btn { height: 44px; font-size: 12.5px; padding: 0 10px; box-shadow: 0 3px 0 #247D2C; }
+    .cta-gold { box-shadow: 0 3px 0 #B87A14; }
+    .cta-btn img { width: 17px; height: 17px; }
+  }
+</style>
+</head>
+<body>
+  <div class="garden-bg" aria-hidden="true">
+    <div class="lawn-porch"></div>
+    <div class="lawn-grid" id="lawnGrid"></div>
+  </div>
+
+  <div class="backdrop-scrim">
+    <main class="modal-panel" role="dialog" aria-label="Débriefing Vague 8">
+      <span class="rivet tl"></span><span class="rivet tr"></span>
+      <span class="rivet bl"></span><span class="rivet br"></span>
+      <img class="leaf-decor" src="../../../assets_nano_banana_3/finaux/frames/Deco_LeafSprig_GW2.png" alt="" />
+
+      <header class="modal-header">
+        <div class="header-left">
+          <div class="wave-pill">
+            <img src="../../../assets_nano_banana_3/finaux/icons/Icon_Vague.png" alt="" />
+            <span>VAGUE 8</span>
+          </div>
+          <div class="header-title-wrap">
+            <div class="header-title">DÉBRIEFING DU COACH — LIGNE PERCÉE</div>
+            <div class="header-sub">Rien n’est perdu : ajuste ta greffe et retente immédiatement !</div>
+          </div>
+        </div>
+        <button class="btn-close" aria-label="Fermer" title="Fermer">X</button>
+      </header>
+
+      <section class="modal-body">
+        <!-- Colonne gauche : Cause & Mutations -->
+        <div class="inset-card">
+          <div class="section-kicker">
+            <span>Menace qui a percé</span>
+            <span>Ligne 3</span>
+          </div>
+
+          <div class="killer-row">
+            <div class="portrait-box">
+              <img src="../../../assets_nano_banana_3/finaux/portraits/zombies/Portrait_ZombieBouclier.png" alt="Zombie Bouclier" />
+              <span class="mini-support-tag" title="Soutien Titan Chantier">
+                <img src="../../../assets_nano_banana_3/finaux/portraits/zombies/Portrait_ZombieTitanChantier.png" alt="Titan Chantier" />
+              </span>
+            </div>
+            <div class="killer-info">
+              <div class="killer-name">Zombie Bouclier</div>
+              <div class="killer-desc">Bloque les tirs frontaux. Soutenu par <strong>Titan Chantier</strong> sur la fin de vague.</div>
+            </div>
+          </div>
+
+          <div class="section-kicker">
+            <span>Mutations actives</span>
+            <span>2 actives</span>
+          </div>
+          <div class="mutations-wrap">
+            <span class="mut-badge mut-carapace">🛡️ Carapace</span>
+            <span class="mut-badge mut-surcharge">⚡ Surcharge</span>
+          </div>
+        </div>
+
+        <!-- Colonne droite : Contre Conseillé (CounterSpec) -->
+        <div class="counter-card">
+          <img class="sunburst-bg" src="../../../assets_nano_banana_3/finaux/frames/Deco_Sunburst_GW2.png" alt="" />
+          <div class="counter-header">
+            <span class="counter-kicker">🎯 CONTRE CONSEILLÉ (LABO 3D)</span>
+            <span class="spec-pill" style="background:rgba(178,85,255,0.2);border-color:#B255FF;color:#DFB2FF;">⬢ ÉPIQUE</span>
+          </div>
+
+          <div class="counter-main">
+            <div class="counter-portrait">
+              <img class="plant" src="../../../assets_nano_banana_3/finaux/portraits/plants/Portrait_ChampiAcide.png" alt="Champi Acide" />
+              <img class="rarity-gem" src="../../../assets_nano_banana_3/finaux/cards_badges/Badge_Rarity_Epique.png" alt="Épique" />
+            </div>
+            <div class="counter-specs">
+              <div class="counter-species">Greffer : Cœur Champi Acide</div>
+              <div class="spec-pills">
+                <span class="spec-pill spec-organ">
+                  <img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Organ_Core.png" alt="" />
+                  <span>Cœur (CORE)</span>
+                </span>
+                <span class="spec-pill spec-elem">
+                  <img src="../../../assets_nano_banana_3/finaux/cards_badges/Icon_Elem_Acide.png" alt="" />
+                  <span>ACIDE</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="counter-tip">
+            <strong>Astuce coach :</strong> l’acide traverse le <strong>Bouclier</strong> et ronge la mutation <strong>Carapace</strong> dès l’entrée sur la ligne.
+          </div>
+        </div>
+      </section>
+
+      <!-- Bilan positif non punitif -->
+      <section class="positive-summary" aria-label="Bilan positif">
+        <div class="sum-item">
+          <img src="../../../assets_nano_banana_3/finaux/icons/Icon_VieJardin.png" alt="" />
+          <div>
+            <div class="sum-label">Plantes conservées</div>
+            <div class="sum-val">100 % PV (6/6)</div>
+          </div>
+        </div>
+        <div class="sum-item">
+          <img src="../../../assets_nano_banana_3/finaux/icons/Icon_BrainCash.png" alt="" />
+          <div>
+            <div class="sum-label">Remboursement 50 %</div>
+            <div class="sum-val gold">+140 $</div>
+          </div>
+        </div>
+        <div class="sum-item">
+          <img src="../../../assets_nano_banana_3/finaux/icons/Icon_OrganParts.png" alt="" />
+          <div>
+            <div class="sum-label">Plancher garanti</div>
+            <div class="sum-val cyan">≥ 75 $ (+2 ⚙️)</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Actions encastrées -->
+      <footer class="actions-row">
+        <button class="cta-btn cta-green">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+          <span>Réessayer cette vague</span>
+        </button>
+        <button class="cta-btn cta-gold">
+          <img src="../../../assets_nano_banana_3/finaux/icons/Icon_Hud_Labo.png" alt="" />
+          <span>Aller au Labo (Contre)</span>
+        </button>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    const grid = document.getElementById('lawnGrid');
+    for (let i = 0; i < 45; i++) {
+      const d = document.createElement('div');
+      d.className = 'lawn-tile';
+      grid.appendChild(d);
+    }
+    window.__uiAudit = () => {
+      const panel = document.querySelector('.modal-panel');
+      const r = panel.getBoundingClientRect();
+      const btns = [...document.querySelectorAll('.cta-btn, .btn-close')].map(b => {
+        const br = b.getBoundingClientRect();
+        return {
+          text: b.textContent.trim(),
+          w: Math.round(br.width),
+          h: Math.round(br.height),
+          insidePanel: br.left >= r.left + 8 && br.right <= r.right - 8 && br.top >= r.top + 6 && br.bottom <= r.bottom - 6
+        };
+      });
+      const minFont = Math.min(...[...document.querySelectorAll('*')].filter(el => el.children.length === 0 && el.textContent.trim()).map(el => parseFloat(getComputedStyle(el).fontSize)));
+      return {
+        scrollW: document.documentElement.scrollWidth,
+        clientW: document.documentElement.clientWidth,
+        scrollH: document.documentElement.scrollHeight,
+        clientH: document.documentElement.clientHeight,
+        minFont,
+        btns
+      };
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,172 @@
+{
+  "family_id": "F01",
+  "family_name": "Tir normal de plante",
+  "chart_target": "Niveau 4 (Abusé Contrôlé - Profil B)",
+  "covered_species": ["PistoSigma", "CactusTungTung", "TournesolSkibidi", "NoixGigaChad"],
+  "source_diagnostics": [
+    "VFXManager.luau l.153-226 duplique SPECIES_VFX_STYLES en contradiction avec VFXConfig.SPECIES_VFX_PROFILES",
+    "MuzzleSparks (l.1995) et ImpactSparks (l.869) utilisent Texture='' (carrés blancs Roblox)",
+    "VFXAssets.Flipbooks.MuzzlePop et CartoonImpact remplacés par FB_MuzzleStar_4x4 et FB_PeaPop_4x4"
+  ],
+  "gw_references": [
+    { "id": "gw1-02", "principle": "Cône de bouche bref et net devant le canon + impact localisé sans brouillard" },
+    { "id": "gw1-03", "principle": "Traînée projectile fuselée courte et lisible" },
+    { "id": "gw1-04", "principle": "Contraste cœur blanc-clair sur bordure couleur espèce" },
+    { "id": "gw1-06", "principle": "Hiérarchie stricte : tir normal compact qui ne vole pas la vedette aux explosions" },
+    { "id": "gw2-02", "principle": "Alternance canon gauche/droite (Muzzle_L / Muzzle_R) avec étincelles directionnelles" },
+    { "id": "bfn-01", "principle": "Étoile de bouche 3-lames + traits de vitesse radiaux nets" }
+  ],
+  "candidates": {
+    "A": {
+      "label": "Agent A — Fidèle amélioré",
+      "description": "Garde la structure actuelle du Profil B tout en remplaçant MuzzlePop/CartoonImpact/CleanStreak par FB_MuzzleStar_4x4, FB_PeaPop_4x4 et TR_CleanStreak. 0 ShockRing, 0 shake, 0 Highlight.",
+      "timings_sec": {
+        "anticipation": { "start": 0.0, "end": 0.055, "detail": "Compression Motor6D.C0 Base/Stem/Core" },
+        "liberation": { "start": 0.055, "end": 0.215, "detail": "Recul Motor6D.C0 (0.34s, Hat +0.035s), CoreFlash 0.11s, MuzzleStar 0.15s, Trail 0.16s" },
+        "impact": { "start": 0.0, "end": 0.26, "detail": "CoreFlash 0.16s + FB_PeaPop_4x4 (2 part.) + flash SurfaceAppearance 0.075s" },
+        "return_to_calm": { "start": 0.26, "end": 0.40, "detail": "Motor6D.C0 = baseC0 * Idle, Debris 0.38s" }
+      },
+      "colors": {
+        "PistoSigma": { "core_hex": "#FFFFFF", "core_rgb": [255, 255, 255], "primary_hex": "#5AFF50", "primary_rgb": [90, 255, 80] },
+        "CactusTungTung": { "core_hex": "#FFF5C8", "core_rgb": [255, 245, 200], "primary_hex": "#FFD73C", "primary_rgb": [255, 215, 60] },
+        "TournesolSkibidi": { "core_hex": "#FFF8B4", "core_rgb": [255, 248, 180], "primary_hex": "#FFD741", "primary_rgb": [255, 215, 65] },
+        "NoixGigaChad": { "core_hex": "#FFE5C4", "core_rgb": [255, 229, 196], "primary_hex": "#AF8255", "primary_rgb": [175, 130, 85] }
+      },
+      "audio_keys": ["Shoot_Pea", "Shoot_DoubleSnap", "Shoot_Sun", "Plant_TankFlex", "Impact_Hit"],
+      "roblox_params": {
+        "highlight_count": 0,
+        "shock_ring_on_normal_hit": false,
+        "camera_shake_eleve": 0,
+        "camera_shake_leger": 0,
+        "trail": { "faceCamera": true, "lifetime": 0.16, "lightEmission": 0.65, "widthScale": "0.9->0" },
+        "tween_core": { "duration": 0.16, "style": "Quad", "direction": "Out" },
+        "motor6d_c0": { "anticipationSec": 0.055, "recoilDurationSec": 0.34, "hatLagSec": 0.035 }
+      },
+      "textures": [
+        {
+          "texture_key": "FB_MuzzleStar_4x4",
+          "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_MuzzleStar_4x4.png",
+          "existing_vfxassets_ref": "VFXAssets.Flipbooks.MuzzlePop (remplacée)",
+          "size": "512x512 (4x4, 128x128/cellule)",
+          "alpha_mode": "Straight RGBA, bords nets anti-aliasés, #FFFFFF tintable",
+          "eleve_settings": { "emitCount": 1, "size": "0.65 -> 1.15", "lifetime": "0.10..0.15", "lightEmission": 0.85 },
+          "leger_settings": { "emitCount": 1, "size": "0.58 -> 1.04", "lifetime": "0.09..0.13", "lightEmission": 0.85 }
+        },
+        {
+          "texture_key": "TR_CleanStreak",
+          "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_CleanStreak.png",
+          "existing_vfxassets_ref": "VFXAssets.Trails.CleanStreak (remplacée)",
+          "size": "256x256 seamless U",
+          "alpha_mode": "Straight RGBA, #FFFFFF tintable",
+          "eleve_settings": { "lifetime": 0.16, "widthScale": "0.9 -> 0", "lightEmission": 0.65 },
+          "leger_settings": { "lifetime": 0.13, "widthScale": "0.81 -> 0", "lightEmission": 0.65 }
+        },
+        {
+          "texture_key": "FB_PeaPop_4x4",
+          "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_PeaPop_4x4.png",
+          "existing_vfxassets_ref": "VFXAssets.Flipbooks.CartoonImpact (remplacée)",
+          "size": "512x512 (4x4, 128x128/cellule)",
+          "alpha_mode": "Straight RGBA, bords nets anti-aliasés, #FFFFFF tintable",
+          "eleve_settings": { "emitCount": 2, "size": "0.95 -> 1.75", "lifetime": "0.18..0.26", "lightEmission": 0.78 },
+          "leger_settings": { "emitCount": 1, "size": "0.86 -> 1.58", "lifetime": "0.16..0.23", "lightEmission": 0.78 }
+        }
+      ],
+      "budgets_800x360": {
+        "eleve": { "max_particles_event": 5, "max_concurrent_vfx": 120, "max_billboards": 28, "camera_shake": 0, "network_kbps_20p": "< 0.15" },
+        "leger": { "max_particles_event": 3, "particle_count_mult": 0.48, "particle_size_mult": 0.9, "max_concurrent_vfx": 60, "max_billboards": 14, "camera_shake": 0 }
+      }
+    },
+    "B": {
+      "label": "Agent B — Plus spectaculaire / stylisé mais lisible",
+      "description": "3 couches cartoon contrastées sans bruit carré : FB_MuzzleStar_4x4 + aiguilles directionnelles SP_ShardDiamond (VelocityParallel), Trail TR_CleanStreak bicolore contrasté, impact avec SP_ShockStarburst + FB_PeaPop_4x4 + éclats SP_ShardDiamond. 0 ShockRing, 0 shake, 0 Highlight.",
+      "timings_sec": {
+        "anticipation": { "start": 0.0, "end": 0.055, "detail": "Squash Motor6D.C0 Base/Stem/Core (-0.08 st X) + Hat (+0.10 rad)" },
+        "liberation": { "start": 0.055, "end": 0.20, "detail": "Claquement Motor6D.C0 (0.34s), CoreFlash 0.10s, FB_MuzzleStar_4x4 (0.11..0.15s) + aiguilles SP_ShardDiamond (0.09..0.15s), Trail 0.17s" },
+        "impact": { "start": 0.0, "end": 0.28, "detail": "CoreFlash 0.15s + SP_ShockStarburst 0.11s + FB_PeaPop_4x4 (0.18..0.28s) + SP_ShardDiamond" },
+        "return_to_calm": { "start": 0.28, "end": 0.40, "detail": "Motor6D.C0 = baseC0 * Idle à 0.395s, Debris 0.36s, ActiveVFX = 0" }
+      },
+      "colors": {
+        "PistoSigma": { "core_hex": "#FFFFFF", "core_rgb": [255, 255, 255], "primary_hex": "#5AFF50", "primary_rgb": [90, 255, 80] },
+        "CactusTungTung": { "core_hex": "#FFF5C8", "core_rgb": [255, 245, 200], "primary_hex": "#FFD73C", "primary_rgb": [255, 215, 60] },
+        "TournesolSkibidi": { "core_hex": "#FFF8B4", "core_rgb": [255, 248, 180], "primary_hex": "#FFD741", "primary_rgb": [255, 215, 65] },
+        "NoixGigaChad": { "core_hex": "#FFE5C4", "core_rgb": [255, 229, 196], "primary_hex": "#AF8255", "primary_rgb": [175, 130, 85] }
+      },
+      "audio_keys": ["Shoot_Pea", "Shoot_DoubleSnap", "Shoot_Sun", "Plant_TankFlex", "Impact_Hit"],
+      "roblox_params": {
+        "highlight_count": 0,
+        "shock_ring_on_normal_hit": false,
+        "camera_shake_eleve": 0,
+        "camera_shake_leger": 0,
+        "trail": { "faceCamera": true, "lifetime": 0.17, "lightEmission": 0.72, "widthScale": "1.0->0" },
+        "muzzle_needles": { "orientation": "VelocityParallel", "spreadAngle": [22, 22], "speed": [5.5, 9.5] },
+        "tween_core": { "duration": 0.15, "style": "Quad", "direction": "Out" },
+        "motor6d_c0": { "anticipationSec": 0.055, "recoilDurationSec": 0.34, "hatLagSec": 0.035 }
+      },
+      "textures": [
+        {
+          "texture_key": "FB_MuzzleStar_4x4",
+          "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_MuzzleStar_4x4.png",
+          "existing_vfxassets_ref": "VFXAssets.Flipbooks.MuzzlePop (remplacée)",
+          "size": "512x512 (4x4, 128x128/cellule)",
+          "alpha_mode": "Straight RGBA, bords nets anti-aliasés, #FFFFFF tintable",
+          "eleve_settings": { "emitCount": 2, "size": "0.72 -> 1.28", "lifetime": "0.11..0.15", "lightEmission": 0.88 },
+          "leger_settings": { "emitCount": 1, "size": "0.65 -> 1.15", "lifetime": "0.10..0.14", "lightEmission": 0.88 }
+        },
+        {
+          "texture_key": "TR_CleanStreak",
+          "path": "docs/preparation_vfx_beau/textures/finales/trails/TR_CleanStreak.png",
+          "existing_vfxassets_ref": "VFXAssets.Trails.CleanStreak (remplacée)",
+          "size": "256x256 seamless U",
+          "alpha_mode": "Straight RGBA, #FFFFFF tintable",
+          "eleve_settings": { "lifetime": 0.17, "widthScale": "1.0 -> 0", "lightEmission": 0.72 },
+          "leger_settings": { "lifetime": 0.13, "widthScale": "0.9 -> 0", "lightEmission": 0.72 }
+        },
+        {
+          "texture_key": "FB_PeaPop_4x4",
+          "path": "docs/preparation_vfx_beau/textures/finales/flipbooks/FB_PeaPop_4x4.png",
+          "existing_vfxassets_ref": "VFXAssets.Flipbooks.CartoonImpact (remplacée)",
+          "size": "512x512 (4x4, 128x128/cellule)",
+          "alpha_mode": "Straight RGBA, bords nets anti-aliasés, #FFFFFF tintable",
+          "eleve_settings": { "emitCount": 2, "size": "1.05 -> 1.90", "lifetime": "0.18..0.28", "lightEmission": 0.80 },
+          "leger_settings": { "emitCount": 1, "size": "0.95 -> 1.71", "lifetime": "0.16..0.25", "lightEmission": 0.80 }
+        },
+        {
+          "texture_key": "SP_ShardDiamond",
+          "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShardDiamond.png",
+          "existing_vfxassets_ref": "Nouvelle texture sprite combat (remplace carré blanc sur MuzzleSparks/ImpactSparks)",
+          "size": "256x256",
+          "alpha_mode": "Straight RGBA, #FFFFFF tintable",
+          "eleve_settings": { "emitCount": "3 muzzle / 4 impact", "size": "0.28 -> 0", "lifetime": "0.09..0.26", "lightEmission": 0.88 },
+          "leger_settings": { "emitCount": "1 muzzle / 2 impact", "size": "0.25 -> 0", "lifetime": "0.08..0.22", "lightEmission": 0.88 }
+        },
+        {
+          "texture_key": "SP_ShockStarburst",
+          "path": "docs/preparation_vfx_beau/textures/finales/sprites/SP_ShockStarburst.png",
+          "existing_vfxassets_ref": "Nouvelle texture sprite impact comic net",
+          "size": "256x256",
+          "alpha_mode": "Straight RGBA, #FFFFFF tintable",
+          "eleve_settings": { "emitCount": 1, "size": "0.95 -> 1.45 -> 0", "lifetime": "0.10..0.13", "lightEmission": 0.92 },
+          "leger_settings": { "emitCount": 1, "size": "0.85 -> 1.30 -> 0", "lifetime": "0.09..0.12", "lightEmission": 0.92 }
+        }
+      ],
+      "budgets_800x360": {
+        "eleve": { "max_particles_event": 6, "max_concurrent_vfx": 120, "max_billboards": 28, "camera_shake": 0, "network_kbps_20p": "< 0.15" },
+        "leger": { "max_particles_event": 3, "particle_count_mult": 0.48, "particle_size_mult": 0.9, "max_concurrent_vfx": 60, "max_billboards": 14, "camera_shake": 0 }
+      }
+    }
+  },
+  "evaluation": {
+    "critique_zone_by_zone": {
+      "A": { "core_source": 7.5, "projectile_trail": 8.0, "ground_ring": 9.5, "popups_hud": 8.5, "background": 8.5, "avg": 8.4 },
+      "B": { "core_source": 9.2, "projectile_trail": 9.0, "ground_ring": 9.5, "popups_hud": 9.0, "background": 9.0, "avg": 9.14 }
+    },
+    "judge_verdict": { "A": "PASS", "B": "PASS" },
+    "technical_audit": { "highlight_global_ok": true, "billboards_ok": true, "network_under_2kbs": true, "mobile_800x360_zero_occlusion": true },
+    "coordinator_recommendation": "PENDING_ARBITRAGE",
+    "future_integration_plan": [
+      "src/shared/VFXAssets.luau : ajouter Sprites (ShardDiamond, ShockStarburst) et mettre à jour MuzzlePop/CartoonImpact/CleanStreak",
+      "src/shared/VFXConfig.luau : unifier SPECIES_VFX_PROFILES comme source unique",
+      "src/client/modules/VFXManager.luau : supprimer SPECIES_VFX_STYLES (l.153-226) et appliquer SP_ShardDiamond + SP_ShockStarburst sur PlayMuzzleFlash/PlayImpact"
+    ]
+  }
+}
