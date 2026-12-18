@@ -149,7 +149,7 @@ end
 
 -- Calcule les extrêmes verticaux visuels (minY, maxY) d'un modèle
 function PlantHybridFitter.GetVisualMinMaxY(model: Instance, excludeRootPart: boolean): (number, number)
-	if model:IsA("Model") and not excludeRootPart then
+	if model:IsA("Model") and excludeRootPart then
 		local template = cloneToTemplate[model]
 		if template and template.Parent then
 			local minV, maxV = PlantHybridFitter.GetModelWorldBounds(model)

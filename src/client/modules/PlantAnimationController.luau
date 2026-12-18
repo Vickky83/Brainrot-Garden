@@ -129,6 +129,11 @@ function PlantAnimationController.SetShowcaseHooks(hooks: any)
 	showcaseHooks = hooks
 end
 
+-- Retire proprement une plante suivie (utilisé notamment par le showcase Studio externalisé)
+function PlantAnimationController.UnregisterPlantModel(model: Model)
+	cleanupPlantRig(model)
+end
+
 -- ============================================================================
 -- UTILITAIRES DE RIGGING ET RÉSOLUTION D'HYBRIDES
 -- ============================================================================

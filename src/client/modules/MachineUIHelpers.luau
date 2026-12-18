@@ -51,7 +51,7 @@ export type MachineController = {
 	PlayLabAnimation: (payload: { [string]: any }) -> (),
 }
 
-type RadialSlotSpec = {
+export type RadialSlotSpec = {
 	organKey: string,
 	shortCode: string,
 	frLabel: string,
@@ -61,7 +61,7 @@ type RadialSlotSpec = {
 	connectorTo: Vector2,
 }
 
-type RadialSlotRef = {
+export type RadialSlotRef = {
 	spec: RadialSlotSpec,
 	button: TextButton,
 	slotLabel: TextLabel,
@@ -73,6 +73,8 @@ type RadialSlotRef = {
 	graftDot: Frame,
 	connector: Frame,
 }
+
+export type OrganSlotWidget = RadialSlotRef
 
 export type GeneRowRef = {
 	row: Frame,

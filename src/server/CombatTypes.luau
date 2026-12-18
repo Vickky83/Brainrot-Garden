@@ -264,6 +264,8 @@ export type CashOrbRuntime = {
 	attractTimer: number?,
 }
 
+export type OrbRuntime = CashOrbRuntime
+
 export type SpawnQueueItem = {
 	typeId: string,
 	delayAfterPrev: number,

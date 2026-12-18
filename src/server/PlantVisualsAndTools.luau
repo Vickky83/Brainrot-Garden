@@ -482,10 +482,9 @@ function PlantVisualsAndTools.ApplyDewBetweenWaves(state: PlotRuntimeState?, pro
 end
 
 --[[
-	Point d'entrée utilitaire pour faire apparaître un archétype sur une parcelle
-	(utilisé notamment par les hooks de test Studio).
+	Déclenche le « Coup de Jus / Survoltage » (4,0 s) sur une plante vivante.
+	Exige `state.juiceGauge >= 100`, une vague en cours, et une plante non déjà survoltée.
 ]]
-
 function PlantVisualsAndTools.TriggerJuiceBoost(
 	player: Player,
 	plot: { [string]: any },
@@ -559,11 +558,5 @@ function PlantVisualsAndTools.TriggerJuiceBoost(
 	end
 	return true, nil
 end
-
---[[
-	Déplace gratuitement 1 plante vivante entre deux vagues (`fromRow, fromCol` -> `toRow, toCol`)
-	en préservant intégralement son modèle 3D, ses PV, son ADN, ses organes, ses améliorations
-	locales, ses charges d'engrais, son arrosage, sa barre d'état et `GrowDone = true`.
-]]
 
 return PlantVisualsAndTools

@@ -39,14 +39,14 @@ local CombatEngine = {}
 
 -- Ré-exports publics vers les sous-modules spécialisés
 function CombatEngine.QueueWorldCombatEvent(
-	kind: string,
 	worldPos: Vector3,
-	color: Color3?,
-	extra: CombatTypes.CombatVFXExtra?,
+	kind: string,
+	sp: string?,
+	z: string?,
 	radiusLimit: number?,
 	excludePlayer: Player?
 )
-	CombatVFXBatcher.QueueWorldCombatEvent(kind, worldPos, color, extra, radiusLimit, excludePlayer)
+	CombatVFXBatcher.QueueWorldCombatEvent(worldPos, kind, sp, z, radiusLimit, excludePlayer)
 end
 
 function CombatEngine.BuildNextWavePreview(state: PlotRuntimeState): { [string]: any }
@@ -63,23 +63,21 @@ end
 
 function CombatEngine.SpawnZombieForPlot(
 	state: PlotRuntimeState,
-	zombieTypeId: string,
-	row: number,
-	waveNumber: number,
-	mutations: { string }?,
-	isBossWave: boolean?,
-	bossId: string?,
-	isMiniBoss: boolean?
+	typeId: string,
+	forcedRow: number?,
+	forcedLocalX: number?,
+	customMaxHp: number?,
+	skipMutations: boolean?,
+	scaleOverride: number?
 ): ZombieRuntime?
 	return CombatSimulation.SpawnZombieForPlot(
 		state,
-		zombieTypeId,
-		row,
-		waveNumber,
-		mutations,
-		isBossWave,
-		bossId,
-		isMiniBoss
+		typeId,
+		forcedRow,
+		forcedLocalX,
+		customMaxHp,
+		skipMutations,
+		scaleOverride
 	)
 end
 
@@ -93,22 +91,21 @@ end
 
 function CombatEngine.TriggerJuiceBoost(
 	player: Player,
-	state: PlotRuntimeState,
+	plot: { [string]: any },
 	row: number,
 	col: number
 ): (boolean, string?)
-	return PlantVisualsAndTools.TriggerJuiceBoost(player, state, row, col)
+	return PlantVisualsAndTools.TriggerJuiceBoost(player, plot, row, col)
 end
 
 function CombatEngine.MovePlantOnPlot(
-	player: Player,
-	state: PlotRuntimeState,
+	plot: { [string]: any },
 	fromRow: number,
 	fromCol: number,
 	toRow: number,
 	toCol: number
-): (boolean, string?)
-	return PlantGridAndInspect.MovePlantOnPlot(player, state, fromRow, fromCol, toRow, toCol)
+): (boolean, string)
+	return PlantGridAndInspect.MovePlantOnPlot(plot, fromRow, fromCol, toRow, toCol)
 end
 
 function CombatEngine.CreatePlotRuntimeState(player: Player, plot: { [string]: any }): PlotRuntimeState

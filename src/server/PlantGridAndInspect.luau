@@ -381,10 +381,10 @@ function PlantGridAndInspect.notifyPlotArmyChanged(state: PlotRuntimeState?)
 end
 
 --[[
-	Déclenche le « Coup de Jus / Survoltage » (4,0 s) sur une plante vivante.
-	Exige `state.juiceGauge >= 100`, une vague en cours, et une plante non déjà survoltée.
+	Déplace gratuitement 1 plante vivante entre deux vagues (`fromRow, fromCol` -> `toRow, toCol`)
+	en préservant intégralement son modèle 3D, ses PV, son ADN, ses organes, ses améliorations
+	locales, ses charges d'engrais, son arrosage, sa barre d'état et `GrowDone = true`.
 ]]
-
 function PlantGridAndInspect.MovePlantOnPlot(
 	plot: { [string]: any },
 	fromRow: number,
@@ -550,11 +550,5 @@ function PlantGridAndInspect.MovePlantOnPlot(
 
 	return true, string.format("🔄 %s déplacée !", plant.displayName)
 end
-
---[[
-	Démarre la boucle Heartbeat sur l'ensemble des 20 parcelles actives.
-	Chaque parcelle est exécutée dans un `pcall` afin qu'une erreur isolée
-	ne bloque jamais les autres joueurs.
-]]
 
 return PlantGridAndInspect
