@@ -43,6 +43,7 @@ local SharedFolder = ReplicatedStorage:WaitForChild("Shared")
 local Trove = (require :: any)(SharedFolder:WaitForChild("Trove"))
 local JuiceConfig = (require :: any)(SharedFolder:WaitForChild("JuiceConfig"))
 local AudioManager: any = (require :: any)(script.Parent:WaitForChild("AudioManager"))
+local GW2Components = (require :: any)(script.Parent:WaitForChild("GW2Components"))
 
 export type HotbarFilter = "All" | "Seeds" | "Hybrids" | "Tools"
 
@@ -129,31 +130,7 @@ export type HudController = {
 	Destroy: () -> (),
 }
 
-type GW2Palette = {
-	SteelLight: Color3,
-	SteelMid: Color3,
-	SteelDark: Color3,
-	InkOutline: Color3,
-	SlateDeep: Color3,
-	SlatePanel: Color3,
-	SlateCard: Color3,
-	SlateHover: Color3,
-	SlateMuted: Color3,
-	TextPrimary: Color3,
-	TextSecondary: Color3,
-	TextMuted: Color3,
-	TextOnGold: Color3,
-	GoldBg: Color3,
-	GoldStroke: Color3,
-	GoldText: Color3,
-	GreenBg: Color3,
-	GreenText: Color3,
-	RedBg: Color3,
-	RedText: Color3,
-	CyanText: Color3,
-	WoodBg: Color3,
-	WoodText: Color3,
-}
+type GW2Palette = GW2Components.GW2Palette
 
 type SlotVisualRef = {
 	seedKey: string,
@@ -212,44 +189,9 @@ local function resolvePlantRarityDynamic(baseDef: { [string]: any }?): string
 	return "Commun"
 end
 
--- Palette de secours GW2 Moderne 2026 si `UIThemeAssets.GW2_COLORS` était absent
-local FALLBACK_GW2_COLORS: GW2Palette = {
-	SteelLight = Color3.fromRGB(186, 206, 214),
-	SteelMid = Color3.fromRGB(150, 174, 186),
-	SteelDark = Color3.fromRGB(88, 110, 124),
-	InkOutline = Color3.fromRGB(18, 30, 42),
-	SlateDeep = Color3.fromRGB(24, 37, 51),
-	SlatePanel = Color3.fromRGB(32, 48, 66),
-	SlateCard = Color3.fromRGB(48, 68, 90),
-	SlateHover = Color3.fromRGB(64, 88, 114),
-	SlateMuted = Color3.fromRGB(36, 50, 66),
-	TextPrimary = Color3.fromRGB(244, 249, 255),
-	TextSecondary = Color3.fromRGB(182, 202, 222),
-	TextMuted = Color3.fromRGB(134, 156, 178),
-	TextOnGold = Color3.fromRGB(38, 22, 6),
-	GoldBg = Color3.fromRGB(255, 216, 86),
-	GoldStroke = Color3.fromRGB(162, 102, 12),
-	GoldText = Color3.fromRGB(255, 218, 88),
-	GreenBg = Color3.fromRGB(74, 198, 82),
-	GreenText = Color3.fromRGB(116, 236, 118),
-	RedBg = Color3.fromRGB(208, 68, 72),
-	RedText = Color3.fromRGB(255, 124, 128),
-	CyanText = Color3.fromRGB(118, 228, 255),
-	WoodBg = Color3.fromRGB(184, 130, 76),
-	WoodText = Color3.fromRGB(42, 22, 8),
-}
-
 -- Ajoute un contour discret de glyphes (`Contextual`) pour garder un contraste net sur ardoise/vert
 local function addTextOutline(label: TextLabel, thickness: number?, color: Color3?, transparency: number?): UIStroke
-	local stroke = Instance.new("UIStroke")
-	stroke.Name = "GW2TextOutline"
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-	stroke.LineJoinMode = Enum.LineJoinMode.Round
-	stroke.Color = color or FALLBACK_GW2_COLORS.InkOutline
-	stroke.Thickness = thickness or 1.5
-	stroke.Transparency = transparency or 0.16
-	stroke.Parent = label
-	return stroke
+	return GW2Components.AddTextStroke(label, color, thickness or 1.5, transparency or 0.16, "GW2TextOutline")
 end
 
 -- Retire l'emoji pois cassé (U+1FAD8) qui peut venir de GameConfig/UIHelpers
@@ -332,9 +274,7 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 	local UIHelpers = ctx.UIHelpers
 	local UISkinHelper = ctx.UISkinHelper
 	local UIThemeAssets = ctx.UIThemeAssets
-	local GW2: GW2Palette = if UIThemeAssets and UIThemeAssets.GW2_COLORS
-		then UIThemeAssets.GW2_COLORS :: GW2Palette
-		else FALLBACK_GW2_COLORS
+	local GW2: GW2Palette = GW2Components.GetPalette(UIThemeAssets)
 	local callbacks = ctx.Callbacks
 
 	-- Trove racine du HUD + sous-Trove recyclé à chaque reconstruction des cartes Hotbar

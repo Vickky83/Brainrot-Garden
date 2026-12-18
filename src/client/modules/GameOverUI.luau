@@ -30,6 +30,7 @@ local DefaultUIThemeAssets: any = (require :: any)(SharedFolder:WaitForChild("UI
 
 local ScriptModules = script.Parent
 local DefaultUISkinHelper: any = (require :: any)(ScriptModules:WaitForChild("UISkinHelper"))
+local GW2Components = (require :: any)(ScriptModules:WaitForChild("GW2Components"))
 local AudioManager: any = (require :: any)(ScriptModules:WaitForChild("AudioManager"))
 
 export type CounterSpec = {
@@ -84,26 +85,6 @@ local MUTATION_BADGE_META: { [string]: { label: string, color: Color3 } } = {
 	SurchargeBrainrot = { label = "🟣 Surcharge", color = Color3.fromRGB(215, 95, 255) },
 }
 
-local FALLBACK_GW2_COLORS = {
-	SteelMid = Color3.fromRGB(150, 174, 186),
-	InkOutline = Color3.fromRGB(18, 30, 42),
-	SlateDeep = Color3.fromRGB(24, 37, 51),
-	SlatePanel = Color3.fromRGB(32, 48, 66),
-	SlateCard = Color3.fromRGB(48, 68, 90),
-	TextPrimary = Color3.fromRGB(244, 249, 255),
-	TextSecondary = Color3.fromRGB(182, 202, 222),
-	TextMuted = Color3.fromRGB(134, 156, 178),
-	TextOnGold = Color3.fromRGB(38, 22, 6),
-	GoldBg = Color3.fromRGB(255, 216, 86),
-	GoldStroke = Color3.fromRGB(162, 102, 12),
-	GoldText = Color3.fromRGB(255, 218, 88),
-	GreenBg = Color3.fromRGB(74, 198, 82),
-	GreenText = Color3.fromRGB(116, 236, 118),
-	RedBg = Color3.fromRGB(208, 68, 72),
-	RedText = Color3.fromRGB(255, 124, 128),
-	CyanText = Color3.fromRGB(118, 228, 255),
-}
-
 local ORGAN_SLOT_LABELS: { [string]: string } = {
 	Base = "Base",
 	Stem = "Tige",
@@ -115,10 +96,7 @@ local ORGAN_SLOT_LABELS: { [string]: string } = {
 
 -- Ajoute une contrainte de taille texte lisible et bornée pour PC & Mobile
 local function addTextConstraint(label: TextLabel | TextButton, minSz: number, maxSz: number)
-	local constraint = Instance.new("UITextSizeConstraint")
-	constraint.MinTextSize = minSz
-	constraint.MaxTextSize = maxSz
-	constraint.Parent = label
+	GW2Components.AddTextConstraint(label, minSz, maxSz)
 end
 
 function GameOverUI.Init(ctx: GameOverUIContext): GameOverController
@@ -126,7 +104,7 @@ function GameOverUI.Init(ctx: GameOverUIContext): GameOverController
 	local GameConfig = ctx.GameConfig or DefaultGameConfig
 	local UISkinHelper = ctx.UISkinHelper or DefaultUISkinHelper
 	local UIThemeAssets = ctx.UIThemeAssets or DefaultUIThemeAssets
-	local GW2 = if UIThemeAssets and UIThemeAssets.GW2_COLORS then UIThemeAssets.GW2_COLORS else FALLBACK_GW2_COLORS
+	local GW2 = GW2Components.GetPalette(UIThemeAssets)
 
 	local uiTrove = Trove.new()
 	local lastActionAt = 0

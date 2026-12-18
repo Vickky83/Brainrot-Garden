@@ -39,6 +39,7 @@ local SharedFolder = ReplicatedStorage:WaitForChild("Shared")
 local UIThemeAssets: any = (require :: any)(SharedFolder:WaitForChild("UIThemeAssets"))
 local Trove: any = (require :: any)(SharedFolder:WaitForChild("Trove"))
 local DefaultSkinHelper: any = (require :: any)(script.Parent:WaitForChild("UISkinHelper"))
+local GW2Components = (require :: any)(script.Parent:WaitForChild("GW2Components"))
 local AudioManager: any = (require :: any)(script.Parent:WaitForChild("AudioManager"))
 
 export type RetentionTab = "Login" | "Offline" | "Rebirth"
@@ -76,43 +77,6 @@ type GW2ButtonHandle = {
 
 local RetentionUI = {}
 
--- Palette de secours « GW2 Moderne 2026 » si `UIThemeAssets.GW2_COLORS` n'est pas injectée
-local DEFAULT_GW2_COLORS: { [string]: Color3 } = {
-	SteelLight = Color3.fromRGB(186, 206, 214),
-	SteelMid = Color3.fromRGB(150, 174, 186),
-	SteelDark = Color3.fromRGB(88, 110, 124),
-	InkOutline = Color3.fromRGB(18, 30, 42),
-	SlateDeep = Color3.fromRGB(24, 37, 51),
-	SlatePanel = Color3.fromRGB(32, 48, 66),
-	SlateCard = Color3.fromRGB(48, 68, 90),
-	SlateHover = Color3.fromRGB(64, 88, 114),
-	SlateMuted = Color3.fromRGB(36, 50, 66),
-	TextPrimary = Color3.fromRGB(244, 249, 255),
-	TextSecondary = Color3.fromRGB(182, 202, 222),
-	TextMuted = Color3.fromRGB(134, 156, 178),
-	TextOnGold = Color3.fromRGB(38, 22, 6),
-	GoldBg = Color3.fromRGB(255, 216, 86),
-	GoldStroke = Color3.fromRGB(162, 102, 12),
-	GoldText = Color3.fromRGB(255, 218, 88),
-	GreenBg = Color3.fromRGB(74, 198, 82),
-	GreenText = Color3.fromRGB(116, 236, 118),
-	RedBg = Color3.fromRGB(208, 68, 72),
-	RedText = Color3.fromRGB(255, 124, 128),
-	CyanText = Color3.fromRGB(118, 228, 255),
-	WoodBg = Color3.fromRGB(184, 130, 76),
-	WoodText = Color3.fromRGB(42, 22, 8),
-}
-
--- Couleurs de secours pour le losange rareté
-local RARITY_DIAMOND_COLORS: { [string]: Color3 } = {
-	Commun = Color3.fromRGB(154, 168, 194),
-	Rare = Color3.fromRGB(64, 156, 255),
-	Epique = Color3.fromRGB(178, 86, 255),
-	Legendaire = Color3.fromRGB(255, 194, 42),
-	Mythique = Color3.fromRGB(58, 238, 255),
-	Brainrot = Color3.fromRGB(255, 58, 214),
-}
-
 -- Formate une durée en secondes de manière lisible ("3h 12m", "45m 10s", etc.)
 local function formatDuration(totalSeconds: number): string
 	local secs = math.max(0, math.floor(totalSeconds))
@@ -134,12 +98,7 @@ end
 
 -- Ajoute un contour net sur un texte blanc posé sur ruban ou bouton coloré
 local function addTextOutline(label: TextLabel, color: Color3, thickness: number?, transparency: number?): UIStroke
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = color
-	stroke.Thickness = thickness or 1.6
-	stroke.Transparency = if transparency ~= nil then transparency else 0.18
-	stroke.Parent = label
-	return stroke
+	return GW2Components.AddTextStroke(label, color, thickness or 1.6, transparency or 0.18)
 end
 
 -- Crée un losange de rareté avec garde douce
@@ -156,54 +115,7 @@ local function createRarityDiamondSafe(
 		parent: Instance?,
 	}
 ): Frame
-	if type(skinHelper.CreateRarityDiamond) == "function" then
-		local frame = skinHelper.CreateRarityDiamond(rarity, opts)
-		if opts.layoutOrder then
-			frame.LayoutOrder = opts.layoutOrder
-		end
-		return frame
-	end
-
-	local container = Instance.new("Frame")
-	container.Name = opts.name or ("RarityDiamond_" .. rarity)
-	container.BackgroundTransparency = 1
-	container.BorderSizePixel = 0
-	container.Size = opts.size or UDim2.fromOffset(16, 16)
-	container.Position = opts.position or UDim2.fromScale(0.5, 0.5)
-	container.AnchorPoint = opts.anchorPoint or Vector2.new(0.5, 0.5)
-	if opts.layoutOrder then
-		container.LayoutOrder = opts.layoutOrder
-	end
-	container.ZIndex = opts.zIndex or 28
-
-	local ratio = Instance.new("UIAspectRatioConstraint")
-	ratio.AspectRatio = 1
-	ratio.Parent = container
-
-	local diamond = Instance.new("Frame")
-	diamond.Name = "Diamond"
-	diamond.AnchorPoint = Vector2.new(0.5, 0.5)
-	diamond.Position = UDim2.fromScale(0.5, 0.5)
-	diamond.Size = UDim2.fromScale(0.68, 0.68)
-	diamond.Rotation = 45
-	diamond.BackgroundColor3 = RARITY_DIAMOND_COLORS[rarity] or RARITY_DIAMOND_COLORS.Commun
-	diamond.BorderSizePixel = 0
-	diamond.ZIndex = container.ZIndex + 1
-	diamond.Parent = container
-
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 3)
-	corner.Parent = diamond
-
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(244, 249, 255)
-	stroke.Thickness = 1.4
-	stroke.Parent = diamond
-
-	if opts.parent then
-		container.Parent = opts.parent
-	end
-	return container
+	return GW2Components.CreateRarityDiamond(skinHelper, rarity, opts)
 end
 
 -- Crée une plaque ressource sombre `ApplyInsetSkin` (`TextTruncate.None` garanti)
@@ -219,70 +131,25 @@ local function createGW2ResourcePlaque(
 	textColor: Color3,
 	baseZIndex: number
 ): (TextLabel, UIPadding, Frame)
-	local plaque = Instance.new("Frame")
-	plaque.Name = name
-	plaque.LayoutOrder = order
-	plaque.AutomaticSize = Enum.AutomaticSize.X
-	plaque.Size = UDim2.fromOffset(0, 34)
-	plaque.BackgroundTransparency = 1
-	plaque.BorderSizePixel = 0
-	plaque.ZIndex = baseZIndex
-	plaque.Parent = parent
-
-	local minSize = Instance.new("UISizeConstraint")
-	minSize.MinSize = Vector2.new(54, 34)
-	minSize.Parent = plaque
-
-	skinHelper.ApplyInsetSkin(plaque, {
-		sliceScale = 0.40,
-	})
-
-	-- Conteneur interne paddé (protège `__UISkinBg` plein cadre)
-	local content = Instance.new("Frame")
-	content.Name = "Content"
-	content.AutomaticSize = Enum.AutomaticSize.X
-	content.Size = UDim2.fromScale(0, 1)
-	content.BackgroundTransparency = 1
-	content.ZIndex = baseZIndex + 2
-	content.Parent = plaque
-	local pad = UIHelpers.addPadding(content, 0, 9, 0, 7)
-
-	local layout = Instance.new("UIListLayout")
-	layout.FillDirection = Enum.FillDirection.Horizontal
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.VerticalAlignment = Enum.VerticalAlignment.Center
-	layout.Padding = UDim.new(0, 5)
-	layout.Parent = content
-
-	local icon = skinHelper.CreateIcon(iconCategory, iconKey, {
-		name = "Icon",
-		size = UDim2.fromOffset(18, 18),
-		layoutOrder = 1,
-		zIndex = baseZIndex + 3,
-		parent = content,
-	})
-
-	local valueLbl = Instance.new("TextLabel")
-	valueLbl.Name = "Value"
-	valueLbl.LayoutOrder = 2
-	valueLbl.BackgroundTransparency = 1
-	valueLbl.AutomaticSize = Enum.AutomaticSize.X
-	valueLbl.Size = UDim2.fromScale(0, 1)
-	valueLbl.Font = Enum.Font.GothamBlack
-	valueLbl.TextSize = 13
-	valueLbl.TextTruncate = Enum.TextTruncate.None
-	valueLbl.TextColor3 = textColor
-	valueLbl.Text = initialText
-	valueLbl.ZIndex = baseZIndex + 3
-	valueLbl.Parent = content
-
-	return valueLbl, pad, icon
+	return GW2Components.CreateResourcePlaque(
+		skinHelper,
+		UIHelpers,
+		parent,
+		name,
+		order,
+		iconCategory,
+		iconKey,
+		initialText,
+		textColor,
+		baseZIndex,
+		{ minWidth = 54, iconSize = 18, padRight = 9, padLeft = 7 }
+	)
 end
 
 -- Crée un bouton GW2 avec `Content` interne (contraste garanti par rôle : Gold / Green / Slate / Danger / Muted)
 local function createGW2Button(
 	skinHelper: any,
-	GW2: { [string]: Color3 },
+	GW2: any,
 	opts: {
 		name: string,
 		parent: Instance,
@@ -294,101 +161,23 @@ local function createGW2Button(
 		textSize: number?,
 	}
 ): GW2ButtonHandle
-	local btn = Instance.new("TextButton")
-	btn.Name = opts.name
-	btn.Size = opts.size
-	if opts.position then
-		btn.Position = opts.position
-	end
-	if opts.anchorPoint then
-		btn.AnchorPoint = opts.anchorPoint
-	end
-	if opts.layoutOrder then
-		btn.LayoutOrder = opts.layoutOrder
-	end
-	btn.BackgroundTransparency = 1
-	btn.BorderSizePixel = 0
-	btn.AutoButtonColor = false
-	btn.Text = ""
-	btn.ZIndex = opts.zIndex
-	btn.Parent = opts.parent
-
-	-- Conteneur interne dédié au label (jamais de layout/padding direct sur `btn` habillé)
-	local content = Instance.new("Frame")
-	content.Name = "Content"
-	content.Size = UDim2.fromScale(1, 1)
-	content.BackgroundTransparency = 1
-	content.Active = false
-	content.Selectable = false
-	content.ZIndex = opts.zIndex + 2
-	content.Parent = btn
-
-	local label = Instance.new("TextLabel")
-	label.Name = "Label"
-	label.BackgroundTransparency = 1
-	label.AnchorPoint = Vector2.new(0.5, 0.5)
-	label.Position = UDim2.fromScale(0.5, 0.5)
-	label.Size = UDim2.new(1, -12, 0.86, 0)
-	label.Font = Enum.Font.GothamBlack
-	label.TextSize = opts.textSize or 14
-	label.TextTruncate = Enum.TextTruncate.AtEnd
-	label.TextColor3 = GW2.TextPrimary
-	label.Text = ""
-	label.Active = false
-	label.Selectable = false
-	label.ZIndex = opts.zIndex + 3
-	label.Parent = content
-
-	local stroke = addTextOutline(label, GW2.InkOutline, 1.6, 0.22)
-	local lastVariant: GW2ButtonVariant? = nil
-	local lastText: string? = nil
-	local lastColor: Color3? = nil
-
-	local function setStyle(variant: GW2ButtonVariant, text: string, textColorOverride: Color3?): ()
-		if lastText ~= text then
-			lastText = text
-			label.Text = text
-		end
-		if lastVariant == variant and lastColor == textColorOverride then
-			return
-		end
-		lastVariant = variant
-		lastColor = textColorOverride
-
-		if variant == "Gold" then
-			skinHelper.ApplyButtonSkin(btn, "Gold", {
-				sliceScale = 0.36,
-			})
-			label.TextColor3 = textColorOverride or GW2.TextOnGold
-			stroke.Enabled = false
-		elseif variant == "Muted" then
-			skinHelper.ApplyButtonSkin(btn, "Muted", {
-				sliceScale = 0.36,
-				enableHoverFeedback = false,
-			})
-			label.TextColor3 = textColorOverride or GW2.TextMuted
-			stroke.Enabled = false
-		elseif variant == "Slate" then
-			skinHelper.ApplyButtonSkin(btn, "Slate", {
-				sliceScale = 0.36,
-			})
-			label.TextColor3 = textColorOverride or GW2.TextPrimary
-			stroke.Enabled = false
-		else
-			-- Variantes d'action saturées ("Green" / "Danger") : texte blanc net avec contour sombre
-			skinHelper.ApplyButtonSkin(btn, variant, {
-				sliceScale = 0.36,
-			})
-			label.TextColor3 = textColorOverride or GW2.TextPrimary
-			stroke.Enabled = true
-		end
-	end
-
+	local handle = GW2Components.CreateVariantButton(skinHelper, GW2, {
+		name = opts.name,
+		parent = opts.parent,
+		size = opts.size,
+		position = opts.position,
+		anchorPoint = opts.anchorPoint,
+		layoutOrder = opts.layoutOrder,
+		zIndex = opts.zIndex,
+		textSize = opts.textSize or 14,
+	})
 	return {
-		button = btn,
-		label = label,
-		stroke = stroke,
-		setStyle = setStyle,
+		button = handle.button,
+		label = handle.label,
+		stroke = handle.stroke,
+		setStyle = function(variant: GW2ButtonVariant, text: string, textColorOverride: Color3?): ()
+			handle.setStyle(variant, text, false, textColorOverride)
+		end,
 	}
 end
 
@@ -399,7 +188,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	local UISkinHelper: any = ctx.UISkinHelper or DefaultSkinHelper
 	local ThemeAssets: any = ctx.UIThemeAssets or UIThemeAssets
 	local COLORS = UIHelpers.COLORS
-	local GW2: { [string]: Color3 } = ThemeAssets.GW2_COLORS or DEFAULT_GW2_COLORS
+	local GW2: { [string]: Color3 } = GW2Components.GetPalette(ThemeAssets) :: any
 	local addCorner = UIHelpers.addCorner
 	local addStroke = UIHelpers.addStroke
 	local addPadding = UIHelpers.addPadding

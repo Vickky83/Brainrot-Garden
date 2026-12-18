@@ -26,6 +26,7 @@ local Workspace = game:GetService("Workspace")
 local SharedFolder = ReplicatedStorage:WaitForChild("Shared")
 local Trove = (require :: any)(SharedFolder:WaitForChild("Trove"))
 local DefaultThemeAssets = (require :: any)(SharedFolder:WaitForChild("UIThemeAssets"))
+local GW2Components = (require :: any)(script.Parent:WaitForChild("GW2Components"))
 
 export type TutorialContext = {
 	LocalPlayer: Player,
@@ -55,18 +56,6 @@ export type TutorialHandle = {
 }
 
 local TutorialController = {}
-
--- Palette de secours GW2 Moderne (si `UIThemeAssets.GW2_COLORS` n'est pas injectée)
-local FALLBACK_GW2 = {
-	SlateDeep = Color3.fromRGB(24, 37, 51),
-	SlatePanel = Color3.fromRGB(32, 48, 66),
-	SteelMid = Color3.fromRGB(150, 174, 186),
-	TextPrimary = Color3.fromRGB(244, 249, 255),
-	TextOnGold = Color3.fromRGB(38, 22, 6),
-	GoldBg = Color3.fromRGB(255, 216, 86),
-	GoldText = Color3.fromRGB(255, 218, 88),
-	GreenBg = Color3.fromRGB(74, 198, 82),
-}
 
 -- Libellés ultra-courts 1 ligne pour chacune des 4 étapes du parcours 60-90 s
 local function resolveStepText(
@@ -99,9 +88,7 @@ function TutorialController.Init(ctx: TutorialContext): TutorialHandle
 	local UIHelpers = ctx.UIHelpers
 	local UISkinHelper = ctx.UISkinHelper
 	local UIThemeAssets = ctx.UIThemeAssets or DefaultThemeAssets
-	local GW2 = if typeof(UIThemeAssets) == "table" and typeof(UIThemeAssets.GW2_COLORS) == "table"
-		then UIThemeAssets.GW2_COLORS
-		else FALLBACK_GW2
+	local GW2 = GW2Components.GetPalette(UIThemeAssets)
 
 	local rootTrove = Trove.new()
 	local beamTrove = rootTrove:Extend()

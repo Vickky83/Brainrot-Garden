@@ -14,6 +14,7 @@ local AssetRegistry: any = (require :: any)(SharedFolder:WaitForChild("AssetRegi
 local Trove: any = (require :: any)(SharedFolder:WaitForChild("Trove"))
 local DefaultUIThemeAssets: any = (require :: any)(SharedFolder:WaitForChild("UIThemeAssets"))
 local DefaultUISkinHelper: any = (require :: any)(script.Parent:WaitForChild("UISkinHelper"))
+local GW2Components = (require :: any)(script.Parent:WaitForChild("GW2Components"))
 local AudioManager: any = (require :: any)(script.Parent:WaitForChild("AudioManager"))
 
 local PlotInteraction = {}
@@ -27,17 +28,6 @@ local TOOL_KEYS: { [string]: boolean } = {
 
 local GHOST_VALID_COLOR = Color3.fromRGB(78, 236, 112)
 local GHOST_INVALID_COLOR = Color3.fromRGB(238, 72, 78)
-
-local FALLBACK_GW2_COLORS = {
-	SteelMid = Color3.fromRGB(150, 174, 186),
-	InkOutline = Color3.fromRGB(18, 30, 42),
-	SlateDeep = Color3.fromRGB(24, 37, 51),
-	SlatePanel = Color3.fromRGB(32, 48, 66),
-	TextPrimary = Color3.fromRGB(244, 249, 255),
-	TextSecondary = Color3.fromRGB(182, 202, 222),
-	GoldText = Color3.fromRGB(255, 218, 88),
-	GreenBg = Color3.fromRGB(74, 198, 82),
-}
 
 export type PlotInteractionHandle = {
 	AttachPlot: (plotId: number) -> (),
@@ -61,9 +51,7 @@ function PlotInteraction.Init(ctx: any): PlotInteractionHandle
 	local UIHelpers: any = ctx.UIHelpers
 	local Skin: any = ctx.UISkinHelper or DefaultUISkinHelper
 	local ThemeAssets: any = ctx.UIThemeAssets or DefaultUIThemeAssets
-	local GW2: any = if typeof(ThemeAssets) == "table" and typeof(ThemeAssets.GW2_COLORS) == "table"
-		then ThemeAssets.GW2_COLORS
-		else FALLBACK_GW2_COLORS
+	local GW2: any = GW2Components.GetPalette(ThemeAssets)
 	local COLORS = UIHelpers.COLORS
 	local Remotes: any = ctx.Remotes or {}
 

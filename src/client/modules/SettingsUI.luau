@@ -41,6 +41,7 @@ local DefaultUIThemeAssets: any = (require :: any)(SharedFolder:WaitForChild("UI
 local ScriptModules = script.Parent
 local DefaultUIHelpers: any = (require :: any)(ScriptModules:WaitForChild("UIHelpers"))
 local DefaultUISkinHelper: any = (require :: any)(ScriptModules:WaitForChild("UISkinHelper"))
+local GW2Components = (require :: any)(ScriptModules:WaitForChild("GW2Components"))
 local DefaultAudioManager: any = (require :: any)(ScriptModules:WaitForChild("AudioManager"))
 local DefaultVFXManager: any = (require :: any)(ScriptModules:WaitForChild("VFXManager"))
 
@@ -83,31 +84,7 @@ export type SettingsUIHandle = {
 	Destroy: () -> (),
 }
 
-type GW2Palette = {
-	SteelLight: Color3,
-	SteelMid: Color3,
-	SteelDark: Color3,
-	InkOutline: Color3,
-	SlateDeep: Color3,
-	SlatePanel: Color3,
-	SlateCard: Color3,
-	SlateHover: Color3,
-	SlateMuted: Color3,
-	TextPrimary: Color3,
-	TextSecondary: Color3,
-	TextMuted: Color3,
-	TextOnGold: Color3,
-	GoldBg: Color3,
-	GoldStroke: Color3,
-	GoldText: Color3,
-	GreenBg: Color3,
-	GreenText: Color3,
-	RedBg: Color3,
-	RedText: Color3,
-	CyanText: Color3,
-	WoodBg: Color3,
-	WoodText: Color3,
-}
+type GW2Palette = GW2Components.GW2Palette
 
 type SliderKey = "musicVolume" | "sfxVolume" | "uiVolume"
 
@@ -117,32 +94,6 @@ type SliderControl = {
 	thumb: Frame,
 	valueLabel: TextLabel,
 	trackBar: Frame,
-}
-
-local FALLBACK_GW2: GW2Palette = {
-	SteelLight = Color3.fromRGB(186, 206, 214),
-	SteelMid = Color3.fromRGB(150, 174, 186),
-	SteelDark = Color3.fromRGB(88, 110, 124),
-	InkOutline = Color3.fromRGB(18, 30, 42),
-	SlateDeep = Color3.fromRGB(24, 37, 51),
-	SlatePanel = Color3.fromRGB(32, 48, 66),
-	SlateCard = Color3.fromRGB(48, 68, 90),
-	SlateHover = Color3.fromRGB(64, 88, 114),
-	SlateMuted = Color3.fromRGB(36, 50, 66),
-	TextPrimary = Color3.fromRGB(244, 249, 255),
-	TextSecondary = Color3.fromRGB(182, 202, 222),
-	TextMuted = Color3.fromRGB(134, 156, 178),
-	TextOnGold = Color3.fromRGB(38, 22, 6),
-	GoldBg = Color3.fromRGB(255, 216, 86),
-	GoldStroke = Color3.fromRGB(162, 102, 12),
-	GoldText = Color3.fromRGB(255, 218, 88),
-	GreenBg = Color3.fromRGB(74, 198, 82),
-	GreenText = Color3.fromRGB(116, 236, 118),
-	RedBg = Color3.fromRGB(208, 68, 72),
-	RedText = Color3.fromRGB(255, 124, 128),
-	CyanText = Color3.fromRGB(118, 228, 255),
-	WoodBg = Color3.fromRGB(184, 130, 76),
-	WoodText = Color3.fromRGB(42, 22, 8),
 }
 
 local SAVE_DEBOUNCE_SEC = 0.35
@@ -176,22 +127,12 @@ end
 
 -- Ajoute un contour discret sur les textes clairs pour rester net sur ardoise/acier
 local function addTextStroke(label: TextLabel, color: Color3, thickness: number, transparency: number): UIStroke
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = color
-	stroke.Thickness = thickness
-	stroke.Transparency = transparency
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-	stroke.Parent = label
-	return stroke
+	return GW2Components.AddTextStroke(label, color, thickness, transparency)
 end
 
 -- Ajoute une contrainte de taille texte lisible sur mobile comme sur desktop
 local function addTextConstraint(label: TextLabel, minSize: number, maxSize: number): UITextSizeConstraint
-	local constraint = Instance.new("UITextSizeConstraint")
-	constraint.MinTextSize = minSize
-	constraint.MaxTextSize = maxSize
-	constraint.Parent = label
-	return constraint
+	return GW2Components.AddTextConstraint(label, minSize, maxSize)
 end
 
 --- Initialise le menu Paramètres (`SettingsPanel`) dans le `ScreenGui` fourni.
@@ -204,9 +145,7 @@ function SettingsUI.Init(ctx: SettingsUIContext): SettingsUIHandle
 	local UIThemeAssets = ctx.UIThemeAssets or DefaultUIThemeAssets
 	local AudioManager = ctx.AudioManager or DefaultAudioManager
 	local VFXManager = ctx.VFXManager or DefaultVFXManager
-	local GW2: GW2Palette = if typeof(UIThemeAssets) == "table" and typeof(UIThemeAssets.GW2_COLORS) == "table"
-		then UIThemeAssets.GW2_COLORS :: GW2Palette
-		else FALLBACK_GW2
+	local GW2: GW2Palette = GW2Components.GetPalette(UIThemeAssets)
 
 	local uiTrove = Trove.new()
 	local isDestroyed = false

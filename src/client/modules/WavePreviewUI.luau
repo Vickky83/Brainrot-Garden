@@ -25,6 +25,7 @@ local Workspace = game:GetService("Workspace")
 
 local SharedFolder = ReplicatedStorage:WaitForChild("Shared")
 local Trove = (require :: any)(SharedFolder:WaitForChild("Trove"))
+local GW2Components = (require :: any)(script.Parent:WaitForChild("GW2Components"))
 
 local WavePreviewUI = {}
 
@@ -45,36 +46,7 @@ export type WavePreviewController = {
 	Refresh: () -> (),
 }
 
-type GW2Palette = {
-	SteelMid: Color3,
-	InkOutline: Color3,
-	SlateDeep: Color3,
-	SlatePanel: Color3,
-	SlateCard: Color3,
-	TextPrimary: Color3,
-	TextSecondary: Color3,
-	TextMuted: Color3,
-	GoldText: Color3,
-	GreenText: Color3,
-	RedText: Color3,
-	CyanText: Color3,
-}
-
--- Palette de secours GW2 Moderne 2026 si `UIThemeAssets.GW2_COLORS` était absent
-local FALLBACK_GW2_COLORS: GW2Palette = {
-	SteelMid = Color3.fromRGB(150, 174, 186),
-	InkOutline = Color3.fromRGB(18, 30, 42),
-	SlateDeep = Color3.fromRGB(24, 37, 51),
-	SlatePanel = Color3.fromRGB(32, 48, 66),
-	SlateCard = Color3.fromRGB(48, 68, 90),
-	TextPrimary = Color3.fromRGB(244, 249, 255),
-	TextSecondary = Color3.fromRGB(182, 202, 222),
-	TextMuted = Color3.fromRGB(134, 156, 178),
-	GoldText = Color3.fromRGB(255, 218, 88),
-	GreenText = Color3.fromRGB(116, 236, 118),
-	RedText = Color3.fromRGB(255, 124, 128),
-	CyanText = Color3.fromRGB(118, 228, 255),
-}
+type GW2Palette = GW2Components.GW2Palette
 
 -- Ordre de priorité tactique parmi les 25 zombies pour le conseil de contre intelligent
 local ZOMBIE_COUNTER_PRIORITY: { string } = {
@@ -116,9 +88,7 @@ function WavePreviewUI.Init(ctx: ClientContext): WavePreviewController
 	local UIHelpers = ctx.UIHelpers
 	local UISkinHelper = ctx.UISkinHelper or (require :: any)(script.Parent:WaitForChild("UISkinHelper"))
 	local UIThemeAssets = ctx.UIThemeAssets or (require :: any)(SharedFolder:WaitForChild("UIThemeAssets"))
-	local GW2: GW2Palette = if UIThemeAssets and UIThemeAssets.GW2_COLORS
-		then UIThemeAssets.GW2_COLORS :: GW2Palette
-		else FALLBACK_GW2_COLORS
+	local GW2: GW2Palette = GW2Components.GetPalette(UIThemeAssets)
 	local addCorner = UIHelpers.addCorner
 	local addPadding = UIHelpers.addPadding
 

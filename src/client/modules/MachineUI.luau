@@ -42,6 +42,7 @@ local JuiceConfig: any = (require :: any)(SharedFolder:WaitForChild("JuiceConfig
 local Trove: any = (require :: any)(SharedFolder:WaitForChild("Trove"))
 
 local ScriptModules = script.Parent
+local GW2Components = (require :: any)(ScriptModules:WaitForChild("GW2Components"))
 local OrganViewportPreview: any = (require :: any)(ScriptModules:WaitForChild("OrganViewportPreview"))
 local DefaultUISkinHelper: any = (require :: any)(ScriptModules:WaitForChild("UISkinHelper"))
 local AudioManager: any = (require :: any)(ScriptModules:WaitForChild("AudioManager"))
@@ -113,45 +114,9 @@ type GeneRowRef = {
 	upgradeCost: number?,
 }
 
--- Palette de secours GW2 Moderne 2026 (si `UIThemeAssets.GW2_COLORS` est absent)
-local FALLBACK_GW2_COLORS = {
-	SteelLight = Color3.fromRGB(186, 206, 214),
-	SteelMid = Color3.fromRGB(150, 174, 186),
-	SteelDark = Color3.fromRGB(88, 110, 124),
-	InkOutline = Color3.fromRGB(18, 30, 42),
-	SlateDeep = Color3.fromRGB(24, 37, 51),
-	SlatePanel = Color3.fromRGB(32, 48, 66),
-	SlateCard = Color3.fromRGB(48, 68, 90),
-	SlateHover = Color3.fromRGB(64, 88, 114),
-	SlateMuted = Color3.fromRGB(36, 50, 66),
-	TextPrimary = Color3.fromRGB(244, 249, 255),
-	TextSecondary = Color3.fromRGB(182, 202, 222),
-	TextMuted = Color3.fromRGB(134, 156, 178),
-	TextOnGold = Color3.fromRGB(38, 22, 6),
-	GoldBg = Color3.fromRGB(255, 216, 86),
-	GoldStroke = Color3.fromRGB(162, 102, 12),
-	GoldText = Color3.fromRGB(255, 218, 88),
-	GreenBg = Color3.fromRGB(74, 198, 82),
-	GreenText = Color3.fromRGB(116, 236, 118),
-	RedBg = Color3.fromRGB(208, 68, 72),
-	RedText = Color3.fromRGB(255, 124, 128),
-	CyanText = Color3.fromRGB(118, 228, 255),
-	WoodBg = Color3.fromRGB(184, 130, 76),
-	WoodText = Color3.fromRGB(42, 22, 8),
-}
-
-local WHITE_TEXT = Color3.fromRGB(255, 255, 255)
+local WHITE_TEXT = GW2Components.WHITE_TEXT
 local SUBTEXT_ON_GOLD = Color3.fromRGB(78, 48, 12)
 local CONNECTOR_STEEL_BLUE = Color3.fromRGB(122, 166, 194)
-
--- Contours sombres harmonisés pour les boutons GW2 (aucun contour sur Gold)
-local BUTTON_STROKE_COLORS: { [string]: Color3 } = {
-	Green = Color3.fromRGB(16, 62, 22),
-	Slate = Color3.fromRGB(18, 30, 42),
-	Muted = Color3.fromRGB(18, 30, 42),
-	Red = Color3.fromRGB(84, 18, 22),
-	Danger = Color3.fromRGB(84, 18, 22),
-}
 
 -- État interne persistant entre les rafraîchissements du panneau
 local selectedMachineSeedKey: string? = nil
@@ -268,21 +233,12 @@ local DEFAULT_ORGAN_INFO: { [string]: { shortLabel: string, label: string, geneS
 
 -- Contrainte de taille de texte pour garantir une lisibilité nette sur mobile et desktop
 local function addTextSizeConstraint(label: GuiObject, minSize: number, maxSize: number): UITextSizeConstraint
-	local constraint = Instance.new("UITextSizeConstraint")
-	constraint.MinTextSize = minSize
-	constraint.MaxTextSize = maxSize
-	constraint.Parent = label
-	return constraint
+	return GW2Components.AddTextConstraint(label, minSize, maxSize)
 end
 
 -- Ajoute un contour discret sur un texte clair posé sur fond sombre ou vert/rouge
 local function addTextOutline(label: GuiObject, thickness: number?, color: Color3?): UIStroke
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = color or FALLBACK_GW2_COLORS.InkOutline
-	stroke.Thickness = thickness or 1.6
-	stroke.Transparency = 0.15
-	stroke.Parent = label
-	return stroke
+	return GW2Components.AddTextStroke(label, color, thickness or 1.6, 0.15)
 end
 
 -- Initialise et câble tout le Labo d'Organes « GW2 Moderne 2026 » (`MachineUI`)
@@ -301,7 +257,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	local UIHelpers = ctx.UIHelpers
 	local Skin: any = ctx.UISkinHelper or DefaultUISkinHelper
 	local ThemeAssets: any = ctx.UIThemeAssets or DefaultUIThemeAssets
-	local GW2: any = ThemeAssets.GW2_COLORS or FALLBACK_GW2_COLORS
+	local GW2: any = GW2Components.GetPalette(ThemeAssets)
 	local COLORS = UIHelpers.COLORS
 	local GENE_SLOTS = UIHelpers.GENE_SLOTS
 	local addCorner = UIHelpers.addCorner
@@ -313,34 +269,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 
 	-- Synchronise le contraste texte + contour du miroir `__UISkinText` selon la variante GW2
 	local function syncButtonTextContrast(btn: GuiObject, variant: string)
-		local isGold = (variant == "Gold")
-		local isMuted = (variant == "Muted")
-		local textColor = if isGold
-			then GW2.TextOnGold
-			elseif isMuted then GW2.TextSecondary
-			elseif variant == "Slate" then GW2.TextPrimary
-			else WHITE_TEXT
-
-		if btn:IsA("TextButton") or btn:IsA("TextLabel") then
-			btn.TextColor3 = textColor
-		end
-
-		local mirror = btn:FindFirstChild("__UISkinText")
-		if mirror and mirror:IsA("TextLabel") then
-			mirror.TextColor3 = textColor
-			local stroke = mirror:FindFirstChildOfClass("UIStroke")
-			if stroke then
-				if isGold then
-					-- Règle GW2 : aucun contour noir sur les boutons/onglets dorés
-					stroke.Enabled = false
-				else
-					stroke.Enabled = true
-					stroke.Color = BUTTON_STROKE_COLORS[variant] or GW2.InkOutline
-					stroke.Thickness = if variant == "Slate" or isMuted then 1.3 else 1.7
-					stroke.Transparency = if variant == "Slate" or isMuted then 0.25 else 0.14
-				end
-			end
-		end
+		GW2Components.SyncButtonTextContrast(btn, variant, GW2)
 	end
 
 	-- Applique une variante de bouton GW2 (`Green`, `Slate`, `Gold`, `Red`, `Danger`, `RedClose`, `Muted`)

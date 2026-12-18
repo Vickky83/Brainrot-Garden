@@ -37,6 +37,7 @@ local DefaultUIThemeAssets = (require :: any)(SharedFolder:WaitForChild("UITheme
 
 local ScriptModules = script.Parent
 local DefaultUISkinHelper = (require :: any)(ScriptModules:WaitForChild("UISkinHelper"))
+local GW2Components = (require :: any)(ScriptModules:WaitForChild("GW2Components"))
 local OrganViewportPreview = (require :: any)(ScriptModules:WaitForChild("OrganViewportPreview"))
 local AudioManager = (require :: any)(ScriptModules:WaitForChild("AudioManager"))
 
@@ -130,65 +131,14 @@ type VirtualItem = {
 	detailPayload: PlantDetailPayload?,
 }
 
-type GW2Palette = {
-	SteelLight: Color3,
-	SteelMid: Color3,
-	SteelDark: Color3,
-	InkOutline: Color3,
-	SlateDeep: Color3,
-	SlatePanel: Color3,
-	SlateCard: Color3,
-	SlateHover: Color3,
-	SlateMuted: Color3,
-	TextPrimary: Color3,
-	TextSecondary: Color3,
-	TextMuted: Color3,
-	TextOnGold: Color3,
-	GoldBg: Color3,
-	GoldStroke: Color3,
-	GoldText: Color3,
-	GreenBg: Color3,
-	GreenText: Color3,
-	RedBg: Color3,
-	RedText: Color3,
-	CyanText: Color3,
-	WoodBg: Color3,
-	WoodText: Color3,
-}
+type GW2Palette = GW2Components.GW2Palette
 
--- Palette de secours « GW2 Moderne 2026 » si `UIThemeAssets.GW2_COLORS` n'est pas injectée
-local FALLBACK_GW2: GW2Palette = {
-	SteelLight = Color3.fromRGB(186, 206, 214),
-	SteelMid = Color3.fromRGB(150, 174, 186),
-	SteelDark = Color3.fromRGB(88, 110, 124),
-	InkOutline = Color3.fromRGB(18, 30, 42),
-	SlateDeep = Color3.fromRGB(24, 37, 51),
-	SlatePanel = Color3.fromRGB(32, 48, 66),
-	SlateCard = Color3.fromRGB(48, 68, 90),
-	SlateHover = Color3.fromRGB(64, 88, 114),
-	SlateMuted = Color3.fromRGB(36, 50, 66),
-	TextPrimary = Color3.fromRGB(244, 249, 255),
-	TextSecondary = Color3.fromRGB(182, 202, 222),
-	TextMuted = Color3.fromRGB(134, 156, 178),
-	TextOnGold = Color3.fromRGB(38, 22, 6),
-	GoldBg = Color3.fromRGB(255, 216, 86),
-	GoldStroke = Color3.fromRGB(162, 102, 12),
-	GoldText = Color3.fromRGB(255, 218, 88),
-	GreenBg = Color3.fromRGB(74, 198, 82),
-	GreenText = Color3.fromRGB(116, 236, 118),
-	RedBg = Color3.fromRGB(208, 68, 72),
-	RedText = Color3.fromRGB(255, 124, 128),
-	CyanText = Color3.fromRGB(118, 228, 255),
-	WoodBg = Color3.fromRGB(184, 130, 76),
-	WoodText = Color3.fromRGB(42, 22, 8),
-}
-
-local SLOT_SLATE_TINT = Color3.fromRGB(190, 204, 218)
-local GOLD_CARD_BODY_INK = Color3.fromRGB(68, 42, 14)
-local GOLD_CARD_BADGE_INK = Color3.fromRGB(112, 54, 4)
-local GOLD_CARD_GREEN_INK = Color3.fromRGB(18, 94, 34)
-local GOLD_CARD_CYAN_INK = Color3.fromRGB(16, 72, 108)
-local COLOR_GREEN_STROKE = Color3.fromRGB(16, 64, 24)
+local SLOT_SLATE_TINT = GW2Components.SLOT_SLATE_TINT
+local GOLD_CARD_BODY_INK = GW2Components.GOLD_CARD_BODY_INK
+local GOLD_CARD_BADGE_INK = GW2Components.GOLD_CARD_BADGE_INK
+local GOLD_CARD_GREEN_INK = GW2Components.GOLD_CARD_GREEN_INK
+local GOLD_CARD_CYAN_INK = GW2Components.GOLD_CARD_CYAN_INK
+local COLOR_GREEN_STROKE = GW2Components.COLOR_GREEN_STROKE
 local COLOR_MYSTERY_BG = Color3.fromRGB(44, 32, 76)
 local COLOR_MYSTERY_STROKE = Color3.fromRGB(154, 116, 228)
 
@@ -484,9 +434,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	local UIHelpers = ctx.UIHelpers
 	local UISkinHelper = ctx.UISkinHelper or DefaultUISkinHelper
 	local UIThemeAssets = ctx.UIThemeAssets or DefaultUIThemeAssets
-	local GW2: GW2Palette = if typeof(UIThemeAssets) == "table" and typeof(UIThemeAssets.GW2_COLORS) == "table"
-		then UIThemeAssets.GW2_COLORS :: GW2Palette
-		else FALLBACK_GW2
+	local GW2: GW2Palette = GW2Components.GetPalette(UIThemeAssets)
 	local PLANT_TIPS = UIHelpers.PLANT_TIPS
 	local ZOMBIE_MUTATION_COUNTERS = UIHelpers.ZOMBIE_MUTATION_COUNTERS
 	local ELEMENT_CODEX_INFO = UIHelpers.ELEMENT_CODEX_INFO
@@ -500,13 +448,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	local isSmallViewport = false
 
 	local function addTextStroke(label: TextLabel, color: Color3, thickness: number, transparency: number): UIStroke
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = color
-		stroke.Thickness = thickness
-		stroke.Transparency = transparency
-		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-		stroke.Parent = label
-		return stroke
+		return GW2Components.AddTextStroke(label, color, thickness, transparency)
 	end
 
 	local function attachButtonLabel(
@@ -516,30 +458,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 		maxSize: number,
 		zIndex: number
 	): (TextLabel, UIStroke)
-		btn.Text = ""
-		local lbl = Instance.new("TextLabel")
-		lbl.Name = "ButtonLabel"
-		lbl.BackgroundTransparency = 1
-		lbl.BorderSizePixel = 0
-		lbl.AnchorPoint = Vector2.new(0.5, 0.5)
-		lbl.Position = UDim2.fromScale(0.5, 0.5)
-		lbl.Size = UDim2.fromScale(0.90, 0.74)
-		lbl.Font = Enum.Font.GothamBlack
-		lbl.TextScaled = true
-		lbl.TextColor3 = GW2.TextPrimary
-		lbl.Text = text
-		lbl.Active = false
-		lbl.Selectable = false
-		lbl.ZIndex = zIndex
-		lbl.Parent = btn
-
-		local constraint = Instance.new("UITextSizeConstraint")
-		constraint.MinTextSize = minSize
-		constraint.MaxTextSize = maxSize
-		constraint.Parent = lbl
-
-		local stroke = addTextStroke(lbl, GW2.InkOutline, 1.5, 0.16)
-		return lbl, stroke
+		return GW2Components.AttachButtonLabel(btn, text, minSize, maxSize, zIndex, GW2)
 	end
 
 	-- ========================================================================
