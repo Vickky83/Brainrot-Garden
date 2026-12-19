@@ -138,6 +138,10 @@ ConfigEconomyAndRetention.ECONOMY = {
 	HYBRID_PLANT_COST_MULT = 0.65,
 	ELEMENT_ROLL_COST = 130,
 	TRAIT_ROLL_COST = 190,
+	-- Bonus de BrainCash non cumulable (+10 %) appliqué sur la vague lancée via le bouton vert inter-vagues
+	NEXT_WAVE_GOLD_BONUS_RATE = 0.10,
+	-- Jauge minimale (%) garantie côté serveur pour le Coup de Jus au démarrage de chaque vague
+	JUICE_WAVE_START_MIN = 35,
 	NUMERIC_UPGRADE_COSTS = {
 		[1] = 55,
 		[2] = 120,

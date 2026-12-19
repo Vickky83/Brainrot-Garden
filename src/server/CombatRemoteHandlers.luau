@@ -690,7 +690,12 @@ function CombatRemoteHandlers.BindAll(hooks: { ClearPlotRuntime: (state: PlotRun
 				return
 			end
 
-			CombatSimulation.startNextWaveForState(state, profile)
+			-- Accorde le bonus +10 % uniquement si au moins 1 vague est achevée sans Game Over (bloque toute fuite post-Rebirth)
+			CombatSimulation.startNextWaveForState(
+				state,
+				profile,
+				((state.wave or 0) >= 1 and state.waveReadyForNextBonus == true)
+			)
 		end)
 	)
 
@@ -811,6 +816,9 @@ function CombatRemoteHandlers.BindAll(hooks: { ClearPlotRuntime: (state: PlotRun
 				state.lostPlantValueThisWave = 0
 				state.autoWaveCountdown = 0
 				state.bossBarSyncTimer = 0
+				-- Nettoie l'éligibilité au bonus inter-vagues sans toucher à `isClientMenuOpen`
+				state.waveReadyForNextBonus = false
+				state.waveGoldBonusMult = 1.0
 				state.houseHp = state.maxHouseHp
 				profile.cash = math.max(profile.cash, floorCash)
 
@@ -904,6 +912,9 @@ function CombatRemoteHandlers.BindAll(hooks: { ClearPlotRuntime: (state: PlotRun
 			state.lostPlantValueThisWave = 0
 			state.autoWaveCountdown = 0
 			state.bossBarSyncTimer = 0
+			-- Après défaite/RetryWave, on repart sans bonus inter-vagues tout en préservant `isClientMenuOpen`
+			state.waveReadyForNextBonus = false
+			state.waveGoldBonusMult = 1.0
 
 			local cashBefore = profile.cash
 			profile.cash = math.max(profile.cash + refundCash, floorCash)
@@ -927,6 +938,30 @@ function CombatRemoteHandlers.BindAll(hooks: { ClearPlotRuntime: (state: PlotRun
 			S.ctx.PushGameState(player)
 		end)
 	)
+
+	-- 9. Synchronisation de l'état d'ouverture des menus client (gèle l'auto-vague côté serveur)
+	if Remotes.SetMenuOpen then
+		table.insert(
+			S.remoteConnections,
+			Remotes.SetMenuOpen.OnServerEvent:Connect(function(player: Player, isOpen: any)
+				if typeof(isOpen) ~= "boolean" then
+					return
+				end
+				if not S.ctx.CheckRateLimit(player, "SetMenuOpen") then
+					return
+				end
+				local plot = S.ctx.GetPlayerPlot(player)
+				if not plot or plot.ownerUserId ~= player.UserId then
+					return
+				end
+				local state = S.plotStates[plot.id]
+				if not state then
+					return
+				end
+				state.isClientMenuOpen = isOpen
+			end)
+		)
+	end
 end
 
 return CombatRemoteHandlers

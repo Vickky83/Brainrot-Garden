@@ -69,8 +69,15 @@ function BossUI.Init(ctx: BossUIContext)
 	BossBarFrame.Parent = ScreenGui
 	uiTrove:Add(BossBarFrame)
 	UIHelpers.addCorner(BossBarFrame, 12)
-	UIHelpers.addStroke(BossBarFrame, COLORS.AccentPurple, 2)
+	local barStroke = UIHelpers.addStroke(BossBarFrame, COLORS.AccentPurple, 2)
 	local barPadding = UIHelpers.addPadding(BossBarFrame, 5, 12, 5, 12)
+
+	local barGradient = Instance.new("UIGradient")
+	barGradient.Name = "CandidatAGradient"
+	barGradient.Rotation = 90
+	barGradient.Color = ColorSequence.new(Color3.fromRGB(43, 65, 88), Color3.fromRGB(21, 34, 49))
+	barGradient.Enabled = false
+	barGradient.Parent = BossBarFrame
 
 	local barConstraint = Instance.new("UISizeConstraint")
 	barConstraint.MinSize = Vector2.new(280, 42)
@@ -83,20 +90,34 @@ function BossUI.Init(ctx: BossUIContext)
 	BossTitleLabel.Position = UDim2.fromOffset(0, 0)
 	BossTitleLabel.Size = UDim2.new(0.68, 0, 0, 18)
 	BossTitleLabel.Font = Enum.Font.GothamBlack
+	BossTitleLabel.TextScaled = true
 	BossTitleLabel.TextSize = 13
 	BossTitleLabel.TextXAlignment = Enum.TextXAlignment.Left
-	BossTitleLabel.TextTruncate = Enum.TextTruncate.AtEnd
+	BossTitleLabel.TextTruncate = Enum.TextTruncate.None
 	BossTitleLabel.TextColor3 = COLORS.AccentGold
 	BossTitleLabel.Text = "👑 Méga-Zombie Boss"
 	BossTitleLabel.ZIndex = 19
 	BossTitleLabel.Parent = BossBarFrame
+
+	local bossTitleConstraint = Instance.new("UITextSizeConstraint")
+	bossTitleConstraint.MinTextSize = 11
+	bossTitleConstraint.MaxTextSize = 13
+	bossTitleConstraint.Parent = BossTitleLabel
+
+	local bossTitleStroke = Instance.new("UIStroke")
+	bossTitleStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	bossTitleStroke.Color = Color3.fromRGB(16, 22, 34)
+	bossTitleStroke.Thickness = 1.6
+	bossTitleStroke.Transparency = 0.06
+	bossTitleStroke.Parent = BossTitleLabel
 
 	local BossHpTextLabel = Instance.new("TextLabel")
 	BossHpTextLabel.Name = "BossHpTextLabel"
 	BossHpTextLabel.BackgroundTransparency = 1
 	BossHpTextLabel.Position = UDim2.fromScale(0.68, 0)
 	BossHpTextLabel.Size = UDim2.new(0.32, 0, 0, 18)
-	BossHpTextLabel.Font = Enum.Font.GothamBold
+	BossHpTextLabel.Font = Enum.Font.GothamBlack
+	BossHpTextLabel.TextScaled = true
 	BossHpTextLabel.TextSize = 12
 	BossHpTextLabel.TextXAlignment = Enum.TextXAlignment.Right
 	BossHpTextLabel.TextTruncate = Enum.TextTruncate.None
@@ -104,6 +125,18 @@ function BossUI.Init(ctx: BossUIContext)
 	BossHpTextLabel.Text = "0 / 0"
 	BossHpTextLabel.ZIndex = 19
 	BossHpTextLabel.Parent = BossBarFrame
+
+	local bossHpConstraint = Instance.new("UITextSizeConstraint")
+	bossHpConstraint.MinTextSize = 11
+	bossHpConstraint.MaxTextSize = 13
+	bossHpConstraint.Parent = BossHpTextLabel
+
+	local bossHpStroke = Instance.new("UIStroke")
+	bossHpStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	bossHpStroke.Color = Color3.fromRGB(16, 22, 34)
+	bossHpStroke.Thickness = 1.6
+	bossHpStroke.Transparency = 0.06
+	bossHpStroke.Parent = BossHpTextLabel
 
 	local BossHpTrack = Instance.new("Frame")
 	BossHpTrack.Name = "BossHpTrack"
@@ -118,52 +151,113 @@ function BossUI.Init(ctx: BossUIContext)
 	local BossHpFill = Instance.new("Frame")
 	BossHpFill.Name = "BossHpFill"
 	BossHpFill.Size = UDim2.fromScale(1, 1)
-	BossHpFill.BackgroundColor3 = Color3.fromRGB(220, 58, 125)
+	BossHpFill.BackgroundColor3 = Color3.new(1, 1, 1)
 	BossHpFill.BorderSizePixel = 0
 	BossHpFill.ZIndex = 20
 	BossHpFill.Parent = BossHpTrack
 	UIHelpers.addCorner(BossHpFill, 6)
 
-	-- Ajuste la taille de la barre Boss sur petit mobile (`800×360`) et publie `BossBarBottomY`
+	local bossHpGrad = Instance.new("UIGradient")
+	bossHpGrad.Name = "BossHpGradient"
+	bossHpGrad.Rotation = 90
+	bossHpGrad.Color = ColorSequence.new(Color3.fromRGB(255, 82, 158), Color3.fromRGB(198, 33, 101))
+	bossHpGrad.Parent = BossHpFill
+
+	local lastBossData: any = nil
+
+	-- Formate les libellés de la barre Boss sans jamais tronquer avec `...`
+	local function formatBossBarTexts(isCompact: boolean)
+		if typeof(lastBossData) ~= "table" or lastBossData.active ~= true then
+			return
+		end
+		local hp = math.max(0, tonumber(lastBossData.hp) or 0)
+		local maxHp = math.max(1, tonumber(lastBossData.maxHp) or 1)
+		local rawName = tostring(lastBossData.name or "👑 Méga-Zombie Boss")
+		local rawMut = if type(lastBossData.mutations) == "string" then lastBossData.mutations else ""
+
+		local mutSuffix = ""
+		if rawMut ~= "" then
+			local mutCount = 0
+			for _ in string.gmatch(rawMut, "[^,%+]+") do
+				mutCount += 1
+			end
+			if mutCount > 1 or (isCompact and #rawMut > 10) then
+				mutSuffix = string.format(" • %d Mut.", math.max(1, mutCount))
+			elseif #rawMut > 28 then
+				local cleanedMut = string.gsub(rawMut, "%s*%b()", "")
+				mutSuffix = " • " .. cleanedMut
+			else
+				mutSuffix = " • " .. rawMut
+			end
+		end
+
+		local displayName = if isCompact then string.gsub(rawName, "Méga%-Zombie Boss", "Méga-Boss") else rawName
+		BossTitleLabel.Text = displayName .. mutSuffix
+		BossHpTextLabel.Text = if isCompact
+			then string.format("%d / %d", math.round(hp), math.round(maxHp))
+			else string.format("%d / %d PV", math.round(hp), math.round(maxHp))
+	end
+
+	-- Ajuste la taille de la barre Boss sur petit mobile (`800×360`) sous `MiniCompassBottomY` et publie `BossBarBottomY`
 	local function updateResponsiveBossBar()
 		local cam = Workspace.CurrentCamera
 		local vpY = if cam and cam.ViewportSize.Y > 0 then cam.ViewportSize.Y else ScreenGui.AbsoluteSize.Y
 		local isCompact = vpY > 0 and vpY < 450
+		-- Ancrage dynamique juste sous la carte d'objectif permanente (`MiniCompassBottomY`)
+		local compassBottom = tonumber(ScreenGui:GetAttribute("MiniCompassBottomY")) or (if isCompact then 74 else 128)
+		local bossTop = compassBottom + 2
+		local bossHeight = if isCompact then 32 else 54
+
+		-- Style Candidat A unifié sur Mobile ET PC : dégradé ardoise `#2B4158 -> #152231` + bordure acier `#A9BDC4`
+		BossBarFrame.BackgroundColor3 = Color3.new(1, 1, 1)
+		BossBarFrame.BackgroundTransparency = if isCompact then 0 else 0.02
+		barGradient.Enabled = true
+		barStroke.Color = Color3.fromRGB(169, 189, 196)
+		barStroke.Thickness = if isCompact then 2 else 2.4
+		BossHpTrack.BackgroundColor3 = Color3.fromRGB(14, 24, 36) -- #0E1824
+
 		if isCompact then
-			BossBarFrame.Position = UDim2.new(0.5, 0, 0, 70)
-			BossBarFrame.Size = UDim2.new(0.36, 0, 0, 34)
-			barConstraint.MinSize = Vector2.new(220, 34)
-			barConstraint.MaxSize = Vector2.new(320, 36)
-			barPadding.PaddingTop = UDim.new(0, 3)
-			barPadding.PaddingBottom = UDim.new(0, 3)
-			barPadding.PaddingLeft = UDim.new(0, 8)
-			barPadding.PaddingRight = UDim.new(0, 8)
-			BossTitleLabel.Size = UDim2.new(0.64, 0, 0, 14)
-			BossTitleLabel.TextSize = 11
-			BossHpTextLabel.Position = UDim2.fromScale(0.64, 0)
-			BossHpTextLabel.Size = UDim2.new(0.36, 0, 0, 14)
-			BossHpTextLabel.TextSize = 10
+			BossBarFrame.Position = UDim2.new(0.5, 0, 0, bossTop)
+			BossBarFrame.Size = UDim2.new(0.38, 0, 0, bossHeight)
+			barConstraint.MinSize = Vector2.new(236, 32)
+			barConstraint.MaxSize = Vector2.new(304, 32)
+			barPadding.PaddingTop = UDim.new(0, 4)
+			barPadding.PaddingBottom = UDim.new(0, 4)
+			barPadding.PaddingLeft = UDim.new(0, 10)
+			barPadding.PaddingRight = UDim.new(0, 10)
+			BossTitleLabel.Size = UDim2.new(0.56, 0, 0, 14)
+			bossTitleConstraint.MinTextSize = 11
+			bossTitleConstraint.MaxTextSize = 13
+			BossHpTextLabel.Position = UDim2.fromScale(0.56, 0)
+			BossHpTextLabel.Size = UDim2.new(0.44, 0, 0, 14)
+			bossHpConstraint.MinTextSize = 11
+			bossHpConstraint.MaxTextSize = 13
 			BossHpTrack.Position = UDim2.fromOffset(0, 16)
-			BossHpTrack.Size = UDim2.new(1, 0, 0, 10)
-			ScreenGui:SetAttribute("BossBarBottomY", if BossBarFrame.Visible then 106 else 70)
+			BossHpTrack.Size = UDim2.new(1, 0, 0, 7)
 		else
-			BossBarFrame.Position = UDim2.new(0.5, 0, 0, 92)
-			BossBarFrame.Size = UDim2.new(0.46, 0, 0, 44)
-			barConstraint.MinSize = Vector2.new(280, 42)
-			barConstraint.MaxSize = Vector2.new(480, 48)
-			barPadding.PaddingTop = UDim.new(0, 5)
-			barPadding.PaddingBottom = UDim.new(0, 5)
-			barPadding.PaddingLeft = UDim.new(0, 12)
-			barPadding.PaddingRight = UDim.new(0, 12)
-			BossTitleLabel.Size = UDim2.new(0.68, 0, 0, 18)
-			BossTitleLabel.TextSize = 13
+			BossBarFrame.Position = UDim2.new(0.5, 0, 0, bossTop)
+			BossBarFrame.Size = UDim2.new(0.42, 0, 0, bossHeight)
+			barConstraint.MinSize = Vector2.new(420, 52)
+			barConstraint.MaxSize = Vector2.new(600, 56)
+			barPadding.PaddingTop = UDim.new(0, 6)
+			barPadding.PaddingBottom = UDim.new(0, 6)
+			barPadding.PaddingLeft = UDim.new(0, 14)
+			barPadding.PaddingRight = UDim.new(0, 14)
+			BossTitleLabel.Size = UDim2.new(0.68, 0, 0, 20)
+			BossTitleLabel.TextSize = 16
+			bossTitleConstraint.MinTextSize = 13
+			bossTitleConstraint.MaxTextSize = 17
 			BossHpTextLabel.Position = UDim2.fromScale(0.68, 0)
-			BossHpTextLabel.Size = UDim2.new(0.32, 0, 0, 18)
-			BossHpTextLabel.TextSize = 12
-			BossHpTrack.Position = UDim2.fromOffset(0, 21)
-			BossHpTrack.Size = UDim2.new(1, 0, 0, 12)
-			ScreenGui:SetAttribute("BossBarBottomY", if BossBarFrame.Visible then 138 else 92)
+			BossHpTextLabel.Size = UDim2.new(0.32, 0, 0, 20)
+			BossHpTextLabel.TextSize = 15
+			bossHpConstraint.MinTextSize = 12
+			bossHpConstraint.MaxTextSize = 16
+			BossHpTrack.Position = UDim2.fromOffset(0, 26)
+			BossHpTrack.Size = UDim2.new(1, 0, 0, 14)
 		end
+		formatBossBarTexts(isCompact)
+		-- Ne publie jamais 0 afin que TutorialController et VisualFXController s'ancrent sous MiniCompass
+		ScreenGui:SetAttribute("BossBarBottomY", if BossBarFrame.Visible then (bossTop + bossHeight) else compassBottom)
 	end
 
 	updateResponsiveBossBar()
@@ -172,6 +266,7 @@ function BossUI.Init(ctx: BossUIContext)
 		uiTrove:Connect(camInit:GetPropertyChangedSignal("ViewportSize"), updateResponsiveBossBar)
 	end
 	uiTrove:Connect(ScreenGui:GetPropertyChangedSignal("AbsoluteSize"), updateResponsiveBossBar)
+	uiTrove:Connect(ScreenGui:GetAttributeChangedSignal("MiniCompassBottomY"), updateResponsiveBossBar)
 	uiTrove:Connect(BossBarFrame:GetPropertyChangedSignal("Visible"), updateResponsiveBossBar)
 	uiTrove:Connect(BossBarFrame.Destroying, function()
 		uiTrove:Clean()
@@ -180,6 +275,7 @@ function BossUI.Init(ctx: BossUIContext)
 	local wasBossBarActive = false
 
 	local function updateBossBar(data: any)
+		lastBossData = data
 		if typeof(data) ~= "table" or data.active ~= true then
 			wasBossBarActive = false
 			BossBarFrame.Visible = false
@@ -196,11 +292,10 @@ function BossUI.Init(ctx: BossUIContext)
 		local maxHp = math.max(1, tonumber(data.maxHp) or 1)
 		local ratio = math.clamp(hp / maxHp, 0, 1)
 
-		local mutSuffix = if type(data.mutations) == "string" and data.mutations ~= ""
-			then (" • " .. tostring(data.mutations))
-			else ""
-		BossTitleLabel.Text = tostring(data.name or "👑 Méga-Zombie Boss") .. mutSuffix
-		BossHpTextLabel.Text = string.format("%d / %d PV", math.round(hp), math.round(maxHp))
+		local cam = Workspace.CurrentCamera
+		local vpY = if cam and cam.ViewportSize.Y > 0 then cam.ViewportSize.Y else ScreenGui.AbsoluteSize.Y
+		local isCompact = vpY > 0 and vpY < 450
+		formatBossBarTexts(isCompact)
 		BossBarFrame.Visible = true
 
 		TweenService:Create(BossHpFill, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {

@@ -94,6 +94,8 @@ function WavePreviewUI.Init(ctx: ClientContext): WavePreviewController
 
 	local cardTrove = Trove.new()
 	local isCollapsed = false
+	local hasUserToggled = false
+	local wasCompactViewport: boolean? = nil
 
 	-- Carte ardoise sombre riveté (`Panel_GW2_Steel`) ancrée sous `MenuButton` (`50×50` à `Y = 12`)
 	local WavePreviewCard = Instance.new("Frame")
@@ -113,6 +115,26 @@ function WavePreviewUI.Init(ctx: ClientContext): WavePreviewController
 		fallbackStroke = GW2.SteelMid,
 	})
 
+	local wpCompactGradient = Instance.new("UIGradient")
+	wpCompactGradient.Name = "CandidatAGradient"
+	wpCompactGradient.Rotation = 90
+	wpCompactGradient.Color = ColorSequence.new(Color3.fromRGB(43, 65, 88), Color3.fromRGB(21, 34, 49))
+	wpCompactGradient.Enabled = false
+	wpCompactGradient.Parent = WavePreviewCard
+
+	local wpCompactCorner = Instance.new("UICorner")
+	wpCompactCorner.Name = "CandidatACorner"
+	wpCompactCorner.CornerRadius = UDim.new(0, 9)
+	wpCompactCorner.Parent = WavePreviewCard
+
+	local wpCompactStroke = Instance.new("UIStroke")
+	wpCompactStroke.Name = "CandidatAStroke"
+	wpCompactStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	wpCompactStroke.Color = Color3.fromRGB(169, 189, 196)
+	wpCompactStroke.Thickness = 1.8
+	wpCompactStroke.Enabled = false
+	wpCompactStroke.Parent = WavePreviewCard
+
 	cardTrove:Connect(WavePreviewCard.Destroying, function()
 		cardTrove:Clean()
 	end)
@@ -129,30 +151,161 @@ function WavePreviewUI.Init(ctx: ClientContext): WavePreviewController
 	responsiveScale.Parent = WavePreviewCard
 
 	local isCompactViewport = false
+	local Content: Frame
+	local contentPadding: UIPadding
+	local AccentBar: Frame
+	local TitleLabel: TextLabel
+	local BonusLabel: TextLabel
+	local ToggleBtn: TextButton
+	local Body: Frame
+
+	local function attachRightStackIfCompact(shouldAttach: boolean)
+		if shouldAttach then
+			local rightStack = ctx.ScreenGui:FindFirstChild("RightHudStack")
+			if rightStack and rightStack:IsA("GuiObject") then
+				if WavePreviewCard.Parent ~= rightStack then
+					WavePreviewCard.Parent = rightStack
+				end
+				WavePreviewCard.LayoutOrder = 1
+				return
+			end
+		end
+		if WavePreviewCard.Parent ~= ctx.ScreenGui then
+			WavePreviewCard.Parent = ctx.ScreenGui
+		end
+	end
+
+	-- Applique la mise en forme dédiée mobile (pilule compacte Candidat A dans RightHudStack) vs PC
 	local function updateResponsivePreviewScale()
 		local cam = Workspace.CurrentCamera
-		local vpY = if cam then cam.ViewportSize.Y else 1080
+		local vpY = if cam and cam.ViewportSize.Y > 0 then cam.ViewportSize.Y else 1080
 		isCompactViewport = vpY > 0 and vpY < 450
-		local sc = if isCompactViewport then 0.72 elseif vpY < 640 then 0.86 else 1
-		responsiveScale.Scale = sc
-		sizeConstraint.MaxSize = if isCompactViewport then Vector2.new(316, 236) else Vector2.new(340, 290)
-		WavePreviewCard.Position = UDim2.new(1, -12, 0, 12 + math.round(56 * sc))
+		if wasCompactViewport ~= isCompactViewport then
+			wasCompactViewport = isCompactViewport
+			if not hasUserToggled then
+				isCollapsed = isCompactViewport
+			end
+		end
+
+		if ToggleBtn and Body then
+			ToggleBtn.Text = if isCollapsed then "+" else "−"
+			Body.Visible = not isCollapsed
+		end
+
+		local skinBg = WavePreviewCard:FindFirstChild("__UISkinBg")
+		local fbStroke = WavePreviewCard:FindFirstChild("__UISkinFallbackStroke")
+		if isCompactViewport then
+			WavePreviewCard.BackgroundColor3 = Color3.new(1, 1, 1)
+			WavePreviewCard.BackgroundTransparency = 0.04
+			wpCompactGradient.Enabled = true
+			wpCompactStroke.Enabled = true
+			if skinBg and skinBg:IsA("GuiObject") then
+				skinBg.Visible = false
+			end
+			if fbStroke and fbStroke:IsA("UIStroke") then
+				fbStroke.Enabled = false
+			end
+		else
+			wpCompactGradient.Enabled = false
+			wpCompactStroke.Enabled = false
+			UISkinHelper.ApplyPanelSkin(WavePreviewCard, {
+				sliceScale = 0.42,
+				fallbackColor = GW2.SlatePanel,
+				fallbackStroke = GW2.SteelMid,
+			})
+			if skinBg and skinBg:IsA("GuiObject") then
+				skinBg.Visible = UIThemeAssets.IsSkinEnabled()
+			end
+		end
+
+		if isCompactViewport and isCollapsed then
+			attachRightStackIfCompact(true)
+			responsiveScale.Scale = 1
+			WavePreviewCard.AutomaticSize = Enum.AutomaticSize.None
+			WavePreviewCard.Size = UDim2.fromOffset(162, 24)
+			sizeConstraint.MinSize = Vector2.new(156, 24)
+			sizeConstraint.MaxSize = Vector2.new(178, 24)
+			WavePreviewCard.Position = UDim2.new(1, -10, 0, 44)
+			if AccentBar then
+				AccentBar.Visible = false
+			end
+			if contentPadding then
+				contentPadding.PaddingTop = UDim.new(0, 2)
+				contentPadding.PaddingBottom = UDim.new(0, 2)
+				contentPadding.PaddingLeft = UDim.new(0, 8)
+				contentPadding.PaddingRight = UDim.new(0, 6)
+			end
+			if ToggleBtn then
+				ToggleBtn.Size = UDim2.fromOffset(18, 18)
+			end
+			if TitleLabel then
+				TitleLabel.Size = UDim2.new(1, -64, 1, 0)
+				TitleLabel.TextScaled = true
+				TitleLabel.TextTruncate = Enum.TextTruncate.None
+			end
+			if BonusLabel then
+				BonusLabel.Position = UDim2.new(1, -22, 0.5, 0)
+				BonusLabel.Size = UDim2.fromOffset(42, 18)
+				BonusLabel.TextScaled = true
+				BonusLabel.TextTruncate = Enum.TextTruncate.None
+			end
+		else
+			attachRightStackIfCompact(false)
+			local sc = if isCompactViewport then 0.72 elseif vpY < 640 then 0.86 else 1
+			responsiveScale.Scale = sc
+			WavePreviewCard.AutomaticSize = Enum.AutomaticSize.Y
+			WavePreviewCard.Size = UDim2.fromScale(0.28, 0)
+			sizeConstraint.MinSize = Vector2.new(240, 0)
+			sizeConstraint.MaxSize = if isCompactViewport then Vector2.new(316, 236) else Vector2.new(340, 290)
+			WavePreviewCard.Position = if isCompactViewport
+				then UDim2.new(1, -10, 0, 44)
+				else UDim2.new(1, -12, 0, 12 + math.round(56 * sc))
+			if AccentBar then
+				AccentBar.Visible = true
+			end
+			if contentPadding then
+				contentPadding.PaddingTop = UDim.new(0, 12)
+				contentPadding.PaddingBottom = UDim.new(0, 14)
+				contentPadding.PaddingLeft = UDim.new(0, 14)
+				contentPadding.PaddingRight = UDim.new(0, 14)
+			end
+			if ToggleBtn then
+				ToggleBtn.Size = UDim2.fromOffset(22, 22)
+			end
+			if TitleLabel then
+				TitleLabel.Size = UDim2.new(1, -96, 1, 0)
+				TitleLabel.TextScaled = false
+				TitleLabel.TextSize = 13
+				TitleLabel.TextTruncate = Enum.TextTruncate.AtEnd
+			end
+			if BonusLabel then
+				BonusLabel.Position = UDim2.new(1, -28, 0.5, 0)
+				BonusLabel.Size = UDim2.fromOffset(64, 20)
+				BonusLabel.TextScaled = false
+				BonusLabel.TextSize = 12
+				BonusLabel.TextTruncate = Enum.TextTruncate.None
+			end
+		end
 	end
-	updateResponsivePreviewScale()
 	local camRef = Workspace.CurrentCamera
 	if camRef then
 		cardTrove:Connect(camRef:GetPropertyChangedSignal("ViewportSize"), updateResponsivePreviewScale)
 	end
+	cardTrove:Connect(ctx.ScreenGui.ChildAdded, function(child: Instance)
+		if child.Name == "RightHudStack" then
+			updateResponsivePreviewScale()
+		end
+	end)
 
 	-- Conteneur interne dédié au padding + layout afin que `__UISkinBg` couvre 100 % de la carte
-	local Content = Instance.new("Frame")
+	Content = Instance.new("Frame")
 	Content.Name = "Content"
 	Content.BackgroundTransparency = 1
 	Content.Size = UDim2.fromScale(1, 0)
 	Content.AutomaticSize = Enum.AutomaticSize.Y
 	Content.ZIndex = 13
 	Content.Parent = WavePreviewCard
-	addPadding(Content, 12, 14, 14, 14)
+	contentPadding = addPadding(Content, 12, 14, 14, 14)
 
 	local rootLayout = Instance.new("UIListLayout")
 	rootLayout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -160,7 +313,7 @@ function WavePreviewUI.Init(ctx: ClientContext): WavePreviewController
 	rootLayout.Parent = Content
 
 	-- Liseré supérieur indiquant le niveau de menace (Boss / Mutations / Standard)
-	local AccentBar = Instance.new("Frame")
+	AccentBar = Instance.new("Frame")
 	AccentBar.Name = "WaveAccentBar"
 	AccentBar.LayoutOrder = 0
 	AccentBar.Size = UDim2.new(1, 0, 0, 3)
@@ -179,7 +332,7 @@ function WavePreviewUI.Init(ctx: ClientContext): WavePreviewController
 	Header.ZIndex = 14
 	Header.Parent = Content
 
-	local TitleLabel = Instance.new("TextLabel")
+	TitleLabel = Instance.new("TextLabel")
 	TitleLabel.Name = "WavePreviewTitleLabel"
 	TitleLabel.BackgroundTransparency = 1
 	TitleLabel.Position = UDim2.fromOffset(0, 0)
@@ -193,7 +346,12 @@ function WavePreviewUI.Init(ctx: ClientContext): WavePreviewController
 	TitleLabel.ZIndex = 15
 	TitleLabel.Parent = Header
 
-	local BonusLabel = Instance.new("TextLabel")
+	local titleTextConstraint = Instance.new("UITextSizeConstraint")
+	titleTextConstraint.MinTextSize = 9
+	titleTextConstraint.MaxTextSize = 13
+	titleTextConstraint.Parent = TitleLabel
+
+	BonusLabel = Instance.new("TextLabel")
 	BonusLabel.Name = "WaveBonusLabel"
 	BonusLabel.BackgroundTransparency = 1
 	BonusLabel.AnchorPoint = Vector2.new(1, 0.5)
@@ -207,7 +365,12 @@ function WavePreviewUI.Init(ctx: ClientContext): WavePreviewController
 	BonusLabel.ZIndex = 15
 	BonusLabel.Parent = Header
 
-	local ToggleBtn = Instance.new("TextButton")
+	local bonusTextConstraint = Instance.new("UITextSizeConstraint")
+	bonusTextConstraint.MinTextSize = 9
+	bonusTextConstraint.MaxTextSize = 12
+	bonusTextConstraint.Parent = BonusLabel
+
+	ToggleBtn = Instance.new("TextButton")
 	ToggleBtn.Name = "WavePreviewToggleBtn"
 	ToggleBtn.AnchorPoint = Vector2.new(1, 0.5)
 	ToggleBtn.Position = UDim2.fromScale(1, 0.5)
@@ -240,7 +403,7 @@ function WavePreviewUI.Init(ctx: ClientContext): WavePreviewController
 	end
 
 	-- Corps repliable contenant composition, menace mutation et contre-conseil
-	local Body = Instance.new("Frame")
+	Body = Instance.new("Frame")
 	Body.Name = "WavePreviewBody"
 	Body.LayoutOrder = 2
 	Body.BackgroundTransparency = 1
@@ -302,10 +465,16 @@ function WavePreviewUI.Init(ctx: ClientContext): WavePreviewController
 	CounterLabel.ZIndex = 15
 	CounterLabel.Parent = Body
 
+	updateResponsivePreviewScale()
+
+	local refreshPendingFn: (() -> ())? = nil
 	cardTrove:Connect(ToggleBtn.MouseButton1Click, function()
+		hasUserToggled = true
 		isCollapsed = not isCollapsed
-		ToggleBtn.Text = if isCollapsed then "+" else "−"
-		Body.Visible = not isCollapsed
+		updateResponsivePreviewScale()
+		if refreshPendingFn then
+			refreshPendingFn()
+		end
 	end)
 
 	-- Résout dynamiquement le nom court d'un zombie parmi les 25 espèces de `GameConfig.ZOMBIES`
@@ -422,14 +591,21 @@ function WavePreviewUI.Init(ctx: ClientContext): WavePreviewController
 		local isBossWave = (preview.isBossWave == true) or ((countsById.ZombieBoss or 0) > 0)
 		local hasMiniBoss = (preview.isMiniBossWave == true) or ((countsById.ZombieTitanChantier or 0) > 0)
 
+		local isCompactPill = isCompactViewport and isCollapsed
 		if isBossWave and hasMiniBoss then
 			TitleLabel.Text = string.format("👑 BOSS + TITAN — V%d", nextWave)
 		elseif isBossWave then
-			TitleLabel.Text = string.format("👑 BOSS — VAGUE %d", nextWave)
+			TitleLabel.Text = if isCompactPill
+				then string.format("👑 BOSS V%d", nextWave)
+				else string.format("👑 BOSS — VAGUE %d", nextWave)
 		elseif hasMiniBoss then
-			TitleLabel.Text = string.format("🚜 MINI-BOSS — VAGUE %d", nextWave)
+			TitleLabel.Text = if isCompactPill
+				then string.format("🚜 TITAN V%d", nextWave)
+				else string.format("🚜 MINI-BOSS — VAGUE %d", nextWave)
 		else
-			TitleLabel.Text = string.format("APERÇU VAGUE %d", nextWave)
+			TitleLabel.Text = if isCompactPill
+				then string.format("APERÇU V%d", nextWave)
+				else string.format("APERÇU VAGUE %d", nextWave)
 		end
 		BonusLabel.Text = "+" .. UIHelpers.formatCash(clearBonus)
 
@@ -483,9 +659,11 @@ function WavePreviewUI.Init(ctx: ClientContext): WavePreviewController
 		CounterLabel.Visible = smartTip ~= ""
 		CounterLabel.Text = if smartTip ~= "" then ("Contre : " .. smartTip) else ""
 
+		updateResponsivePreviewScale()
 		Body.Visible = not isCollapsed
 		WavePreviewCard.Visible = true
 	end
+	refreshPendingFn = refresh
 
 	return {
 		Card = WavePreviewCard,

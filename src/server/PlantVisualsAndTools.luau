@@ -26,6 +26,18 @@ type PlantRuntime = CombatTypes.PlantRuntime
 local S = CombatTypes.State
 local PlantVisualsAndTools = {}
 
+-- Dimensions canoniques du BillboardGui 3D (réinitialisées après Model:ScaleTo pour éviter l'agrandissement ×2,857)
+local STATUS_GUI_SIZE = UDim2.fromScale(1.85, 0.62)
+local STATUS_GUI_OFFSET = Vector3.new(0, 3.5, 0)
+local STATUS_GUI_MAX_DIST = 30
+
+local function normalizePlantStatusGui(gui: BillboardGui)
+	gui.Size = STATUS_GUI_SIZE
+	gui.StudsOffset = STATUS_GUI_OFFSET
+	gui.MaxDistance = STATUS_GUI_MAX_DIST
+	gui.Enabled = true
+end
+
 function PlantVisualsAndTools.animatePlantGrow(plantModel: Model, targetCFrame: CFrame)
 	local growSeq = tonumber(plantModel:GetAttribute("MoveSeq")) or 0
 	plantModel:PivotTo(targetCFrame)
@@ -68,6 +80,14 @@ function PlantVisualsAndTools.animatePlantGrow(plantModel: Model, targetCFrame: 
 			plantModel:ScaleTo(1.0)
 			plantModel:PivotTo(targetCFrame)
 			plantModel:SetAttribute("GrowDone", true)
+			local attachPart = CombatTypes.getAttachPart(plantModel)
+			local statusGui = if attachPart then attachPart:FindFirstChild("PlantStatusGui") else nil
+			if not statusGui then
+				statusGui = plantModel:FindFirstChild("PlantStatusGui", true)
+			end
+			if statusGui and statusGui:IsA("BillboardGui") then
+				normalizePlantStatusGui(statusGui)
+			end
 		end
 		scaleValue:Destroy()
 	end)
@@ -87,13 +107,15 @@ function PlantVisualsAndTools.attachPlantStatusGui(
 		existing:Destroy()
 	end
 
+	-- BillboardGui dimensionné en studs 3D (Scale) et masqué jusqu'à la fin de la pousse
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "PlantStatusGui"
-	gui.StudsOffset = Vector3.new(0, 4.4, 0)
-	gui.Size = UDim2.fromOffset(112, 42)
-	gui.MaxDistance = 65
+	gui.StudsOffset = STATUS_GUI_OFFSET
+	gui.Size = STATUS_GUI_SIZE
+	gui.MaxDistance = STATUS_GUI_MAX_DIST
 	gui.AlwaysOnTop = false
 	gui.LightInfluence = 0
+	gui.Enabled = plantModel:GetAttribute("GrowDone") == true
 	gui.Parent = attachPart
 
 	local container = Instance.new("Frame")
@@ -105,36 +127,42 @@ function PlantVisualsAndTools.attachPlantStatusGui(
 	container.Parent = gui
 
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 6)
+	corner.CornerRadius = UDim.new(0.22, 0)
 	corner.Parent = container
 
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = Color3.fromRGB(70, 90, 120)
-	stroke.Thickness = 1
+	stroke.Thickness = 1.2
 	stroke.Transparency = 0.35
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 	stroke.Parent = container
 
 	local statusLabel = Instance.new("TextLabel")
 	statusLabel.Name = "StatusLabel"
 	statusLabel.BackgroundTransparency = 1
-	statusLabel.Position = UDim2.fromOffset(3, 2)
-	statusLabel.Size = UDim2.new(1, -6, 0, 15)
+	statusLabel.Position = UDim2.fromScale(0.05, 0.06)
+	statusLabel.Size = UDim2.fromScale(0.90, 0.44)
 	statusLabel.Font = Enum.Font.GothamBold
-	statusLabel.TextSize = 11
+	statusLabel.TextScaled = true
 	statusLabel.TextColor3 = Color3.new(1, 1, 1)
 	statusLabel.Text = "⏱️ --"
 	statusLabel.Parent = container
 
+	local textConstraint = Instance.new("UITextSizeConstraint")
+	textConstraint.MinTextSize = 8
+	textConstraint.MaxTextSize = 16
+	textConstraint.Parent = statusLabel
+
 	local barBg = Instance.new("Frame")
 	barBg.Name = "BarBg"
-	barBg.Position = UDim2.fromOffset(5, 20)
-	barBg.Size = UDim2.new(1, -10, 0, 6)
+	barBg.Position = UDim2.fromScale(0.06, 0.56)
+	barBg.Size = UDim2.fromScale(0.88, 0.17)
 	barBg.BackgroundColor3 = Color3.fromRGB(40, 46, 62)
 	barBg.BorderSizePixel = 0
 	barBg.Parent = container
 
 	local barBgCorner = Instance.new("UICorner")
-	barBgCorner.CornerRadius = UDim.new(0, 4)
+	barBgCorner.CornerRadius = UDim.new(0.5, 0)
 	barBgCorner.Parent = barBg
 
 	local barFill = Instance.new("Frame")
@@ -145,27 +173,28 @@ function PlantVisualsAndTools.attachPlantStatusGui(
 	barFill.Parent = barBg
 
 	local barFillCorner = Instance.new("UICorner")
-	barFillCorner.CornerRadius = UDim.new(0, 4)
+	barFillCorner.CornerRadius = UDim.new(0.5, 0)
 	barFillCorner.Parent = barFill
 
 	-- Mini-barre de PV des plantes (masquée tant que PV >= maxHp, visible dès que la plante subit des dégâts)
 	local hpBarBg = Instance.new("Frame")
 	hpBarBg.Name = "HpBarBg"
-	hpBarBg.Position = UDim2.fromOffset(5, 29)
-	hpBarBg.Size = UDim2.new(1, -10, 0, 5)
+	hpBarBg.Position = UDim2.fromScale(0.06, 0.78)
+	hpBarBg.Size = UDim2.fromScale(0.88, 0.14)
 	hpBarBg.BackgroundColor3 = Color3.fromRGB(22, 30, 40)
 	hpBarBg.BorderSizePixel = 0
 	hpBarBg.Visible = false
 	hpBarBg.Parent = container
 
 	local hpBarBgCorner = Instance.new("UICorner")
-	hpBarBgCorner.CornerRadius = UDim.new(0, 3)
+	hpBarBgCorner.CornerRadius = UDim.new(0.5, 0)
 	hpBarBgCorner.Parent = hpBarBg
 
 	local hpBarStroke = Instance.new("UIStroke")
 	hpBarStroke.Color = Color3.fromRGB(52, 68, 88)
 	hpBarStroke.Thickness = 1
 	hpBarStroke.Transparency = 0.2
+	hpBarStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 	hpBarStroke.Parent = hpBarBg
 
 	local hpBarFill = Instance.new("Frame")
@@ -176,7 +205,7 @@ function PlantVisualsAndTools.attachPlantStatusGui(
 	hpBarFill.Parent = hpBarBg
 
 	local hpBarFillCorner = Instance.new("UICorner")
-	hpBarFillCorner.CornerRadius = UDim.new(0, 3)
+	hpBarFillCorner.CornerRadius = UDim.new(0.5, 0)
 	hpBarFillCorner.Parent = hpBarFill
 
 	return gui, barFill, statusLabel, hpBarBg, hpBarFill
@@ -317,6 +346,16 @@ function PlantVisualsAndTools.updatePlantStatusGui(plant: PlantRuntime, now: num
 	if not plant.statusGui or not plant.statusGui.Parent then
 		return
 	end
+	-- Filet de sécurité : ré-applique la taille canonique après Model:ScaleTo une fois la pousse terminée
+	if plant.model ~= nil and plant.model:GetAttribute("GrowDone") == true then
+		if
+			plant.statusGui.MaxDistance > STATUS_GUI_MAX_DIST + 0.5
+			or plant.statusGui.Size ~= STATUS_GUI_SIZE
+			or not plant.statusGui.Enabled
+		then
+			normalizePlantStatusGui(plant.statusGui)
+		end
+	end
 	local interval = math.max(0.1, plant.harvestInterval)
 	local progress = if plant.harvestReady then 1 else math.clamp(plant.harvestTimer / interval, 0, 1)
 	local quantizedRatio = math.floor(progress * 20 + 0.5) / 20
@@ -347,19 +386,20 @@ function PlantVisualsAndTools.updatePlantStatusGui(plant: PlantRuntime, now: num
 	if plant.statusLabel then
 		local nextText: string
 		local nextTextColor: Color3
+		-- Libellés compacts pour garder le BillboardGui 3D lisible sans encombrer l'écran
 		if plant.harvestReady then
-			nextText = if hasFert then string.format("✨ PRÊTE! (x%d)", plant.fertilizerCharges) else "✨ PRÊTE !"
+			nextText = if hasFert then string.format("✨ PRÊTE! x%d", plant.fertilizerCharges) else "✨ PRÊTE!"
 			nextTextColor = Color3.fromRGB(255, 225, 90)
 		else
 			local remainingSec = math.max(0, math.ceil(interval - plant.harvestTimer))
 			if isWatered and hasFert then
-				nextText = string.format("🚿✨%d • %ds", plant.fertilizerCharges, remainingSec)
+				nextText = string.format("💧✨%d %ds", plant.fertilizerCharges, remainingSec)
 				nextTextColor = Color3.fromRGB(130, 230, 255)
 			elseif isWatered then
-				nextText = string.format("🚿 Arrosée • %ds", remainingSec)
+				nextText = string.format("💧 %ds", remainingSec)
 				nextTextColor = Color3.fromRGB(115, 220, 255)
 			elseif hasFert then
-				nextText = string.format("✨ x%d • %ds", plant.fertilizerCharges, remainingSec)
+				nextText = string.format("✨ x%d %ds", plant.fertilizerCharges, remainingSec)
 				nextTextColor = Color3.fromRGB(255, 215, 85)
 			else
 				nextText = string.format("⏱️ %ds", remainingSec)

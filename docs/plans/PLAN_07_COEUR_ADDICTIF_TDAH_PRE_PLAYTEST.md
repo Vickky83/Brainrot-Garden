@@ -1,8 +1,8 @@
 # Sous-Plan 07 — Cœur Addictif TDAH / Pet Simulator (Avant Playtest)
 
 > **Date de validation :** 19/12/2026  
-> **Statut :** 🆕 **Actif — Priorité absolue avant tout playtest humain externe**  
-> **Base actuelle :** Roblox Studio `Jardin1212` `version 272` (non publiée — Vagues 1 à 3 de code propre validées, 21 plantes, 25 zombies et 10 herbes déjà présents et fonctionnels)  
+> **Statut :** 🔄 **En cours (`1/5` ✅ — Étape 1 validée et sauvée `v290`, pause avant Étape 2)**  
+> **Base actuelle :** Roblox Studio `Jardin1212` `version 290` (non publiée — Étape 1 validée PC & `800×360`, 21 plantes, 25 zombies et 10 herbes fonctionnels)  
 > **Règle d'or :** **Aucun playtest humain externe** tant que les 5 étapes ci-dessous ne sont pas terminées et vérifiées sur PC et téléphone. On teste le vrai jeu addictif, jamais une coquille vide.
 
 ---
@@ -25,7 +25,7 @@
 
 ## 3. Les 5 étapes dans l'ordre
 
-1. **Étape 1 (`1 à 2 jours`) :** Un objectif toujours visible, des barres presque pleines et zéro attente.
+1. **Étape 1 (`✅ FAIT v290`) :** Un objectif toujours visible, des barres presque pleines et zéro attente *(refonte mobile/PC Candidat A validée `3/3` par les Juges Visuels, Gate 1 + Gate 2 PASS)*.
 2. **Étape 2 (`1,5 à 2 jours`) :** Des petits cadeaux toutes les 5 à 15 secondes et une pluie de pièces régulière.
 3. **Étape 3 (`2 jours`) :** 3 gros menus simples (+ *Quêtes* après les premières vagues), un Labo en 1 clic et un Album d'ombres noires `???`.
 4. **Étape 4 (`0,5 à 1 jour`) :** Un retour quotidien doux (sans jamais punir) et un jeu 100 % honnête.
@@ -37,7 +37,7 @@
 
 ## 4. Détail de chaque étape
 
-### Étape 1 — Un objectif toujours visible, des barres presque pleines et zéro attente
+### Étape 1 — Un objectif toujours visible, des barres presque pleines et zéro attente ✅ **FAIT (`v290`)**
 - **Durée estimée :** 1 à 2 jours.
 - **Quoi faire :**
   - Garde la carte d'objectif **toujours affichée** en haut de l'écran. Aujourd'hui, elle disparaît dès qu'un gros boss ou un message arrive.

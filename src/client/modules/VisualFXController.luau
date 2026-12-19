@@ -335,6 +335,10 @@ function VisualFXController.Init(ctx: VisualFXContext)
 	local activeBannerScale: UIScale? = nil
 	local activeBannerRawHeight = 0
 	local activeBannerToken = 0
+	local activeBannerTitle = ""
+	local activeBannerSub: string? = nil
+	local activeBannerColor: Color3? = nil
+	local isConvertingBannerToToast = false
 	ScreenGui:SetAttribute("WaveBannerBottomY", 0)
 
 	local function getViewportResponsiveInfo(): (number, number, number, number)
@@ -348,19 +352,60 @@ function VisualFXController.Init(ctx: VisualFXContext)
 		return vpX, vpY, guiH, sc
 	end
 
-	local function getTopObstacleInfo(): (number, number, number)
+	-- Lit les limites verticales des obstacles du haut du HUD pour empiler bannières et toasts en dessous
+	local function getTopObstacleInfo(): (number, number, number, number, number)
 		local hudGui: Instance? = ScreenGui
 		if not hudGui or not hudGui.Parent then
 			local pg = LocalPlayer:FindFirstChild("PlayerGui")
 			hudGui = if pg then pg:FindFirstChild("BrainrotGardenHUD") else nil
 		end
+		local compassBottom = 0
 		local bossBottom = 0
 		local tutBottom = 0
+		local nextWaveBottom = 0
 		if hudGui then
+			compassBottom = tonumber(hudGui:GetAttribute("MiniCompassBottomY")) or 0
 			bossBottom = tonumber(hudGui:GetAttribute("BossBarBottomY")) or 0
 			tutBottom = tonumber(hudGui:GetAttribute("TutorialBannerBottomY")) or 0
+			nextWaveBottom = tonumber(hudGui:GetAttribute("NextWaveButtonBottomY")) or 0
 		end
-		return bossBottom, tutBottom, math.max(70, bossBottom, tutBottom)
+		return compassBottom,
+			bossBottom,
+			tutBottom,
+			nextWaveBottom,
+			math.max(70, compassBottom, bossBottom, tutBottom, nextWaveBottom)
+	end
+
+	-- Calcule la borne basse autorisée pour WaveBanner/Toasts sur compact (toujours strictement au-dessus de HotbarFilterBar)
+	local function getCompactMaxBottom(guiH: number, nextWaveBottom: number, defaultFloor: number): number
+		local baseMax = if guiH > 0 then math.max(defaultFloor, guiH - 114) else 166
+		local filterBar = ScreenGui:FindFirstChild("HotbarFilterBar")
+		if filterBar and filterBar:IsA("GuiObject") and filterBar.Visible == true then
+			if filterBar.AbsolutePosition.Y > 0 then
+				local relTop = filterBar.AbsolutePosition.Y - ScreenGui.AbsolutePosition.Y
+				baseMax = math.min(baseMax, relTop - 2)
+			else
+				local fScaleInst = filterBar:FindFirstChild("ResponsiveScale")
+				local fScale = if fScaleInst and fScaleInst:IsA("UIScale") then fScaleInst.Scale else 0.68
+				local posOffset = filterBar.Position.Y.Offset
+				local barH = math.max(20, filterBar.Size.Y.Offset)
+				if guiH > 0 and posOffset < 0 then
+					local computedTop = guiH + posOffset - math.ceil(barH * fScale)
+					baseMax = math.min(baseMax, computedTop - 2)
+				end
+				local fallbackCap = if guiH > 0 and guiH <= 300
+					then 144
+					else math.max(120, (if guiH > 0 then guiH else 360) - 138)
+				baseMax = math.min(baseMax, fallbackCap)
+			end
+		end
+		if nextWaveBottom > 0 then
+			local nextWaveCap = if guiH > 0 and guiH <= 300
+				then 144
+				else math.max(144, (if guiH > 0 then guiH else 360) - 138)
+			baseMax = math.min(baseMax, nextWaveCap)
+		end
+		return baseMax
 	end
 
 	local function getActiveToastsSorted(): { GuiObject }
@@ -376,7 +421,7 @@ function VisualFXController.Init(ctx: VisualFXContext)
 		return list
 	end
 
-	local function applyToastConstraints(toast: GuiObject, isCompact: boolean)
+	local function applyToastConstraints(toast: GuiObject, isCompact: boolean, isMidLeftCorridor: boolean)
 		local sizeConstraint = toast:FindFirstChild("ToastSizeConstraint")
 		if not sizeConstraint then
 			local c = Instance.new("UISizeConstraint")
@@ -385,7 +430,16 @@ function VisualFXController.Init(ctx: VisualFXContext)
 			sizeConstraint = c
 		end
 		if sizeConstraint and sizeConstraint:IsA("UISizeConstraint") then
-			sizeConstraint.MaxSize = if isCompact then Vector2.new(260, 40) else Vector2.new(460, 56)
+			if isMidLeftCorridor then
+				-- Couloir libre gauche-centre (`X ∈ [116, 240]`, largeur max 122 px) sans toucher `WavePreviewCard`
+				sizeConstraint.MaxSize = Vector2.new(122, 42)
+				toast.AutomaticSize = Enum.AutomaticSize.None
+				toast.Size = UDim2.fromOffset(122, 42)
+			else
+				sizeConstraint.MaxSize = if isCompact then Vector2.new(260, 40) else Vector2.new(460, 56)
+				toast.AutomaticSize = Enum.AutomaticSize.X
+				toast.Size = UDim2.fromOffset(if isCompact then 220 else 460, if isCompact then 34 else 38)
+			end
 		end
 
 		local lbl = toast:FindFirstChildOfClass("TextLabel")
@@ -397,16 +451,47 @@ function VisualFXController.Init(ctx: VisualFXContext)
 				lc.Parent = lbl
 				lblConstraint = lc
 			end
-			if lblConstraint and lblConstraint:IsA("UISizeConstraint") then
-				lblConstraint.MaxSize = if isCompact then Vector2.new(236, 36) else Vector2.new(428, 48)
+			local textSizeConstraint = lbl:FindFirstChild("MidLeftTextConstraint")
+			if isMidLeftCorridor then
+				if lblConstraint and lblConstraint:IsA("UISizeConstraint") then
+					lblConstraint.MaxSize = Vector2.new(106, 34)
+				end
+				lbl.AutomaticSize = Enum.AutomaticSize.None
+				lbl.Size = UDim2.fromScale(1, 1)
+				lbl.TextWrapped = true
+				lbl.TextScaled = true
+				lbl.TextTruncate = Enum.TextTruncate.None
+				if not textSizeConstraint then
+					local tc = Instance.new("UITextSizeConstraint")
+					tc.Name = "MidLeftTextConstraint"
+					tc.MinTextSize = 8
+					tc.MaxTextSize = 11
+					tc.Parent = lbl
+				end
+			else
+				if lblConstraint and lblConstraint:IsA("UISizeConstraint") then
+					lblConstraint.MaxSize = if isCompact then Vector2.new(236, 36) else Vector2.new(428, 48)
+				end
+				lbl.AutomaticSize = Enum.AutomaticSize.X
+				lbl.Size = UDim2.fromScale(0, 1)
+				lbl.TextWrapped = false
+				lbl.TextScaled = false
+				lbl.TextSize = if isCompact then 14 else 15
+				lbl.TextTruncate = Enum.TextTruncate.AtEnd
+				if textSizeConstraint then
+					textSizeConstraint:Destroy()
+				end
 			end
 		end
 	end
 
+	-- Déclaration anticipée pour permettre le repli bannière -> toast sans récursion
+	local showToast: (message: string, accentColor: Color3?, duration: number?) -> ()
+
 	local function layoutBannersAndToasts(): number
 		local _, vpY, guiH, baseScale = getViewportResponsiveInfo()
 		local isCompact = vpY < 450 or guiH <= 320
-		local bossBottom, tutBottom, obstacleBottom = getTopObstacleInfo()
+		local compassBottom, bossBottom, tutBottom, nextWaveBottom, obstacleBottom = getTopObstacleInfo()
 		local bannerTargetTop = if isCompact then math.max(70, obstacleBottom + 3) else math.max(96, obstacleBottom + 6)
 		local waveBottom = 0
 		local isWaveBannerVisible = activeBanner ~= nil and activeBanner.Parent ~= nil
@@ -414,23 +499,57 @@ function VisualFXController.Init(ctx: VisualFXContext)
 		if isWaveBannerVisible and activeBanner then
 			local effectiveScale = baseScale
 			if isCompact then
-				local maxBannerBottom = if guiH > 0 then math.max(120, guiH - 114) else 166
-				local availH = math.max(24, maxBannerBottom - bannerTargetTop)
-				effectiveScale =
-					math.clamp(math.min(baseScale, availH / math.max(1, activeBannerRawHeight)), 0.36, baseScale)
+				local maxBannerBottom = getCompactMaxBottom(guiH, nextWaveBottom, 120)
+				local availH = maxBannerBottom - bannerTargetTop
+				if availH < 26 then
+					-- Espace insuffisant (ex. NextWaveButton actif) : convertit proprement en toast compact sans boucle
+					local fallbackTitle = activeBannerTitle
+					local fallbackSub = activeBannerSub
+					local fallbackCol = activeBannerColor
+					activeBannerToken += 1
+					activeBanner:Destroy()
+					activeBanner = nil
+					activeBannerScale = nil
+					activeBannerRawHeight = 0
+					ScreenGui:SetAttribute("WaveBannerBottomY", 0)
+					if not isConvertingBannerToToast and fallbackTitle ~= "" then
+						isConvertingBannerToToast = true
+						local compactMsg = if fallbackSub and fallbackSub ~= ""
+							then string.format("%s • %s", fallbackTitle, fallbackSub)
+							else fallbackTitle
+						showToast(compactMsg, fallbackCol, 2.8)
+						isConvertingBannerToToast = false
+						return bannerTargetTop
+					end
+					isWaveBannerVisible = false
+				else
+					effectiveScale =
+						math.clamp(math.min(baseScale, availH / math.max(1, activeBannerRawHeight)), 0.36, baseScale)
+				end
 			end
-			if activeBannerScale then
-				activeBannerScale.Scale = effectiveScale
+			if isWaveBannerVisible and activeBanner then
+				if activeBannerScale then
+					activeBannerScale.Scale = effectiveScale
+				end
+				local scaledH = math.round(activeBannerRawHeight * effectiveScale)
+				waveBottom = bannerTargetTop + scaledH
+				activeBanner.Position = UDim2.new(0.5, 0, 0, bannerTargetTop)
+				ScreenGui:SetAttribute("WaveBannerBottomY", waveBottom)
 			end
-			local scaledH = math.round(activeBannerRawHeight * effectiveScale)
-			waveBottom = bannerTargetTop + scaledH
-			activeBanner.Position = UDim2.new(0.5, 0, 0, bannerTargetTop)
-			ScreenGui:SetAttribute("WaveBannerBottomY", waveBottom)
 		else
 			ScreenGui:SetAttribute("WaveBannerBottomY", 0)
 		end
 
-		local hasTopObstacle = (bossBottom > 0) or (tutBottom > 0) or isWaveBannerVisible
+		local bossBar = ScreenGui:FindFirstChild("BossBarFrame")
+		local isBossVisible = bossBar ~= nil and bossBar:IsA("GuiObject") and bossBar.Visible == true
+		local tutBanner = ScreenGui:FindFirstChild("TutorialBanner")
+		local isTutVisible = tutBanner ~= nil and tutBanner:IsA("GuiObject") and tutBanner.Visible == true
+		local wavePreviewCard = ScreenGui:FindFirstChild("WavePreviewCard")
+		local isWavePreviewVisible = wavePreviewCard ~= nil
+			and wavePreviewCard:IsA("GuiObject")
+			and wavePreviewCard.Visible == true
+
+		local hasTopObstacle = isBossVisible or isTutVisible or isWaveBannerVisible or (nextWaveBottom > 0)
 		local activeToasts = getActiveToastsSorted()
 		local maxToasts = if isCompact then (if hasTopObstacle then 1 else 2) else 4
 		while #activeToasts > maxToasts do
@@ -439,31 +558,75 @@ function VisualFXController.Init(ctx: VisualFXContext)
 				oldest:Destroy()
 			end
 		end
-		for _, toast in ipairs(activeToasts) do
-			applyToastConstraints(toast, isCompact)
-		end
 
 		ToastLayout.Padding = UDim.new(0, if isCompact then 4 else 6)
 
 		if isCompact then
-			local toastTop = math.max(70, bossBottom, tutBottom, waveBottom) + 3
-			local maxToastBottom = if guiH > 0 then math.max(116, guiH - 114) else 166
-			ToastContainer.Size = UDim2.fromOffset(270, 90)
-			if (toastTop + 26) <= maxToastBottom then
-				-- Place toujours les toasts sous les bannières actives, jamais par-dessus WaveBanner
+			local toastTop = math.max(70, compassBottom, bossBottom, tutBottom, waveBottom, nextWaveBottom) + 3
+			local maxToastBottom = getCompactMaxBottom(guiH, nextWaveBottom, 116)
+			local fitsCenter = (toastTop + 26) <= maxToastBottom
+			local rightStack = ScreenGui:FindFirstChild("RightHudStack")
+			local rightStackBottom = 94
+			if rightStack and rightStack:IsA("GuiObject") and rightStack.Visible and rightStack.AbsoluteSize.Y > 0 then
+				rightStackBottom = math.max(rightStackBottom, rightStack.Position.Y.Offset + rightStack.AbsoluteSize.Y)
+			else
+				local juiceBtn = ScreenGui:FindFirstChild("JuiceBoostBtn", true)
+				local weatherCont = ScreenGui:FindFirstChild("WeatherHudContainer", true)
+				if
+					weatherCont
+					and weatherCont:IsA("GuiObject")
+					and weatherCont.Visible
+					and weatherCont.Parent == ScreenGui
+					and weatherCont.AnchorPoint.X >= 0.9
+				then
+					rightStackBottom =
+						math.max(rightStackBottom, weatherCont.Position.Y.Offset + weatherCont.Size.Y.Offset)
+				end
+				if
+					juiceBtn
+					and juiceBtn:IsA("GuiObject")
+					and juiceBtn.Visible
+					and juiceBtn.Parent == ScreenGui
+					and juiceBtn.AnchorPoint.X >= 0.9
+				then
+					rightStackBottom = math.max(rightStackBottom, juiceBtn.Position.Y.Offset + juiceBtn.Size.Y.Offset)
+				end
+			end
+			local rightCandidateY = math.max(152, rightStackBottom + 6)
+			local canFitRightClear = (nextWaveBottom <= 0) and ((rightCandidateY + 24) <= maxToastBottom)
+			local useMidLeftCorridor = not fitsCenter
+				and ((nextWaveBottom > 0) or isWavePreviewVisible or not canFitRightClear)
+
+			for _, toast in ipairs(activeToasts) do
+				applyToastConstraints(toast, true, useMidLeftCorridor)
+			end
+
+			if fitsCenter then
+				-- Place toujours les toasts sous les bannières / objectifs actifs, jamais par-dessus
 				ToastScale.Scale = baseScale
 				ToastLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 				ToastContainer.AnchorPoint = Vector2.new(0.5, 0)
+				ToastContainer.Size = UDim2.fromOffset(270, 90)
 				ToastContainer.Position = UDim2.new(0.5, 0, 0, toastTop)
+			elseif useMidLeftCorridor then
+				-- Couloir libre gauche-centre (`X ∈ [114, 236]`, max 122 px) sans toucher `LeftActionColumn` ni `JuiceBoostBtn`/`NextWaveButton`
+				ToastScale.Scale = 1
+				ToastLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+				ToastContainer.AnchorPoint = Vector2.new(0, 0)
+				ToastContainer.Size = UDim2.fromOffset(122, 72)
+				ToastContainer.Position = UDim2.fromOffset(114, 72)
 			else
-				-- Espace vertical saturé (ex. BossBar + Tutorial + WaveBanner) : déporte proprement à droite au-dessus de la hotbar
+				-- En combat avec espace bas suffisant : repli propre à droite strictement sous Météo + JuiceBoostBtn
 				ToastScale.Scale = 0.62
 				ToastLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
 				ToastContainer.AnchorPoint = Vector2.new(1, 0)
-				local rightY = math.min(146, math.max(70, maxToastBottom - 24))
-				ToastContainer.Position = UDim2.new(1, -10, 0, rightY)
+				ToastContainer.Size = UDim2.fromOffset(270, 90)
+				ToastContainer.Position = UDim2.new(1, -10, 0, rightCandidateY)
 			end
 		else
+			for _, toast in ipairs(activeToasts) do
+				applyToastConstraints(toast, false, false)
+			end
 			ToastScale.Scale = baseScale
 			ToastLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 			ToastContainer.AnchorPoint = Vector2.new(0.5, 0)
@@ -479,11 +642,52 @@ function VisualFXController.Init(ctx: VisualFXContext)
 	controllerTrove:Connect(ScreenGui:GetPropertyChangedSignal("AbsoluteSize"), function()
 		layoutBannersAndToasts()
 	end)
+	controllerTrove:Connect(ScreenGui:GetAttributeChangedSignal("MiniCompassBottomY"), function()
+		layoutBannersAndToasts()
+	end)
 	controllerTrove:Connect(ScreenGui:GetAttributeChangedSignal("BossBarBottomY"), function()
 		layoutBannersAndToasts()
 	end)
 	controllerTrove:Connect(ScreenGui:GetAttributeChangedSignal("TutorialBannerBottomY"), function()
 		layoutBannersAndToasts()
+	end)
+	controllerTrove:Connect(ScreenGui:GetAttributeChangedSignal("NextWaveButtonBottomY"), function()
+		layoutBannersAndToasts()
+	end)
+	-- Surveille la visibilité/position de WavePreviewCard / BossBarFrame / TutorialBanner / HotbarFilterBar pour éviter toute collision
+	local watchedBannerObstacles: { [Instance]: boolean } = {}
+	local function watchBannerObstacle(inst: Instance)
+		if watchedBannerObstacles[inst] then
+			return
+		end
+		if
+			(
+				inst.Name == "WavePreviewCard"
+				or inst.Name == "BossBarFrame"
+				or inst.Name == "TutorialBanner"
+				or inst.Name == "HotbarFilterBar"
+			) and inst:IsA("GuiObject")
+		then
+			watchedBannerObstacles[inst] = true
+			controllerTrove:Connect(inst:GetPropertyChangedSignal("Visible"), function()
+				layoutBannersAndToasts()
+			end)
+			if inst.Name == "HotbarFilterBar" then
+				controllerTrove:Connect(inst:GetPropertyChangedSignal("Position"), function()
+					layoutBannersAndToasts()
+				end)
+				controllerTrove:Connect(inst:GetPropertyChangedSignal("AbsolutePosition"), function()
+					layoutBannersAndToasts()
+				end)
+			end
+		end
+	end
+	for _, existingChild in ipairs(ScreenGui:GetChildren()) do
+		watchBannerObstacle(existingChild)
+	end
+	controllerTrove:Connect(ScreenGui.ChildAdded, watchBannerObstacle)
+	controllerTrove:Add(function()
+		table.clear(watchedBannerObstacles)
 	end)
 	local camViewportConn: RBXScriptConnection? = nil
 	local function hookCameraViewport()
@@ -505,15 +709,19 @@ function VisualFXController.Init(ctx: VisualFXContext)
 	end)
 
 	local toastCounter = 0
-	local function showToast(message: string, accentColor: Color3?, duration: number?)
+	showToast = function(message: string, accentColor: Color3?, duration: number?)
 		local _, vpY, guiH, _ = getViewportResponsiveInfo()
 		local isCompact = vpY < 450 or guiH <= 320
-		local bossBottom, tutBottom, _ = getTopObstacleInfo()
+		local _, _, _, nextWaveBottom, _ = getTopObstacleInfo()
 		local isWaveVisible = activeBanner ~= nil and activeBanner.Parent ~= nil
-		local hasTopObstacle = (bossBottom > 0) or (tutBottom > 0) or isWaveVisible
+		local bossBar = ScreenGui:FindFirstChild("BossBarFrame")
+		local isBossVisible = bossBar ~= nil and bossBar:IsA("GuiObject") and bossBar.Visible == true
+		local tutBanner = ScreenGui:FindFirstChild("TutorialBanner")
+		local isTutVisible = tutBanner ~= nil and tutBanner:IsA("GuiObject") and tutBanner.Visible == true
+		local hasTopObstacle = isBossVisible or isTutVisible or isWaveVisible or (nextWaveBottom > 0)
 		local maxToasts = if isCompact then (if hasTopObstacle then 1 else 2) else 4
 
-		-- Plafonne à 1 toast compact (si Boss/Tuto/WaveBanner actif) ou 2 sous vpY < 450
+		-- Plafonne à 1 toast compact (si Boss/Tuto/WaveBanner/NextWave actif) ou 2 sous vpY < 450
 		local activeToasts = getActiveToastsSorted()
 		while #activeToasts >= maxToasts do
 			local oldest = table.remove(activeToasts, 1)
@@ -538,9 +746,9 @@ function VisualFXController.Init(ctx: VisualFXContext)
 		UIHelpers.addPadding(
 			toast,
 			if isCompact then 4 else 6,
-			if isCompact then 10 else 16,
+			if isCompact then 8 else 16,
 			if isCompact then 4 else 6,
-			if isCompact then 10 else 16
+			if isCompact then 8 else 16
 		)
 
 		local label = Instance.new("TextLabel")
@@ -555,7 +763,6 @@ function VisualFXController.Init(ctx: VisualFXContext)
 		label.ZIndex = 32
 		label.Parent = toast
 
-		applyToastConstraints(toast, isCompact)
 		layoutBannersAndToasts()
 
 		task.delay(duration or 2.8, function()
@@ -582,9 +789,39 @@ function VisualFXController.Init(ctx: VisualFXContext)
 			end
 		end
 
+		local _, vpY, guiH, _ = getViewportResponsiveInfo()
+		local isCompact = vpY < 450 or guiH <= 320
+		local _, _, _, nextWaveBottom, obstacleBottom = getTopObstacleInfo()
+		local previewTargetTop = if isCompact
+			then math.max(70, obstacleBottom + 3)
+			else math.max(96, obstacleBottom + 6)
+		if isCompact then
+			local maxBannerBottom = getCompactMaxBottom(guiH, nextWaveBottom, 120)
+			local availH = maxBannerBottom - previewTargetTop
+			if availH < 26 then
+				-- Espace saturé sur 800×360 (ex. NextWaveButton actif en fin de vague) : repli direct en toast sans boucle
+				activeBannerToken += 1
+				activeBanner = nil
+				activeBannerScale = nil
+				activeBannerRawHeight = 0
+				activeBannerTitle = ""
+				activeBannerSub = nil
+				activeBannerColor = nil
+				ScreenGui:SetAttribute("WaveBannerBottomY", 0)
+				local compactMsg = if subText and subText ~= ""
+					then string.format("%s • %s", titleText, subText)
+					else titleText
+				showToast(compactMsg, accentColor, 2.8)
+				return
+			end
+		end
+
 		activeBannerToken += 1
 		local myToken = activeBannerToken
 		local rawHeight = if subText and subText ~= "" then 74 else 52
+		activeBannerTitle = titleText
+		activeBannerSub = subText
+		activeBannerColor = accentColor
 
 		local banner = Instance.new("Frame")
 		banner.Name = "WaveBanner"
@@ -658,6 +895,9 @@ function VisualFXController.Init(ctx: VisualFXContext)
 					activeBanner = nil
 					activeBannerScale = nil
 					activeBannerRawHeight = 0
+					activeBannerTitle = ""
+					activeBannerSub = nil
+					activeBannerColor = nil
 					layoutBannersAndToasts()
 				end
 			end)

@@ -89,6 +89,7 @@ local RATE_LIMITS: { [string]: number } = {
 	ClaimOfflineHarvest = 0.50,
 	TutorialAction = 0.45,
 	UpdateSettings = 0.15,
+	SetMenuOpen = 0.05,
 }
 
 -- ============================================================================
@@ -186,6 +187,8 @@ local TriggerRebirthRemote = ensureRemoteEvent("TriggerRebirth")
 local ClaimOfflineHarvestRemote = ensureRemoteEvent("ClaimOfflineHarvest")
 local TutorialActionRemote = ensureRemoteEvent("TutorialAction")
 local UpdateSettingsRemote = ensureRemoteEvent("UpdateSettings")
+-- Signale au serveur qu'un menu/modale est ouvert côté client afin de bloquer l'auto-vague
+local SetMenuOpenRemote = ensureRemoteEvent("SetMenuOpen")
 
 -- Server -> Client Remotes
 local GameStateUpdateRemote = ensureRemoteEvent("GameStateUpdate")
@@ -282,6 +285,14 @@ local function pushGameState(player: Player, mode: ("full" | "fast")?)
 	local state = if combatEngine then combatEngine.GetPlotState(plot.id) else nil
 	ProfileStore.SyncLeaderstats(player, if state then state.wave else nil)
 
+	-- État serveur du gros bouton vert « Vague suivante (+10 % de pièces d'or) » (exige wave >= 1, bloque post-Rebirth)
+	local canClaimNextWaveBonus = state ~= nil
+		and (state.wave or 0) >= 1
+		and state.waveReadyForNextBonus == true
+		and not state.waveActive
+		and not state.gameOver
+	local waveGoldBonusMult = if state ~= nil and state.waveActive then (state.waveGoldBonusMult or 1.0) else 1.0
+
 	local freeMovesRemaining = if state
 			and not state.waveActive
 			and not state.gameOver
@@ -328,6 +339,8 @@ local function pushGameState(player: Player, mode: ("full" | "fast")?)
 			wave = if state then state.wave else 0,
 			currentWave = if state then state.wave else 0,
 			waveActive = if state then state.waveActive else false,
+			canClaimNextWaveBonus = canClaimNextWaveBonus,
+			waveGoldBonusMult = waveGoldBonusMult,
 			freeMovesRemaining = freeMovesRemaining,
 			seedCooldowns = seedCooldowns,
 			juiceGauge = juiceGauge,
@@ -397,6 +410,8 @@ local function pushGameState(player: Player, mode: ("full" | "fast")?)
 		wave = if state then state.wave else 0,
 		currentWave = if state then state.wave else 0,
 		waveActive = if state then state.waveActive else false,
+		canClaimNextWaveBonus = canClaimNextWaveBonus,
+		waveGoldBonusMult = waveGoldBonusMult,
 		freeMovesRemaining = freeMovesRemaining,
 		seedCooldowns = seedCooldowns,
 		juiceGauge = juiceGauge,
@@ -510,6 +525,7 @@ CombatEngine.Init({
 		ClaimBossChest = ClaimBossChestRemote,
 		ToggleAutoWave = ToggleAutoWaveRemote,
 		VisualFX = VisualFXRemote,
+		SetMenuOpen = SetMenuOpenRemote,
 	},
 	CheckRateLimit = checkRateLimit,
 	IsFiniteInt = isFiniteInt,

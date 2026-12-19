@@ -327,6 +327,10 @@ export type PlotRuntimeState = {
 	lastJuiceGaugeSyncClock: number,
 	lastSyncedJuiceGauge: number,
 	ronceRageUntil: number?,
+	-- État serveur du bonus inter-vagues (+10 % non cumulable) et du verrou auto-vague si menu ouvert
+	waveReadyForNextBonus: boolean?,
+	waveGoldBonusMult: number?,
+	isClientMenuOpen: boolean?,
 }
 
 export type CombatContext = {
@@ -355,6 +359,8 @@ export type CombatContext = {
 		ClaimBossChest: RemoteEvent,
 		ToggleAutoWave: RemoteEvent,
 		VisualFX: RemoteEvent,
+		-- Signal client -> serveur indiquant si un menu/modale bloque l'auto-démarrage de vague
+		SetMenuOpen: RemoteEvent?,
 	},
 	CheckRateLimit: (player: Player, action: string) -> boolean,
 	IsFiniteInt: (value: any) -> boolean,

@@ -62,24 +62,32 @@ local function resolveStepText(
 	step: number,
 	plantedSunflower: boolean,
 	plantedPisto: boolean,
-	isModalOpen: boolean
+	isModalOpen: boolean,
+	isCompact: boolean
 ): (string, string)
 	if step <= 1 then
 		if not plantedSunflower then
-			return "1/4", "Pose un Tournesol sur une case libre (+60 $ offerts)"
+			return "1/4",
+				if isCompact then "Pose 1 Tournesol (+60 $)" else "Pose un Tournesol sur une case libre (+60 $ offerts)"
 		elseif not plantedPisto then
-			return "1/4", "Sélectionne Pisto-Sigma (2) et pose-le devant !"
+			return "1/4",
+				if isCompact then "Pose 1 Pisto-Sigma (2) !" else "Sélectionne Pisto-Sigma (2) et pose-le devant !"
 		end
-		return "1/4", "Pose une plante supplémentaire sur ta parcelle"
+		return "1/4", if isCompact then "Pose 1 plante en plus !" else "Pose une plante supplémentaire sur ta parcelle"
 	elseif step == 2 then
-		return "2/4", "Clique sur LANCER VAGUE et défends ton jardin !"
+		return "2/4", if isCompact then "Clique ▶ Vague 1 !" else "Clique sur LANCER VAGUE et défends ton jardin !"
 	elseif step == 3 then
 		if isModalOpen then
-			return "3/4", "Choisis un organe puis clique sur GREFFER / FUSER !"
+			return "3/4",
+				if isCompact
+					then "Choisis 1 organe et Greffe !"
+					else "Choisis un organe puis clique sur GREFFER / FUSER !"
 		end
-		return "3/4", "Ouvre le Labo à gauche pour greffer ton 1er organe !"
+		return "3/4",
+			if isCompact then "Ouvre le Labo ⚙️ !" else "Ouvre le Labo à gauche pour greffer ton 1er organe !"
 	end
-	return "4/4", "Sélectionne ton hybride en bas et pose-le sur ton jardin !"
+	return "4/4",
+		if isCompact then "Pose ton hybride !" else "Sélectionne ton hybride en bas et pose-le sur ton jardin !"
 end
 
 function TutorialController.Init(ctx: TutorialContext): TutorialHandle
@@ -97,6 +105,7 @@ function TutorialController.Init(ctx: TutorialContext): TutorialHandle
 	local currentStep = 5
 	local currentPlantedSun = false
 	local currentPlantedPisto = false
+	local lastTutorialState: any = nil
 	local lastAppliedHudStage = -1
 	local recommendedTile: BasePart? = nil
 	local tileScanAccum = 0
@@ -133,10 +142,51 @@ function TutorialController.Init(ctx: TutorialContext): TutorialHandle
 		strokeThickness = 2,
 	})
 
+	local tutCompactGradient = Instance.new("UIGradient")
+	tutCompactGradient.Name = "CandidatAGradient"
+	tutCompactGradient.Rotation = 90
+	tutCompactGradient.Color = ColorSequence.new(Color3.fromRGB(43, 65, 88), Color3.fromRGB(21, 34, 49))
+	tutCompactGradient.Enabled = false
+	tutCompactGradient.Parent = TutorialBanner
+
+	local tutCompactCorner = Instance.new("UICorner")
+	tutCompactCorner.Name = "CandidatACorner"
+	tutCompactCorner.CornerRadius = UDim.new(0, 10)
+	tutCompactCorner.Parent = TutorialBanner
+
+	local tutCompactStroke = Instance.new("UIStroke")
+	tutCompactStroke.Name = "CandidatAStroke"
+	tutCompactStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	tutCompactStroke.Color = Color3.fromRGB(169, 189, 196)
+	tutCompactStroke.Thickness = 1.8
+	tutCompactStroke.Enabled = false
+	tutCompactStroke.Parent = TutorialBanner
+
 	local bannerScale = Instance.new("UIScale")
 	bannerScale.Name = "ResponsiveScale"
 	bannerScale.Scale = 1
 	bannerScale.Parent = TutorialBanner
+
+	local contentPadding: UIPadding? = nil
+	local StepBadge: Frame
+	local StepBadgeLabel: TextLabel
+	local ObjectiveLabel: TextLabel
+	local SkipBtn: TextButton
+	local isCompactBanner = false
+
+	local function refreshBannerTextFromState()
+		if not isActive and lastTutorialState == nil then
+			return
+		end
+		local badgeTxt, objTxt =
+			resolveStepText(currentStep, currentPlantedSun, currentPlantedPisto, ctx.IsAnyModalOpen(), isCompactBanner)
+		if StepBadgeLabel then
+			StepBadgeLabel.Text = badgeTxt
+		end
+		if ObjectiveLabel then
+			ObjectiveLabel.Text = objTxt
+		end
+	end
 
 	local function updateResponsiveBanner()
 		local cam = Workspace.CurrentCamera
@@ -148,15 +198,61 @@ function TutorialController.Init(ctx: TutorialContext): TutorialHandle
 		if vpX <= 0 then
 			vpX = 1920
 		end
-		local isCompact = vpY < 450
-		local sc = if isCompact then 0.70 elseif vpY < 640 then 0.85 else 1
+		local guiY = ScreenGui.AbsoluteSize.Y
+		local isCompact = (vpY > 0 and vpY < 450) or (guiY > 0 and guiY < 450)
+		isCompactBanner = isCompact
+		local sc = if isCompact then 0.85 elseif vpY < 640 then 0.88 else 1
 		bannerScale.Scale = sc
 
-		-- Sur mobile (`vpY < 450`), format compact `<= 280×32 px` centré sous `BossBarBottomY + 2`
-		local targetW = if isCompact
-			then (if vpX < 740 then 340 else 380)
-			else math.clamp(math.floor((vpX / sc) * 0.56), 380, 520)
-		TutorialBanner.Size = UDim2.fromOffset(targetW, 44)
+		-- Style Candidat A unifié sur mobile compact (`#2B4158 -> #152231`, bordure acier `#A9BDC4`)
+		local skinBg = TutorialBanner:FindFirstChild("__UISkinBg")
+		local fbStroke = TutorialBanner:FindFirstChild("__UISkinFallbackStroke")
+		if isCompact then
+			TutorialBanner.BackgroundColor3 = Color3.new(1, 1, 1)
+			TutorialBanner.BackgroundTransparency = 0.04
+			tutCompactGradient.Enabled = true
+			tutCompactStroke.Enabled = true
+			if skinBg and skinBg:IsA("GuiObject") then
+				skinBg.Visible = false
+			end
+			if fbStroke and fbStroke:IsA("UIStroke") then
+				fbStroke.Enabled = false
+			end
+		else
+			tutCompactGradient.Enabled = false
+			tutCompactStroke.Enabled = false
+			UISkinHelper.ApplyPanelSkin(TutorialBanner, {
+				sliceScale = 0.36,
+				fallbackColor = GW2.SlatePanel,
+				fallbackStroke = GW2.GoldBg,
+				strokeThickness = 2,
+			})
+			if skinBg and skinBg:IsA("GuiObject") then
+				skinBg.Visible = UIThemeAssets.IsSkinEnabled()
+			end
+		end
+
+		-- Sur mobile (`vpY < 450`), format compact dédié `310×34 px` (échelle `0.85`) sans aucune troncature `...`
+		local targetW = if isCompact then 310 else math.clamp(math.floor((vpX / sc) * 0.56), 380, 520)
+		local targetH = if isCompact then 34 else 44
+		TutorialBanner.Size = UDim2.fromOffset(targetW, targetH)
+
+		if contentPadding then
+			contentPadding.PaddingTop = UDim.new(0, if isCompact then 4 else 6)
+			contentPadding.PaddingBottom = UDim.new(0, if isCompact then 4 else 6)
+			contentPadding.PaddingLeft = UDim.new(0, if isCompact then 8 else 10)
+			contentPadding.PaddingRight = UDim.new(0, if isCompact then 8 else 10)
+		end
+		if StepBadge then
+			StepBadge.Size = if isCompact then UDim2.fromOffset(38, 24) else UDim2.fromOffset(46, 28)
+		end
+		if SkipBtn then
+			SkipBtn.Size = if isCompact then UDim2.fromOffset(54, 24) else UDim2.fromOffset(64, 28)
+		end
+		if ObjectiveLabel then
+			ObjectiveLabel.Position = if isCompact then UDim2.new(0, 44, 0.5, 0) else UDim2.new(0, 54, 0.5, 0)
+			ObjectiveLabel.Size = if isCompact then UDim2.new(1, -104, 1, 0) else UDim2.new(1, -126, 1, 0)
+		end
 
 		local bossBottomAttr = ScreenGui:GetAttribute("BossBarBottomY")
 		local bossBottomY = if typeof(bossBottomAttr) == "number"
@@ -165,10 +261,10 @@ function TutorialController.Init(ctx: TutorialContext): TutorialHandle
 		local topY = bossBottomY + 2
 		TutorialBanner.Position = UDim2.new(0.5, 0, 0, topY)
 
-		local bannerBottomY = if TutorialBanner.Visible then (topY + math.round(44 * sc)) else bossBottomY
+		local bannerBottomY = if TutorialBanner.Visible then (topY + math.round(targetH * sc)) else bossBottomY
 		ScreenGui:SetAttribute("TutorialBannerBottomY", bannerBottomY)
+		refreshBannerTextFromState()
 	end
-	updateResponsiveBanner()
 	local camInit = Workspace.CurrentCamera
 	if camInit then
 		rootTrove:Connect(camInit:GetPropertyChangedSignal("ViewportSize"), updateResponsiveBanner)
@@ -184,10 +280,10 @@ function TutorialController.Init(ctx: TutorialContext): TutorialHandle
 	Content.Size = UDim2.fromScale(1, 1)
 	Content.ZIndex = 19
 	Content.Parent = TutorialBanner
-	UIHelpers.addPadding(Content, 6, 10, 6, 10)
+	contentPadding = UIHelpers.addPadding(Content, 6, 10, 6, 10)
 
 	-- Pastille étape dorée (`1/4` .. `4/4`)
-	local StepBadge = Instance.new("Frame")
+	StepBadge = Instance.new("Frame")
 	StepBadge.Name = "StepBadge"
 	StepBadge.AnchorPoint = Vector2.new(0, 0.5)
 	StepBadge.Position = UDim2.fromScale(0, 0.5)
@@ -199,7 +295,7 @@ function TutorialController.Init(ctx: TutorialContext): TutorialHandle
 	UIHelpers.addCorner(StepBadge, 7)
 	UIHelpers.addStroke(StepBadge, Color3.fromRGB(122, 74, 8), 1.5, 0.1)
 
-	local StepBadgeLabel = Instance.new("TextLabel")
+	StepBadgeLabel = Instance.new("TextLabel")
 	StepBadgeLabel.Name = "Label"
 	StepBadgeLabel.BackgroundTransparency = 1
 	StepBadgeLabel.Size = UDim2.fromScale(1, 1)
@@ -210,24 +306,31 @@ function TutorialController.Init(ctx: TutorialContext): TutorialHandle
 	StepBadgeLabel.ZIndex = 21
 	StepBadgeLabel.Parent = StepBadge
 
-	-- Texte d'objectif court 1 ligne
-	local ObjectiveLabel = Instance.new("TextLabel")
+	-- Texte d'objectif court 1 ligne (sans jamais tronquer avec `...`)
+	ObjectiveLabel = Instance.new("TextLabel")
 	ObjectiveLabel.Name = "ObjectiveLabel"
 	ObjectiveLabel.BackgroundTransparency = 1
 	ObjectiveLabel.AnchorPoint = Vector2.new(0, 0.5)
 	ObjectiveLabel.Position = UDim2.new(0, 54, 0.5, 0)
 	ObjectiveLabel.Size = UDim2.new(1, -126, 1, 0)
 	ObjectiveLabel.Font = Enum.Font.GothamBold
+	ObjectiveLabel.TextScaled = true
 	ObjectiveLabel.TextSize = 13
 	ObjectiveLabel.TextXAlignment = Enum.TextXAlignment.Left
-	ObjectiveLabel.TextTruncate = Enum.TextTruncate.AtEnd
+	ObjectiveLabel.TextTruncate = Enum.TextTruncate.None
 	ObjectiveLabel.TextColor3 = GW2.TextPrimary
-	ObjectiveLabel.Text = "Pose un Tournesol sur une case libre"
+	ObjectiveLabel.Text = "Pose 1 Tournesol (+60 $)"
 	ObjectiveLabel.ZIndex = 20
 	ObjectiveLabel.Parent = Content
 
+	local objTextConstraint = Instance.new("UITextSizeConstraint")
+	objTextConstraint.MinTextSize = 10
+	objTextConstraint.MaxTextSize = 13
+	objTextConstraint.Parent = ObjectiveLabel
+	GW2Components.AddTextStroke(ObjectiveLabel, GW2.InkOutline, 1.5, 0.1, "TutorialObjectiveStroke")
+
 	-- Bouton discret « Passer » (ardoise mat, 100 % à l'intérieur du bandeau)
-	local SkipBtn = Instance.new("TextButton")
+	SkipBtn = Instance.new("TextButton")
 	SkipBtn.Name = "TutorialSkipButton"
 	SkipBtn.AnchorPoint = Vector2.new(1, 0.5)
 	SkipBtn.Position = UDim2.fromScale(1, 0.5)
@@ -240,6 +343,7 @@ function TutorialController.Init(ctx: TutorialContext): TutorialHandle
 	SkipBtn.ZIndex = 20
 	SkipBtn.Parent = Content
 	UISkinHelper.ApplyButtonSkin(SkipBtn, "Slate", { sliceScale = 0.34 })
+	updateResponsiveBanner()
 
 	rootTrove:Connect(SkipBtn.MouseButton1Click, function()
 		local remotes = ctx.Remotes
@@ -462,7 +566,7 @@ function TutorialController.Init(ctx: TutorialContext): TutorialHandle
 		TutorialBanner.Visible = true
 		updateResponsiveBanner()
 		local badgeTxt, objTxt =
-			resolveStepText(currentStep, currentPlantedSun, currentPlantedPisto, ctx.IsAnyModalOpen())
+			resolveStepText(currentStep, currentPlantedSun, currentPlantedPisto, ctx.IsAnyModalOpen(), isCompactBanner)
 		StepBadgeLabel.Text = badgeTxt
 		ObjectiveLabel.Text = objTxt
 
@@ -477,6 +581,7 @@ function TutorialController.Init(ctx: TutorialContext): TutorialHandle
 	end
 
 	local function updateFromState(state: any)
+		lastTutorialState = state
 		local tut = if typeof(state) == "table" and typeof(state.tutorial) == "table" then state.tutorial else nil
 		if not tut or tut.completed == true then
 			isActive = false
@@ -502,7 +607,7 @@ function TutorialController.Init(ctx: TutorialContext): TutorialHandle
 		local t = os.clock()
 		-- Rafraîchit le texte (si une modale s'ouvre/ferme en étape 3) et la cible halo
 		local badgeTxt, objTxt =
-			resolveStepText(currentStep, currentPlantedSun, currentPlantedPisto, ctx.IsAnyModalOpen())
+			resolveStepText(currentStep, currentPlantedSun, currentPlantedPisto, ctx.IsAnyModalOpen(), isCompactBanner)
 		if StepBadgeLabel.Text ~= badgeTxt then
 			StepBadgeLabel.Text = badgeTxt
 		end

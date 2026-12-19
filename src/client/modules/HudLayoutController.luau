@@ -34,6 +34,7 @@
 	================================================================================
 ]]
 
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -42,6 +43,7 @@ local Workspace = game:GetService("Workspace")
 local SharedFolder = ReplicatedStorage:WaitForChild("Shared")
 local Trove = (require :: any)(SharedFolder:WaitForChild("Trove"))
 local JuiceConfig = (require :: any)(SharedFolder:WaitForChild("JuiceConfig"))
+local ConfigEconomyAndRetention = (require :: any)(SharedFolder:WaitForChild("ConfigEconomyAndRetention"))
 local AudioManager: any = (require :: any)(script.Parent:WaitForChild("AudioManager"))
 local GW2Components = (require :: any)(script.Parent:WaitForChild("GW2Components"))
 
@@ -105,6 +107,7 @@ export type HudController = {
 	MovePlantButton: TextButton,
 	JuiceBoostBtn: TextButton,
 	StartWaveButton: TextButton,
+	NextWaveButton: TextButton?,
 	MachineButton: TextButton,
 	AutoWaveButton: TextButton,
 	MenuButton: TextButton,
@@ -200,7 +203,7 @@ local function sanitizeBrokenEmoji(text: string): string
 	return cleaned
 end
 
--- Formate les mutations actives de la vague pour l'onglet compact `WaveBadge`
+-- Formate les mutations actives de la vague pour `WaveBadge` sans troncature `...`
 local function formatActiveMutations(state: any): string
 	local mut = state.activeMutations or state.activeMutation
 	if mut == nil or mut == "" or mut == false then
@@ -218,12 +221,22 @@ local function formatActiveMutations(state: any): string
 				end
 			end
 		end
-		if #parts > 0 then
-			return " • " .. table.concat(parts, ",")
+		if #parts > 1 then
+			return string.format(" • %d Mut.", #parts)
+		elseif #parts == 1 then
+			return " • " .. parts[1]
 		end
 		return ""
 	end
-	return " • " .. tostring(mut)
+	local raw = tostring(mut)
+	local count = 0
+	for _ in string.gmatch(raw, "[^,]+") do
+		count += 1
+	end
+	if count > 1 then
+		return string.format(" • %d Mut.", count)
+	end
+	return " • " .. raw
 end
 
 -- Détermine l'espèce de base pour le portrait 3D PNG d'une graine (pure ou hybride custom)
@@ -267,87 +280,374 @@ local function resolveSeedThemeKey(state: any, GameConfig: any, UIThemeAssets: a
 	return nil
 end
 
-function HudLayoutController.Init(ctx: HudInitContext): HudController
-	local ScreenGui = ctx.ScreenGui
-	local GameConfig = ctx.GameConfig
-	local GeneticsSystem = ctx.GeneticsSystem
-	local UIHelpers = ctx.UIHelpers
-	local UISkinHelper = ctx.UISkinHelper
-	local UIThemeAssets = ctx.UIThemeAssets
-	local GW2: GW2Palette = GW2Components.GetPalette(UIThemeAssets)
-	local callbacks = ctx.Callbacks
+-- Compte les plantes posées sur la parcelle du joueur pour la carte d'objectif
+local function getOwnPlantCount(state: any): number
+	if typeof(state) == "table" and typeof(state.plantCount) == "number" then
+		return math.max(0, math.floor(state.plantCount))
+	end
+	local plotId = if typeof(state) == "table" then state.plotId else nil
+	if typeof(plotId) ~= "number" then
+		return 0
+	end
+	local gw = Workspace:FindFirstChild("GameWorld")
+	local plots = if gw then gw:FindFirstChild("Plots") else Workspace:FindFirstChild("Plots")
+	local plotModel = if plots then plots:FindFirstChild("Plot_" .. tostring(plotId)) else nil
+	local pf = if plotModel then plotModel:FindFirstChild("Plants") else nil
+	if not pf then
+		return 0
+	end
+	return #pf:GetChildren()
+end
 
-	-- Trove racine du HUD + sous-Trove recyclé à chaque reconstruction des cartes Hotbar
-	local rootTrove = Trove.new()
-	local hotbarSlotsTrove = rootTrove:Extend()
+-- Raccourcit proprement les intitulés de quêtes longs pour éviter tout débordement sur téléphone
+local function formatCompassObjectiveTitle(rawTitle: string, isCompact: boolean): string
+	local s = sanitizeBrokenEmoji(rawTitle)
+	if not isCompact then
+		return s
+	end
+	s = string.gsub(s, "Méga%-Zombie Boss", "Boss")
+	s = string.gsub(s, "Mauvaises herbes", "Herbes")
+	s = string.gsub(s, "mauvaises herbes", "herbes")
+	s = string.gsub(s, "Élimine", "Bats")
+	s = string.gsub(s, "Termine la ", "")
+	if #s > 22 then
+		local trimmed = string.sub(s, 1, 22)
+		local lastSpace = string.match(trimmed, "^(.*)%s+[^%s]*$")
+		if lastSpace and #lastSpace >= 10 then
+			s = lastSpace
+		else
+			s = trimmed
+		end
+	end
+	return s
+end
 
-	local selectedSeedKey: string? = nil
-	local activeFilter: HotbarFilter = "All"
-	local hotbarEntries: { HotbarEntry } = {}
-	local hotbarSlotRefs: { [number]: SlotVisualRef } = {}
-	local hotbarSignature = ""
-	local totalOwnedItemsCount = 0
+-- Sélectionne l'objectif non réclamé le plus proche d'être terminé, ou le prochain palier vague/greffe
+local function resolveClosestObjective(screenGui: ScreenGui, state: any): (string, number, string, boolean)
+	local cam = Workspace.CurrentCamera
+	local vpY = if cam and cam.ViewportSize.Y > 0 then cam.ViewportSize.Y else screenGui.AbsoluteSize.Y
+	local isCompact = vpY > 0 and vpY < 450
 
-	local isMenuDrawerOpen = false
-	local menuToggleListeners: { (isOpen: boolean) -> () } = {}
-	local currentTutorialStage = 4
-	local currentHudScale = 1
+	local econ = if typeof(ConfigEconomyAndRetention) == "table"
+			and typeof(ConfigEconomyAndRetention.ECONOMY) == "table"
+		then ConfigEconomyAndRetention.ECONOMY
+		else nil
+	local graftCashCost = math.max(1, tonumber(econ and econ.ORGAN_GRAFT_COST) or 65)
+	local graftPartsCost = math.max(1, tonumber(econ and econ.ORGAN_GRAFT_PARTS_COST) or 1)
 
-	-- Mémorisation des variantes actives pour éviter les ré-applications redondantes
-	local lastStartWaveVariant: string = ""
-	local lastAutoWaveVariant: string = ""
-	local lastRetentionGoldState: boolean = false
-	local lastLaboGoldState: boolean = false
-	local lastQuestsGoldState: boolean = false
+	local questsState = if typeof(state) == "table" then state.quests else nil
+	if typeof(questsState) == "table" then
+		local bestEntry: { [string]: any }? = nil
+		local bestScore = -1
+		local bestOrder = 999
 
-	-- État du mode Déplacement gratuit inter-vagues, Coup de Jus 4s & Mini-Boussole & Cooldowns Hotbar
-	local isMoveModeActive = false
-	local isMoveModeHasSource = false
-	local lastFreeMovesRemaining = 0
-	local isJuiceAimActive = false
-	local lastJuiceGauge = 0
-	local lastJuiceWaveActive = false
-	local lastJuiceBtnVariant = ""
-	local miniCompassSuppressReasons: { [string]: boolean } = {}
-	local activeCooldowns: { [string]: { expiry: number, duration: number } } = {}
-
-	-- Suivi des boutons texte natifs (ex. filtres Hotbar) pour harmoniser le miroir `__UISkinText`
-	local trackedSkinnedTextButtons: { [TextButton]: boolean } = {}
-
-	local function syncSkinnedTextButtonStyle(btn: TextButton, useGoldInk: boolean)
-		trackedSkinnedTextButtons[btn] = useGoldInk
-		btn.TextColor3 = if useGoldInk then GW2.TextOnGold else GW2.TextPrimary
-		local mirror = btn:FindFirstChild("__UISkinText")
-		if mirror and mirror:IsA("TextLabel") then
-			mirror.TextColor3 = btn.TextColor3
-			local stroke = mirror:FindFirstChildOfClass("UIStroke")
-			if stroke then
-				if useGoldInk then
-					stroke.Enabled = false
-				else
-					stroke.Enabled = true
-					stroke.Color = GW2.InkOutline
-					stroke.Thickness = 1.4
-					stroke.Transparency = 0.2
+		local function scanList(list: any, listPriority: number)
+			if typeof(list) ~= "table" then
+				return
+			end
+			for idx, entry in ipairs(list) do
+				if typeof(entry) == "table" and entry.claimed ~= true then
+					local target = math.max(1, math.floor(tonumber(entry.target) or 1))
+					local progress = math.clamp(math.floor(tonumber(entry.progress) or 0), 0, target)
+					local ratio = math.clamp(progress / target, 0, 1)
+					local isReady = (entry.canClaim == true) or (progress >= target)
+					local score = if isReady then 2.0 else ratio
+					local order = listPriority * 100 + idx
+					if score > bestScore or (math.abs(score - bestScore) < 0.0001 and order < bestOrder) then
+						bestScore = score
+						bestOrder = order
+						bestEntry = entry
+					end
 				end
 			end
 		end
-	end
 
-	-- Resynchronise les styles texte dès que le skin global est basculé ON/OFF
-	if UIThemeAssets and UIThemeAssets.OnSkinToggleChanged then
-		local unsubMirrorSync = UIThemeAssets.OnSkinToggleChanged(function()
-			for btn, isGoldInk in pairs(trackedSkinnedTextButtons) do
-				if btn.Parent ~= nil then
-					syncSkinnedTextButtonStyle(btn, isGoldInk)
-				else
-					trackedSkinnedTextButtons[btn] = nil
-				end
+		scanList(questsState.daily, 0)
+		scanList(questsState.achievements, 1)
+
+		if bestEntry then
+			local target = math.max(1, math.floor(tonumber(bestEntry.target) or 1))
+			local progress = math.clamp(math.floor(tonumber(bestEntry.progress) or 0), 0, target)
+			local ratio = math.clamp(progress / target, 0, 1)
+			local isReady = (bestEntry.canClaim == true) or (progress >= target)
+			local shortTitle = formatCompassObjectiveTitle(tostring(bestEntry.title or "Objectif"), isCompact)
+			local labelText = if isReady
+				then string.format("✅ %s (%d/%d)", shortTitle, progress, target)
+				else string.format("🎯 %s (%d/%d)", shortTitle, progress, target)
+
+			local cashReward = math.max(0, math.floor(tonumber(bestEntry.reward) or 0))
+			local partsReward = math.max(
+				0,
+				math.floor(
+					tonumber(bestEntry.organPartsReward or bestEntry.rewardOrganParts or bestEntry.organParts) or 0
+				)
+			)
+			local rewardPartsList: { string } = {}
+			if cashReward > 0 then
+				table.insert(rewardPartsList, string.format("+%d$", cashReward))
 			end
-		end)
-		rootTrove:Add(unsubMirrorSync)
+			if partsReward > 0 then
+				table.insert(rewardPartsList, string.format("+%d⚙️", partsReward))
+			end
+			local rewardText = table.concat(rewardPartsList, " ")
+			return labelText, ratio, rewardText, isReady
+		end
 	end
 
+	local wave = math.max(0, math.floor(tonumber(state.wave or state.currentWave) or 0))
+	local isWaveActive = (state.waveActive == true) or (state.inWave == true)
+	local organParts = math.max(0, math.floor(tonumber(state.organParts) or 0))
+	local cash = math.floor(tonumber(state.cash) or 0)
+	local juiceGauge = math.clamp(math.floor(tonumber(state.juiceGauge) or 0), 0, 100)
+	local plantCount = getOwnPlantCount(state)
+
+	local targetWave = if isWaveActive then math.max(1, wave) else (wave + 1)
+	local waveBase = tonumber(econ and econ.WAVE_CLEAR_BONUS_BASE) or 25
+	local wavePer = tonumber(econ and econ.WAVE_CLEAR_BONUS_PER_WAVE) or 12
+	local estWaveCash = waveBase + targetWave * wavePer
+	local estWaveParts = if typeof(ConfigEconomyAndRetention) == "table"
+			and type(ConfigEconomyAndRetention.GetWaveOrganPartsReward) == "function"
+		then ConfigEconomyAndRetention.GetWaveOrganPartsReward(targetWave)
+		else 1
+	local waveRewardText = string.format("+%d$ +%d⚙️", estWaveCash, estWaveParts)
+
+	if plantCount == 0 then
+		return "🌱 Pose une plante (0/1)", 0, "+60$", false
+	elseif organParts >= graftPartsCost and cash >= graftCashCost then
+		return if isCompact then "⚙️ Greffe prête (1/1)" else "⚙️ Greffe prête au Labo (1/1)",
+			1,
+			"Prêt !",
+			true
+	elseif isWaveActive then
+		if juiceGauge >= 100 then
+			return "⚡ Coup de Jus prêt (100%)", 1, waveRewardText, true
+		end
+		return string.format("⚔️ Vague %d • Jus %d%%", math.max(1, wave), juiceGauge),
+			math.clamp(juiceGauge / 100, 0, 1),
+			waveRewardText,
+			false
+	elseif wave == 0 then
+		return "🚀 Lance Vague 1 (0/1)", 0.5, waveRewardText, false
+	else
+		local graftRatio = math.clamp(
+			(math.min(cash / graftCashCost, 1) * 0.5) + (math.min(organParts / graftPartsCost, 1) * 0.5),
+			0,
+			1
+		)
+		return string.format(
+			if isCompact then "🚀 Vague %d (%d/%d$)" else "🚀 Prochaine Vague %d (%d/%d$)",
+			targetWave,
+			math.min(cash, graftCashCost),
+			graftCashCost
+		),
+			graftRatio,
+			waveRewardText,
+			false
+	end
+end
+
+local FILTER_DEFS: { { id: HotbarFilter, label: string, width: number } } = {
+	{ id = "All", label = "Tout", width = 62 },
+	{ id = "Seeds", label = "Graines", width = 76 },
+	{ id = "Hybrids", label = "Hybrides", width = 82 },
+	{ id = "Tools", label = "Outils", width = 68 },
+}
+
+local function formatCompactSeedInfo(GameConfig: any, UIHelpers: any, state: any, seedKey: string): string
+	if seedKey == "Shovel" then
+		return "Pelle • Rembourse 50%"
+	elseif seedKey == "WateringCan" then
+		return "Arrosoir • -35% récolte"
+	elseif seedKey == "Inspect" then
+		return "Inspecter • Stats & +1"
+	elseif seedKey == "Fertilizer" then
+		local fertCount = if typeof(state) == "table" and typeof(state.inventory) == "table"
+			then math.max(0, math.floor(tonumber(state.inventory.fertilizer) or 0))
+			else 0
+		return string.format("Engrais (x%d) • +15%% & x2 $", fertCount)
+	end
+
+	local displayName = sanitizeBrokenEmoji(UIHelpers.getSeedDisplayName(state, GameConfig, seedKey))
+	local cost = UIHelpers.getSeedPlantCost(state, GameConfig, seedKey)
+	local customSeeds = if typeof(state) == "table" then state.customSeeds else nil
+	local customEntry = if typeof(customSeeds) == "table" then customSeeds[seedKey] else nil
+	local prefix = if typeof(customEntry) == "table" and customEntry.isFavorite == true
+		then "[FAV] "
+		elseif typeof(customEntry) == "table" then "[HYB] "
+		else ""
+	return string.format("%s%s • %s", prefix, displayName, UIHelpers.formatCash(cost))
+end
+
+local function setStatPlateVisible(frame: Frame, showPlate: boolean, UISkinHelper: any, UIThemeAssets: any)
+	local compactCorner = frame:FindFirstChild("__CompactStatCorner")
+	local compactStroke = frame:FindFirstChild("__CompactStatStroke")
+	if compactStroke and compactStroke:IsA("UIStroke") then
+		compactStroke.Enabled = false
+	end
+	if compactCorner and compactCorner:IsA("UICorner") then
+		compactCorner.CornerRadius = UDim.new(0, 0)
+	end
+	if showPlate then
+		UISkinHelper.ApplyInsetSkin(frame, { sliceScale = 0.34 })
+		local skinBg = frame:FindFirstChild("__UISkinBg")
+		if skinBg and skinBg:IsA("GuiObject") then
+			skinBg.Visible = UIThemeAssets.IsSkinEnabled()
+		end
+	else
+		-- Style Candidat A / Pet Simulator 99 : zéro boîte grise derrière les compteurs, icônes + chiffres contourés 2.8 px
+		frame.BackgroundTransparency = 1
+		local skinBg = frame:FindFirstChild("__UISkinBg")
+		if skinBg and skinBg:IsA("GuiObject") then
+			skinBg.Visible = false
+		end
+		local fbStroke = frame:FindFirstChild("__UISkinFallbackStroke")
+		if fbStroke and fbStroke:IsA("UIStroke") then
+			fbStroke.Enabled = false
+		end
+	end
+end
+
+local function applyLeftTileCandidatAChrome(
+	btn: TextButton,
+	lbl: TextLabel,
+	outline: UIStroke,
+	_GW2: GW2Palette,
+	_UISkinHelper: any,
+	_UIThemeAssets: any,
+	isCompactMode: boolean,
+	isGoldTile: boolean,
+	isLaboTile: boolean
+)
+	local grad = btn:FindFirstChild("__CandidatATileGrad") :: UIGradient?
+	local corner = btn:FindFirstChild("__CandidatATileCorner") :: UICorner?
+	local stroke = btn:FindFirstChild("__CandidatATileStroke") :: UIStroke?
+	local icon = btn:FindFirstChild("ActionIcon")
+
+	-- Charte Candidat A unifiée sur Mobile ET PC : ardoise polie `#344F6C -> #162435` (#A9BDC4 2 px) ou or chaud `#544820 -> #2E2610` (#FFD859 2.2 px)
+	btn.Size = if isCompactMode then UDim2.fromOffset(62, 64) else UDim2.fromOffset(66, 68)
+	btn.BackgroundColor3 = Color3.new(1, 1, 1)
+	btn.BackgroundTransparency = 0.02
+	local skinBg = btn:FindFirstChild("__UISkinBg")
+	if skinBg and skinBg:IsA("GuiObject") then
+		skinBg.Visible = false
+	end
+	local fbStroke = btn:FindFirstChild("__UISkinFallbackStroke")
+	if fbStroke and fbStroke:IsA("UIStroke") then
+		fbStroke.Enabled = false
+	end
+	if not grad then
+		local g = Instance.new("UIGradient")
+		g.Name = "__CandidatATileGrad"
+		g.Rotation = 90
+		g.Parent = btn
+		grad = g
+	end
+	if grad then
+		grad.Enabled = true
+		grad.Color = if isGoldTile
+			then ColorSequence.new(Color3.fromRGB(84, 72, 32), Color3.fromRGB(46, 38, 16)) -- #544820 -> #2E2610
+			else ColorSequence.new(Color3.fromRGB(52, 79, 108), Color3.fromRGB(22, 36, 53)) -- #344F6C -> #162435
+	end
+	if not corner then
+		local c = Instance.new("UICorner")
+		c.Name = "__CandidatATileCorner"
+		c.CornerRadius = UDim.new(0, 10)
+		c.Parent = btn
+	end
+	if not stroke then
+		local s = Instance.new("UIStroke")
+		s.Name = "__CandidatATileStroke"
+		s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		s.Parent = btn
+		stroke = s
+	end
+	if stroke then
+		stroke.Enabled = true
+		stroke.Color = if isGoldTile then Color3.fromRGB(255, 216, 89) else Color3.fromRGB(169, 189, 196)
+		stroke.Thickness = if isGoldTile then 2.2 else 2.0
+	end
+	if icon and icon:IsA("GuiObject") then
+		if isCompactMode then
+			icon.Size = UDim2.fromOffset(28, 28)
+			icon.Position = UDim2.new(0.5, 0, 0, if isLaboTile then 3 else 5)
+		else
+			if isLaboTile then
+				icon.Size = UDim2.fromOffset(30, 30)
+				icon.Position = UDim2.new(0.5, 0, 0, 3)
+			else
+				icon.Size = UDim2.fromOffset(34, 34)
+				icon.Position = UDim2.new(0.5, 0, 0, 6)
+			end
+		end
+	end
+	if isLaboTile then
+		lbl.Position = UDim2.new(0.5, 0, 1, -14)
+		lbl.Size = UDim2.new(1, -6, 0, 14)
+	else
+		lbl.Position = UDim2.new(0.5, 0, 1, -5)
+		lbl.Size = UDim2.new(1, -6, 0, 15)
+	end
+	lbl.TextColor3 = Color3.new(1, 1, 1)
+	outline.Enabled = true
+	outline.Thickness = 2.0
+	outline.Color = Color3.fromRGB(13, 22, 34)
+end
+
+local IGNORED_COMPASS_REASONS: { [string]: boolean } = {
+	Tutorial = true,
+	Boss = true,
+	Banner = true,
+	Toast = true,
+}
+
+local MODAL_CONTAINER_NAMES: { [string]: boolean } = {
+	MachinePanel = true,
+	ShopPanel = true,
+	CodexPanel = true,
+	QuestsPanel = true,
+	RetentionPanel = true,
+	LeaderboardPanel = true,
+	SettingsPanel = true,
+	BossChestPanel = true,
+	GameOverBackdrop = true,
+	ParcelConfirmBackdrop = true,
+	MenuDrawer = true,
+}
+
+local function isNamedOverlayVisible(screenGui: ScreenGui, frameName: string): boolean
+	local inst = screenGui:FindFirstChild(frameName)
+	return inst ~= nil and inst:IsA("GuiObject") and inst.Visible == true
+end
+
+local function getWavePreviewCompactState(screenGui: ScreenGui): (boolean, boolean, number)
+	local wavePreviewCard = screenGui:FindFirstChild("WavePreviewCard")
+	if not (wavePreviewCard and wavePreviewCard:IsA("GuiObject") and wavePreviewCard.Visible == true) then
+		return false, false, 0
+	end
+	local body = wavePreviewCard:FindFirstChild("WavePreviewBody", true)
+	local isExpanded = if body and body:IsA("GuiObject") then body.Visible == true else true
+	local previewBottom = 0
+	if wavePreviewCard.AbsoluteSize.Y > 0 then
+		previewBottom = (wavePreviewCard.AbsolutePosition.Y - screenGui.AbsolutePosition.Y)
+			+ wavePreviewCard.AbsoluteSize.Y
+	else
+		local pScaleObj = wavePreviewCard:FindFirstChild("ResponsiveScale")
+		local pScale = if pScaleObj and pScaleObj:IsA("UIScale") then pScaleObj.Scale else 0.72
+		previewBottom = wavePreviewCard.Position.Y.Offset + math.round(wavePreviewCard.Size.Y.Offset * pScale)
+	end
+	return true, isExpanded, previewBottom
+end
+
+local function buildTopAndCenterSection(
+	ui: { [string]: any },
+	ScreenGui: ScreenGui,
+	rootTrove: any,
+	UIHelpers: any,
+	UISkinHelper: any,
+	UIThemeAssets: any,
+	GW2: GW2Palette,
+	callbacks: HudCallbacks
+)
 	-- ========================================================================
 	-- 1. TOP BAR UNIFIÉE GW2 (Acier-menthe riveté + feuilles aux coins)
 	-- ========================================================================
@@ -365,15 +665,15 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 	rootTrove:Add(TopBar)
 	UISkinHelper.ApplyPanelSkin(TopBar, { sliceScale = 0.40 })
 
-	-- Touches organiques PvZ discrètes aux coins gauche/droite de la TopBar
-	UISkinHelper.AttachCornerLeaves(TopBar, {
+	-- Touches organiques PvZ discrètes aux coins gauche/droite de la TopBar (masquées sur compact mobile)
+	local topBarLeafLeft = UISkinHelper.AttachCornerLeaves(TopBar, {
 		name = "TopBarLeafLeft",
 		position = UDim2.new(0, -6, 0.5, 4),
 		size = UDim2.fromOffset(30, 30),
 		rotation = -30,
 		zIndex = 9,
 	})
-	UISkinHelper.AttachCornerLeaves(TopBar, {
+	local topBarLeafRight = UISkinHelper.AttachCornerLeaves(TopBar, {
 		name = "TopBarLeafRight",
 		position = UDim2.new(1, 6, 0.5, 4),
 		size = UDim2.fromOffset(30, 30),
@@ -389,7 +689,7 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 	TopBarContent.Size = UDim2.fromScale(0, 1)
 	TopBarContent.ZIndex = 12
 	TopBarContent.Parent = TopBar
-	UIHelpers.addPadding(TopBarContent, 8, 12, 8, 12)
+	local topBarPadding = UIHelpers.addPadding(TopBarContent, 8, 12, 8, 12)
 
 	local topBarLayout = Instance.new("UIListLayout")
 	topBarLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -406,7 +706,7 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		hudIconKey: string,
 		textColor: Color3,
 		minWidth: number
-	): (Frame, TextLabel)
+	): (Frame, TextLabel, UISizeConstraint, UIStroke)
 		local inset = Instance.new("Frame")
 		inset.Name = name
 		inset.LayoutOrder = order
@@ -429,19 +729,19 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		content.Size = UDim2.fromScale(0, 1)
 		content.ZIndex = 14
 		content.Parent = inset
-		UIHelpers.addPadding(content, 0, 12, 0, 10)
+		UIHelpers.addPadding(content, 0, 10, 0, 8)
 
 		local rowLayout = Instance.new("UIListLayout")
 		rowLayout.FillDirection = Enum.FillDirection.Horizontal
 		rowLayout.SortOrder = Enum.SortOrder.LayoutOrder
 		rowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 		rowLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-		rowLayout.Padding = UDim.new(0, 7)
+		rowLayout.Padding = UDim.new(0, 6)
 		rowLayout.Parent = content
 
 		UISkinHelper.CreateIcon("Hud", hudIconKey, {
 			name = "BadgeIcon",
-			size = UDim2.fromOffset(24, 24),
+			size = UDim2.fromOffset(22, 22),
 			layoutOrder = 1,
 			zIndex = 15,
 			parent = content,
@@ -460,13 +760,14 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		lbl.Text = ""
 		lbl.ZIndex = 15
 		lbl.Parent = content
-		addTextOutline(lbl, 1.4, GW2.InkOutline, 0.16)
+		local outline = addTextOutline(lbl, 2.0, GW2.InkOutline, 0.04)
 
-		return inset, lbl
+		return inset, lbl, sizeConstraint, outline
 	end
 
-	-- Bloc 1 (gauche) : BrainCash (plaque sombre + icône 24×24 + valeur or)
-	local CashBadge, CashLabel = createTopInsetStat("CashBadge", 1, "BrainCash", GW2.GoldText, 96)
+	-- Bloc 1 (gauche) : BrainCash (plaque sombre sur PC / icône + valeur flottante contourée sur mobile)
+	local CashBadge, CashLabel, cashBadgeConstraint, CashOutline =
+		createTopInsetStat("CashBadge", 1, "BrainCash", GW2.GoldText, 96)
 	CashLabel.Text = "75 $"
 
 	local cashPulseScale = Instance.new("UIScale")
@@ -474,7 +775,7 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 	cashPulseScale.Scale = 1
 	cashPulseScale.Parent = CashBadge
 
-	-- Bloc 2 (centre-gauche) : Jauge verte `VIE JARDIN 5/5` (exposé sur `HpBadge` pour VisualFXController)
+	-- Bloc 2 (centre-gauche) : Jauge verte `VIE JARDIN 5/5` (compact `❤️ 5/5` sur téléphone)
 	local HpBadge = Instance.new("Frame")
 	HpBadge.Name = "HpBadge"
 	HpBadge.LayoutOrder = 2
@@ -508,13 +809,15 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 	HpFill.Parent = HpTrack
 	UIHelpers.addCorner(HpFill, 6)
 
-	local hpFillGrad = Instance.new("UIGradient")
-	hpFillGrad.Rotation = 90
-	hpFillGrad.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(196, 224, 198)),
-	})
-	hpFillGrad.Parent = HpFill
+	do
+		local hpFillGrad = Instance.new("UIGradient")
+		hpFillGrad.Rotation = 90
+		hpFillGrad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(196, 224, 198)),
+		})
+		hpFillGrad.Parent = HpFill
+	end
 
 	local HpOverlay = Instance.new("Frame")
 	HpOverlay.Name = "Content"
@@ -523,7 +826,7 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 	HpOverlay.ZIndex = 16
 	HpOverlay.Parent = HpBadge
 
-	UISkinHelper.CreateIcon("Hud", "Heart", {
+	local hpHeartIcon = UISkinHelper.CreateIcon("Hud", "Heart", {
 		name = "HeartIcon",
 		size = UDim2.fromOffset(20, 20),
 		position = UDim2.new(0, 10, 0.5, 0),
@@ -545,9 +848,9 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 	HpLabel.Text = "VIE JARDIN 5/5"
 	HpLabel.ZIndex = 17
 	HpLabel.Parent = HpOverlay
-	addTextOutline(HpLabel, 1.5, GW2.InkOutline, 0.14)
+	local HpOutline = addTextOutline(HpLabel, 2.0, GW2.InkOutline, 0.04)
 
-	-- Bloc 3 (centre-droit) : Gros bouton vert riveté `LANCER VAGUE`
+	-- Bloc 3 (centre-droit) : Gros bouton vert riveté (`▶ Vague 1` sans icône sur compact, `LANCER VAGUE` sur PC)
 	local StartWaveButton = Instance.new("TextButton")
 	StartWaveButton.Name = "StartWaveButton"
 	StartWaveButton.LayoutOrder = 3
@@ -558,21 +861,28 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 	StartWaveButton.ZIndex = 13
 	StartWaveButton.Parent = TopBarContent
 
+	local startWaveConstraint = Instance.new("UISizeConstraint")
+	startWaveConstraint.MinSize = Vector2.new(108, 34)
+	startWaveConstraint.MaxSize = Vector2.new(220, 44)
+	startWaveConstraint.Parent = StartWaveButton
+
 	local startWaveContent = Instance.new("Frame")
 	startWaveContent.Name = "Content"
 	startWaveContent.BackgroundTransparency = 1
 	startWaveContent.Size = UDim2.fromScale(1, 1)
 	startWaveContent.ZIndex = 14
 	startWaveContent.Parent = StartWaveButton
-	UIHelpers.addPadding(startWaveContent, 0, 8, 0, 8)
+	local startWavePadding = UIHelpers.addPadding(startWaveContent, 0, 8, 0, 8)
 
-	local startWaveLayout = Instance.new("UIListLayout")
-	startWaveLayout.FillDirection = Enum.FillDirection.Horizontal
-	startWaveLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	startWaveLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	startWaveLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-	startWaveLayout.Padding = UDim.new(0, 5)
-	startWaveLayout.Parent = startWaveContent
+	do
+		local startWaveLayout = Instance.new("UIListLayout")
+		startWaveLayout.FillDirection = Enum.FillDirection.Horizontal
+		startWaveLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		startWaveLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		startWaveLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+		startWaveLayout.Padding = UDim.new(0, 5)
+		startWaveLayout.Parent = startWaveContent
+	end
 
 	local startWaveIcon = UISkinHelper.CreateIcon("Hud", "Vague", {
 		name = "WaveIcon",
@@ -589,24 +899,51 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 	StartWaveLabel.AutomaticSize = Enum.AutomaticSize.X
 	StartWaveLabel.Size = UDim2.fromScale(0, 1)
 	StartWaveLabel.Font = Enum.Font.GothamBlack
-	StartWaveLabel.TextSize = 13
+	StartWaveLabel.TextScaled = true
+	StartWaveLabel.TextSize = 15
 	StartWaveLabel.TextTruncate = Enum.TextTruncate.None
 	StartWaveLabel.TextColor3 = GW2.TextPrimary
 	StartWaveLabel.Text = "LANCER VAGUE"
 	StartWaveLabel.ZIndex = 15
 	StartWaveLabel.Parent = startWaveContent
-	local StartWaveOutline = addTextOutline(StartWaveLabel, 1.5, GW2.InkOutline, 0.14)
+	local StartWaveTextConstraint = Instance.new("UITextSizeConstraint")
+	StartWaveTextConstraint.MinTextSize = 12
+	StartWaveTextConstraint.MaxTextSize = 15
+	StartWaveTextConstraint.Parent = StartWaveLabel
+	local StartWaveOutline = addTextOutline(StartWaveLabel, 2.0, GW2.InkOutline, 0.04)
+
+	local startWaveCompactGradient = Instance.new("UIGradient")
+	startWaveCompactGradient.Name = "CandidatAGreenGradient"
+	startWaveCompactGradient.Rotation = 90
+	startWaveCompactGradient.Color = ColorSequence.new(Color3.fromRGB(95, 232, 104), Color3.fromRGB(42, 164, 54))
+	startWaveCompactGradient.Enabled = false
+	startWaveCompactGradient.Parent = StartWaveButton
+
+	local startWaveCompactStroke = Instance.new("UIStroke")
+	startWaveCompactStroke.Name = "CandidatAStroke"
+	startWaveCompactStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	startWaveCompactStroke.Color = Color3.fromRGB(13, 22, 34)
+	startWaveCompactStroke.Thickness = 2
+	startWaveCompactStroke.Enabled = false
+	startWaveCompactStroke.Parent = StartWaveButton
+
+	do
+		local c = Instance.new("UICorner")
+		c.Name = "CandidatACorner"
+		c.CornerRadius = UDim.new(0, 10)
+		c.Parent = StartWaveButton
+	end
 
 	UISkinHelper.ApplyButtonSkin(StartWaveButton, "Green", { sliceScale = 0.36 })
-	lastStartWaveVariant = "Green"
 
 	rootTrove:Connect(StartWaveButton.MouseButton1Click, function()
 		AudioManager.PlayUI("Click")
 		callbacks.OnStartOrRestartWave()
 	end)
 
-	-- Bloc 4 (droite) : OrganParts (plaque sombre + icône engrenage 24×24 + valeur blanche)
-	local OrganPartsBadge, OrganPartsLabel = createTopInsetStat("OrganPartsBadge", 4, "OrganParts", GW2.TextPrimary, 74)
+	-- Bloc 4 (droite) : OrganParts (plaque sombre sur PC / icône + valeur flottante contourée sur mobile)
+	local OrganPartsBadge, OrganPartsLabel, organBadgeConstraint, OrganPartsOutline =
+		createTopInsetStat("OrganPartsBadge", 4, "OrganParts", GW2.TextPrimary, 74)
 	OrganPartsLabel.Text = "2"
 
 	local organPulseScale = Instance.new("UIScale")
@@ -614,7 +951,7 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 	organPulseScale.Scale = 1
 	organPulseScale.Parent = OrganPartsBadge
 
-	-- Onglet sombre riveté `WaveBadge` emboîté juste sous le centre de la TopBar
+	-- Onglet sombre riveté `WaveBadge` emboîté sous TopBar (masqué sur compact mobile où V# est dans StartWaveButton)
 	local WaveBadge = Instance.new("Frame")
 	WaveBadge.Name = "WaveBadge"
 	WaveBadge.AnchorPoint = Vector2.new(0.5, 0)
@@ -628,10 +965,12 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 	rootTrove:Add(WaveBadge)
 	UISkinHelper.ApplyHeaderSkin(WaveBadge, { sliceScale = 0.34 })
 
-	local waveBadgeConstraint = Instance.new("UISizeConstraint")
-	waveBadgeConstraint.MinSize = Vector2.new(118, 26)
-	waveBadgeConstraint.MaxSize = Vector2.new(280, 26)
-	waveBadgeConstraint.Parent = WaveBadge
+	do
+		local waveBadgeConstraint = Instance.new("UISizeConstraint")
+		waveBadgeConstraint.MinSize = Vector2.new(118, 26)
+		waveBadgeConstraint.MaxSize = Vector2.new(300, 26)
+		waveBadgeConstraint.Parent = WaveBadge
+	end
 
 	local WaveBadgeContent = Instance.new("Frame")
 	WaveBadgeContent.Name = "Content"
@@ -650,24 +989,26 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 	WaveLabel.Font = Enum.Font.GothamBlack
 	WaveLabel.TextSize = 12
 	WaveLabel.TextXAlignment = Enum.TextXAlignment.Center
-	WaveLabel.TextTruncate = Enum.TextTruncate.AtEnd
+	WaveLabel.TextTruncate = Enum.TextTruncate.None
 	WaveLabel.TextColor3 = GW2.TextPrimary
 	WaveLabel.Text = "VAGUE 0 • #1"
 	WaveLabel.ZIndex = 13
 	WaveLabel.Parent = WaveBadgeContent
-	addTextOutline(WaveLabel, 1.3, GW2.InkOutline, 0.2)
+	addTextOutline(WaveLabel, 1.5, GW2.InkOutline, 0.12)
 
-	local waveLabelConstraint = Instance.new("UISizeConstraint")
-	waveLabelConstraint.MaxSize = Vector2.new(252, 26)
-	waveLabelConstraint.Parent = WaveLabel
+	do
+		local waveLabelConstraint = Instance.new("UISizeConstraint")
+		waveLabelConstraint.MaxSize = Vector2.new(272, 26)
+		waveLabelConstraint.Parent = WaveLabel
+	end
 
-	-- Mini-Boussole objectif 1 ligne (`26 px`) sous `WaveBadge`, auto-masquée si Tuto/Modale/Boss/Bannière/Toast
+	-- Carte d'objectif permanente GW2 (`290×30` compact / `340×40` PC) avec libellé à gauche et récompense ancrée à droite
 	local MiniCompass = Instance.new("Frame")
 	MiniCompass.Name = "MiniCompass"
 	MiniCompass.AnchorPoint = Vector2.new(0.5, 0)
-	MiniCompass.Position = UDim2.new(0.5, 0, 0, 90)
-	MiniCompass.AutomaticSize = Enum.AutomaticSize.X
-	MiniCompass.Size = UDim2.fromOffset(0, 26)
+	MiniCompass.Position = UDim2.new(0.5, 0, 0, 96)
+	MiniCompass.AutomaticSize = Enum.AutomaticSize.None
+	MiniCompass.Size = UDim2.fromOffset(340, 40)
 	MiniCompass.BackgroundTransparency = 1
 	MiniCompass.BorderSizePixel = 0
 	MiniCompass.Visible = true
@@ -676,43 +1017,336 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 	rootTrove:Add(MiniCompass)
 	UISkinHelper.ApplyInsetSkin(MiniCompass, {
 		sliceScale = 0.34,
-		fallbackColor = GW2.SlateDeep,
-		fallbackStroke = GW2.SteelMid,
+		fallbackColor = Color3.fromRGB(28, 43, 58), -- #1C2B3A (GW2 sombre)
+		fallbackStroke = Color3.fromRGB(169, 189, 196), -- #A9BDC4 (acier riveté)
 	})
 
 	local miniCompassConstraint = Instance.new("UISizeConstraint")
-	miniCompassConstraint.MinSize = Vector2.new(150, 26)
-	miniCompassConstraint.MaxSize = Vector2.new(380, 26)
+	miniCompassConstraint.MinSize = Vector2.new(260, 30)
+	miniCompassConstraint.MaxSize = Vector2.new(380, 40)
 	miniCompassConstraint.Parent = MiniCompass
 
 	local MiniCompassContent = Instance.new("Frame")
 	MiniCompassContent.Name = "Content"
 	MiniCompassContent.BackgroundTransparency = 1
-	MiniCompassContent.AutomaticSize = Enum.AutomaticSize.X
-	MiniCompassContent.Size = UDim2.fromScale(0, 1)
+	MiniCompassContent.AutomaticSize = Enum.AutomaticSize.None
+	MiniCompassContent.Size = UDim2.fromScale(1, 1)
 	MiniCompassContent.ZIndex = 12
 	MiniCompassContent.Parent = MiniCompass
-	UIHelpers.addPadding(MiniCompassContent, 0, 12, 0, 12)
+	local miniCompassPadding = UIHelpers.addPadding(MiniCompassContent, 5, 10, 5, 10)
+
+	local miniCompassGradient = Instance.new("UIGradient")
+	miniCompassGradient.Name = "CandidatAGradient"
+	miniCompassGradient.Rotation = 90
+	miniCompassGradient.Color = ColorSequence.new(Color3.fromRGB(43, 65, 88), Color3.fromRGB(21, 34, 49))
+	miniCompassGradient.Enabled = false
+	miniCompassGradient.Parent = MiniCompass
+
+	local miniCompassBorderStroke = Instance.new("UIStroke")
+	miniCompassBorderStroke.Name = "CandidatAStroke"
+	miniCompassBorderStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	miniCompassBorderStroke.Color = Color3.fromRGB(169, 189, 196)
+	miniCompassBorderStroke.Thickness = 2
+	miniCompassBorderStroke.Enabled = false
+	miniCompassBorderStroke.Parent = MiniCompass
+
+	do
+		local c = Instance.new("UICorner")
+		c.Name = "CandidatACorner"
+		c.CornerRadius = UDim.new(0, 10)
+		c.Parent = MiniCompass
+	end
+
+	local miniCompassColLayout = Instance.new("UIListLayout")
+	miniCompassColLayout.FillDirection = Enum.FillDirection.Vertical
+	miniCompassColLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	miniCompassColLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	miniCompassColLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	miniCompassColLayout.Padding = UDim.new(0, 3)
+	miniCompassColLayout.Parent = MiniCompassContent
+
+	-- Ligne haute : libellé ancré à gauche (`1, -70`) + badge récompense ancré dur à droite (0 vide inutile)
+	local MiniCompassTopRow = Instance.new("Frame")
+	MiniCompassTopRow.Name = "TopRow"
+	MiniCompassTopRow.LayoutOrder = 1
+	MiniCompassTopRow.BackgroundTransparency = 1
+	MiniCompassTopRow.AutomaticSize = Enum.AutomaticSize.None
+	MiniCompassTopRow.Size = UDim2.new(1, 0, 0, 18)
+	MiniCompassTopRow.ZIndex = 12
+	MiniCompassTopRow.Parent = MiniCompassContent
 
 	local MiniCompassLabel = Instance.new("TextLabel")
 	MiniCompassLabel.Name = "Label"
 	MiniCompassLabel.BackgroundTransparency = 1
-	MiniCompassLabel.AutomaticSize = Enum.AutomaticSize.X
-	MiniCompassLabel.Size = UDim2.fromScale(0, 1)
-	MiniCompassLabel.Font = Enum.Font.GothamBold
-	MiniCompassLabel.TextSize = 12
-	MiniCompassLabel.TextXAlignment = Enum.TextXAlignment.Center
-	MiniCompassLabel.TextTruncate = Enum.TextTruncate.AtEnd
+	MiniCompassLabel.AnchorPoint = Vector2.new(0, 0.5)
+	MiniCompassLabel.Position = UDim2.fromScale(0, 0.5)
+	MiniCompassLabel.AutomaticSize = Enum.AutomaticSize.None
+	MiniCompassLabel.Size = UDim2.new(1, -70, 1, 0)
+	MiniCompassLabel.Font = Enum.Font.GothamBlack
+	MiniCompassLabel.TextScaled = true
+	MiniCompassLabel.TextSize = 14
+	MiniCompassLabel.TextXAlignment = Enum.TextXAlignment.Left
+	MiniCompassLabel.TextTruncate = Enum.TextTruncate.None
 	MiniCompassLabel.TextColor3 = Color3.fromRGB(234, 244, 255)
-	MiniCompassLabel.Text = "🌱 Pose une plante"
+	MiniCompassLabel.Text = "🌱 Pose une plante (0/1)"
 	MiniCompassLabel.ZIndex = 13
-	MiniCompassLabel.Parent = MiniCompassContent
-	addTextOutline(MiniCompassLabel, 1.4, GW2.InkOutline, 0.12)
+	MiniCompassLabel.Parent = MiniCompassTopRow
+	local miniCompassLblTextConstraint = Instance.new("UITextSizeConstraint")
+	miniCompassLblTextConstraint.MinTextSize = 10
+	miniCompassLblTextConstraint.MaxTextSize = 14
+	miniCompassLblTextConstraint.Parent = MiniCompassLabel
+	addTextOutline(MiniCompassLabel, 1.8, GW2.InkOutline, 0.06)
 
-	local miniCompassLblConstraint = Instance.new("UISizeConstraint")
-	miniCompassLblConstraint.MaxSize = Vector2.new(356, 26)
-	miniCompassLblConstraint.Parent = MiniCompassLabel
+	-- Badge de récompense exacte ancré à droite (+250$) avec dégradé or brillant Candidat A
+	local MiniCompassRewardBadge = Instance.new("Frame")
+	MiniCompassRewardBadge.Name = "RewardBadge"
+	MiniCompassRewardBadge.AnchorPoint = Vector2.new(1, 0.5)
+	MiniCompassRewardBadge.Position = UDim2.fromScale(1, 0.5)
+	MiniCompassRewardBadge.AutomaticSize = Enum.AutomaticSize.X
+	MiniCompassRewardBadge.Size = UDim2.fromOffset(0, 18)
+	MiniCompassRewardBadge.BackgroundColor3 = Color3.new(1, 1, 1)
+	MiniCompassRewardBadge.BorderSizePixel = 0
+	MiniCompassRewardBadge.Visible = true
+	MiniCompassRewardBadge.ZIndex = 13
+	MiniCompassRewardBadge.Parent = MiniCompassTopRow
+	UIHelpers.addCorner(MiniCompassRewardBadge, 6)
+	local miniCompassRewardStroke = UIHelpers.addStroke(MiniCompassRewardBadge, Color3.fromRGB(108, 66, 8), 1.4)
+	UIHelpers.addPadding(MiniCompassRewardBadge, 0, 7, 0, 7)
 
+	do
+		local miniCompassRewardGrad = Instance.new("UIGradient")
+		miniCompassRewardGrad.Name = "GoldPillGradient"
+		miniCompassRewardGrad.Rotation = 90
+		miniCompassRewardGrad.Color = ColorSequence.new(Color3.fromRGB(255, 226, 106), Color3.fromRGB(222, 155, 30))
+		miniCompassRewardGrad.Parent = MiniCompassRewardBadge
+	end
+
+	local MiniCompassRewardLabel = Instance.new("TextLabel")
+	MiniCompassRewardLabel.Name = "RewardLabel"
+	MiniCompassRewardLabel.BackgroundTransparency = 1
+	MiniCompassRewardLabel.AutomaticSize = Enum.AutomaticSize.X
+	MiniCompassRewardLabel.Size = UDim2.fromScale(0, 1)
+	MiniCompassRewardLabel.Font = Enum.Font.GothamBlack
+	MiniCompassRewardLabel.TextSize = 12
+	MiniCompassRewardLabel.TextXAlignment = Enum.TextXAlignment.Center
+	MiniCompassRewardLabel.TextTruncate = Enum.TextTruncate.None
+	MiniCompassRewardLabel.TextColor3 = Color3.new(1, 1, 1)
+	MiniCompassRewardLabel.Text = "+60$"
+	MiniCompassRewardLabel.ZIndex = 14
+	MiniCompassRewardLabel.Parent = MiniCompassRewardBadge
+	addTextOutline(MiniCompassRewardLabel, 1.6, Color3.fromRGB(58, 32, 0), 0.05)
+
+	-- Mini-barre de progression pleine largeur (6 px dans gouttière #0E1824)
+	local MiniCompassProgressFill = Instance.new("Frame")
+	do
+		local MiniCompassProgressTrack = Instance.new("Frame")
+		MiniCompassProgressTrack.Name = "ProgressTrack"
+		MiniCompassProgressTrack.LayoutOrder = 2
+		MiniCompassProgressTrack.Size = UDim2.new(1, 0, 0, 6)
+		MiniCompassProgressTrack.BackgroundColor3 = Color3.fromRGB(14, 24, 36) -- #0E1824
+		MiniCompassProgressTrack.BorderSizePixel = 0
+		MiniCompassProgressTrack.ClipsDescendants = true
+		MiniCompassProgressTrack.ZIndex = 12
+		MiniCompassProgressTrack.Parent = MiniCompassContent
+		UIHelpers.addCorner(MiniCompassProgressTrack, 3)
+
+		MiniCompassProgressFill.Name = "ProgressFill"
+		MiniCompassProgressFill.Size = UDim2.fromScale(0, 1)
+		MiniCompassProgressFill.BackgroundColor3 = Color3.fromRGB(255, 216, 89) -- #FFD859
+		MiniCompassProgressFill.BorderSizePixel = 0
+		MiniCompassProgressFill.ZIndex = 13
+		MiniCompassProgressFill.Parent = MiniCompassProgressTrack
+		UIHelpers.addCorner(MiniCompassProgressFill, 3)
+	end
+
+	-- Conteneur discipliné unique à droite pour mobile (`UIListLayout` vertical 5 px, 0 chevauchement)
+	local RightHudStack = Instance.new("Frame")
+	RightHudStack.Name = "RightHudStack"
+	RightHudStack.AnchorPoint = Vector2.new(1, 0)
+	RightHudStack.Position = UDim2.new(1, -10, 0, 48)
+	RightHudStack.AutomaticSize = Enum.AutomaticSize.XY
+	RightHudStack.Size = UDim2.fromOffset(0, 0)
+	RightHudStack.BackgroundTransparency = 1
+	RightHudStack.BorderSizePixel = 0
+	RightHudStack.Visible = false
+	RightHudStack.ZIndex = 12
+	RightHudStack.Parent = ScreenGui
+	rootTrove:Add(RightHudStack)
+
+	do
+		local rightHudStackLayout = Instance.new("UIListLayout")
+		rightHudStackLayout.FillDirection = Enum.FillDirection.Vertical
+		rightHudStackLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		rightHudStackLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+		rightHudStackLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+		rightHudStackLayout.Padding = UDim.new(0, 5)
+		rightHudStackLayout.Parent = RightHudStack
+	end
+
+	-- Gros bouton vert inter-vagues « Vague suivante (+10 % de pièces d’or) » (dégradé brillant Candidat A sur mobile)
+	local NextWaveButton = Instance.new("TextButton")
+	NextWaveButton.Name = "NextWaveButton"
+	NextWaveButton.LayoutOrder = 5
+	NextWaveButton.AnchorPoint = Vector2.new(0.5, 0)
+	NextWaveButton.Position = UDim2.new(0.5, 0, 0, 136)
+	NextWaveButton.Size = UDim2.fromOffset(330, 48)
+	NextWaveButton.AutoButtonColor = false
+	NextWaveButton.Text = ""
+	NextWaveButton.Selectable = true
+	NextWaveButton.Visible = false
+	NextWaveButton.ZIndex = 15
+	NextWaveButton.Parent = ScreenGui
+	rootTrove:Add(NextWaveButton)
+	UISkinHelper.ApplyButtonSkin(NextWaveButton, "Green", {
+		sliceScale = 0.36,
+		fallbackColor = Color3.fromRGB(73, 198, 82), -- #49C652
+		fallbackStroke = Color3.fromRGB(22, 68, 28),
+	})
+
+	local nextWaveCompactGrad = Instance.new("UIGradient")
+	nextWaveCompactGrad.Name = "CandidatAGreenGradient"
+	nextWaveCompactGrad.Rotation = 90
+	nextWaveCompactGrad.Color = ColorSequence.new(Color3.fromRGB(94, 230, 102), Color3.fromRGB(43, 166, 54))
+	nextWaveCompactGrad.Enabled = false
+	nextWaveCompactGrad.Parent = NextWaveButton
+
+	do
+		local nextWaveCompactCorner = Instance.new("UICorner")
+		nextWaveCompactCorner.Name = "CandidatACorner"
+		nextWaveCompactCorner.CornerRadius = UDim.new(0, 10)
+		nextWaveCompactCorner.Parent = NextWaveButton
+	end
+
+	local nextWaveCompactStroke = Instance.new("UIStroke")
+	nextWaveCompactStroke.Name = "CandidatAStroke"
+	nextWaveCompactStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	nextWaveCompactStroke.Color = Color3.fromRGB(13, 22, 34)
+	nextWaveCompactStroke.Thickness = 2
+	nextWaveCompactStroke.Enabled = false
+	nextWaveCompactStroke.Parent = NextWaveButton
+
+	local nextWaveHighlight = Instance.new("Frame")
+	nextWaveHighlight.Name = "TopHighlight"
+	nextWaveHighlight.AnchorPoint = Vector2.new(0.5, 0)
+	nextWaveHighlight.Position = UDim2.new(0.5, 0, 0, 2)
+	nextWaveHighlight.Size = UDim2.new(1, -14, 0, 2)
+	nextWaveHighlight.BackgroundColor3 = Color3.new(1, 1, 1)
+	nextWaveHighlight.BackgroundTransparency = 0.78
+	nextWaveHighlight.BorderSizePixel = 0
+	nextWaveHighlight.Visible = false
+	nextWaveHighlight.ZIndex = 16
+	nextWaveHighlight.Parent = NextWaveButton
+	UIHelpers.addCorner(nextWaveHighlight, 1)
+	rootTrove:Connect(NextWaveButton.MouseEnter, function()
+		if not UIThemeAssets.IsSkinEnabled() then
+			NextWaveButton.BackgroundColor3 = Color3.fromRGB(92, 217, 101) -- #5CD965
+		end
+	end)
+	rootTrove:Connect(NextWaveButton.MouseLeave, function()
+		if not UIThemeAssets.IsSkinEnabled() then
+			NextWaveButton.BackgroundColor3 = Color3.fromRGB(73, 198, 82) -- #49C652
+		end
+	end)
+
+	local NextWaveLabel = Instance.new("TextLabel")
+	do
+		local NextWaveContent = Instance.new("Frame")
+		NextWaveContent.Name = "Content"
+		NextWaveContent.BackgroundTransparency = 1
+		NextWaveContent.Size = UDim2.fromScale(1, 1)
+		NextWaveContent.ZIndex = 16
+		NextWaveContent.Parent = NextWaveButton
+		UIHelpers.addPadding(NextWaveContent, 4, 8, 4, 8)
+
+		NextWaveLabel.Name = "Label"
+		NextWaveLabel.BackgroundTransparency = 1
+		NextWaveLabel.Size = UDim2.fromScale(1, 1)
+		NextWaveLabel.Font = Enum.Font.GothamBlack
+		NextWaveLabel.TextWrapped = true
+		NextWaveLabel.TextScaled = true
+		NextWaveLabel.TextColor3 = GW2.TextPrimary
+		NextWaveLabel.Text = "Vague suivante (+10 % de pièces d’or)"
+		NextWaveLabel.ZIndex = 17
+		NextWaveLabel.Parent = NextWaveContent
+	end
+	local nextWaveTextConstraint = Instance.new("UITextSizeConstraint")
+	nextWaveTextConstraint.MinTextSize = 10
+	nextWaveTextConstraint.MaxTextSize = 14
+	nextWaveTextConstraint.Parent = NextWaveLabel
+	addTextOutline(NextWaveLabel, 1.5, Color3.fromRGB(16, 62, 22), 0.14)
+	ScreenGui:SetAttribute("NextWaveButtonBottomY", 0)
+
+	ui.TopBar = TopBar
+	ui.topBarLeafLeft = topBarLeafLeft
+	ui.topBarLeafRight = topBarLeafRight
+	ui.topBarPadding = topBarPadding
+	ui.topBarLayout = topBarLayout
+	ui.CashBadge = CashBadge
+	ui.CashLabel = CashLabel
+	ui.cashBadgeConstraint = cashBadgeConstraint
+	ui.CashOutline = CashOutline
+	ui.cashPulseScale = cashPulseScale
+	ui.HpBadge = HpBadge
+	ui.HpTrack = HpTrack
+	ui.HpFill = HpFill
+	ui.hpHeartIcon = hpHeartIcon
+	ui.HpLabel = HpLabel
+	ui.HpOutline = HpOutline
+	ui.StartWaveButton = StartWaveButton
+	ui.startWaveConstraint = startWaveConstraint
+	ui.startWaveContent = startWaveContent
+	ui.startWavePadding = startWavePadding
+	ui.startWaveIcon = startWaveIcon
+	ui.StartWaveLabel = StartWaveLabel
+	ui.StartWaveTextConstraint = StartWaveTextConstraint
+	ui.StartWaveOutline = StartWaveOutline
+	ui.startWaveCompactGradient = startWaveCompactGradient
+	ui.startWaveCompactStroke = startWaveCompactStroke
+	ui.OrganPartsBadge = OrganPartsBadge
+	ui.OrganPartsLabel = OrganPartsLabel
+	ui.organBadgeConstraint = organBadgeConstraint
+	ui.OrganPartsOutline = OrganPartsOutline
+	ui.organPulseScale = organPulseScale
+	ui.WaveBadge = WaveBadge
+	ui.WaveLabel = WaveLabel
+	ui.MiniCompass = MiniCompass
+	ui.miniCompassConstraint = miniCompassConstraint
+	ui.miniCompassPadding = miniCompassPadding
+	ui.miniCompassGradient = miniCompassGradient
+	ui.miniCompassBorderStroke = miniCompassBorderStroke
+	ui.miniCompassColLayout = miniCompassColLayout
+	ui.MiniCompassTopRow = MiniCompassTopRow
+	ui.MiniCompassLabel = MiniCompassLabel
+	ui.miniCompassLblTextConstraint = miniCompassLblTextConstraint
+	ui.MiniCompassRewardBadge = MiniCompassRewardBadge
+	ui.miniCompassRewardStroke = miniCompassRewardStroke
+	ui.MiniCompassRewardLabel = MiniCompassRewardLabel
+	ui.MiniCompassProgressFill = MiniCompassProgressFill
+	ui.RightHudStack = RightHudStack
+	ui.NextWaveButton = NextWaveButton
+	ui.nextWaveCompactGrad = nextWaveCompactGrad
+	ui.nextWaveCompactStroke = nextWaveCompactStroke
+	ui.nextWaveHighlight = nextWaveHighlight
+	ui.NextWaveLabel = NextWaveLabel
+	ui.nextWaveTextConstraint = nextWaveTextConstraint
+end
+
+local function buildLeftAndMenuSection(
+	ui: { [string]: any },
+	ScreenGui: ScreenGui,
+	rootTrove: any,
+	UIHelpers: any,
+	UISkinHelper: any,
+	UIThemeAssets: any,
+	GW2: GW2Palette,
+	callbacks: HudCallbacks,
+	menuToggleListeners: { (boolean) -> () },
+	menuState: {
+		isMenuDrawerOpen: boolean,
+		lastQuestsGoldState: boolean,
+		lastAutoWaveVariant: string,
+	}
+)
 	-- ========================================================================
 	-- 2. COLONNE GAUCHE : 3 TUILES ARDOISE UNIFIÉES (`Slot_GW2_Slate`)
 	-- ========================================================================
@@ -749,12 +1383,14 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 	LeftActionColumn.Parent = ScreenGui
 	rootTrove:Add(LeftActionColumn)
 
-	local leftActionLayout = Instance.new("UIListLayout")
-	leftActionLayout.FillDirection = Enum.FillDirection.Vertical
-	leftActionLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	leftActionLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
-	leftActionLayout.Padding = UDim.new(0, 6)
-	leftActionLayout.Parent = LeftActionColumn
+	do
+		local leftActionLayout = Instance.new("UIListLayout")
+		leftActionLayout.FillDirection = Enum.FillDirection.Vertical
+		leftActionLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		leftActionLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+		leftActionLayout.Padding = UDim.new(0, 4)
+		leftActionLayout.Parent = LeftActionColumn
+	end
 
 	local function createLeftActionTile(
 		name: string,
@@ -808,6 +1444,40 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 
 	local MachineButton, MachineLabel, MachineLabelOutline = createLeftActionTile("MachineButton", 1, "Labo", "Labo")
 
+	-- Décalage vers le haut de l'icône (26×26 à Y=4) et du libellé pour mettre la barre Labo en valeur
+	do
+		local machineIcon = MachineButton:FindFirstChild("ActionIcon")
+		if machineIcon and machineIcon:IsA("GuiObject") then
+			machineIcon.Size = UDim2.fromOffset(26, 26)
+			machineIcon.Position = UDim2.new(0.5, 0, 0, 4)
+		end
+	end
+	MachineLabel.Position = UDim2.new(0.5, 0, 1, -15)
+	MachineLabel.Size = UDim2.new(1, -6, 0, 14)
+
+	local LaboProgressFill = Instance.new("Frame")
+	do
+		local LaboProgressTrack = Instance.new("Frame")
+		LaboProgressTrack.Name = "LaboProgressTrack"
+		LaboProgressTrack.AnchorPoint = Vector2.new(0.5, 1)
+		LaboProgressTrack.Position = UDim2.new(0.5, 0, 1, -5)
+		LaboProgressTrack.Size = UDim2.new(1, -12, 0, 6)
+		LaboProgressTrack.BackgroundColor3 = Color3.fromRGB(13, 22, 34) -- #0D1622
+		LaboProgressTrack.BorderSizePixel = 0
+		LaboProgressTrack.ClipsDescendants = true
+		LaboProgressTrack.ZIndex = 14
+		LaboProgressTrack.Parent = MachineButton
+		UIHelpers.addCorner(LaboProgressTrack, 3)
+
+		LaboProgressFill.Name = "LaboProgressFill"
+		LaboProgressFill.Size = UDim2.fromScale(0.08, 1)
+		LaboProgressFill.BackgroundColor3 = Color3.fromRGB(255, 216, 89) -- #FFD859
+		LaboProgressFill.BorderSizePixel = 0
+		LaboProgressFill.ZIndex = 15
+		LaboProgressFill.Parent = LaboProgressTrack
+		UIHelpers.addCorner(LaboProgressFill, 3)
+	end
+
 	-- Pastille GW2 `LaboBadge` (`⚙️`) sur `MachineButton` dès `organParts >= 1`
 	local LaboBadge = Instance.new("Frame")
 	LaboBadge.Name = "LaboBadge"
@@ -832,7 +1502,7 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 	LaboBadgeText.ZIndex = 17
 	LaboBadgeText.Parent = LaboBadge
 
-	local ShopButton = createLeftActionTile("ShopButton", 2, "Boutique", "Shop")
+	local ShopButton, ShopLabel, ShopLabelOutline = createLeftActionTile("ShopButton", 2, "Boutique", "Shop")
 	local RetentionButton, RetentionLabel, RetentionLabelOutline =
 		createLeftActionTile("RetentionButton", 3, "Bonus", "Bonus")
 
@@ -850,35 +1520,38 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 	MovePlantButton.Parent = LeftNavColumn
 	UISkinHelper.ApplyButtonSkin(MovePlantButton, "Slate", { sliceScale = 0.34 })
 
-	local MovePlantContent = Instance.new("Frame")
-	MovePlantContent.Name = "Content"
-	MovePlantContent.BackgroundTransparency = 1
-	MovePlantContent.Size = UDim2.fromScale(1, 1)
-	MovePlantContent.ZIndex = 12
-	MovePlantContent.Parent = MovePlantButton
-	UIHelpers.addPadding(MovePlantContent, 2, 6, 2, 6)
-
 	local MovePlantLabel = Instance.new("TextLabel")
-	MovePlantLabel.Name = "Label"
-	MovePlantLabel.BackgroundTransparency = 1
-	MovePlantLabel.Size = UDim2.fromScale(1, 1)
-	MovePlantLabel.Font = Enum.Font.GothamBlack
-	MovePlantLabel.TextScaled = true
-	MovePlantLabel.TextWrapped = true
-	MovePlantLabel.TextColor3 = GW2.TextPrimary
-	MovePlantLabel.Text = "🔄 Déplacer (1 gratuit)"
-	MovePlantLabel.ZIndex = 13
-	MovePlantLabel.Parent = MovePlantContent
-	local moveTextConstraint = Instance.new("UITextSizeConstraint")
-	moveTextConstraint.MinTextSize = 8
-	moveTextConstraint.MaxTextSize = 12
-	moveTextConstraint.Parent = MovePlantLabel
+	do
+		local MovePlantContent = Instance.new("Frame")
+		MovePlantContent.Name = "Content"
+		MovePlantContent.BackgroundTransparency = 1
+		MovePlantContent.Size = UDim2.fromScale(1, 1)
+		MovePlantContent.ZIndex = 12
+		MovePlantContent.Parent = MovePlantButton
+		UIHelpers.addPadding(MovePlantContent, 2, 6, 2, 6)
+
+		MovePlantLabel.Name = "Label"
+		MovePlantLabel.BackgroundTransparency = 1
+		MovePlantLabel.Size = UDim2.fromScale(1, 1)
+		MovePlantLabel.Font = Enum.Font.GothamBlack
+		MovePlantLabel.TextScaled = true
+		MovePlantLabel.TextWrapped = true
+		MovePlantLabel.TextColor3 = GW2.TextPrimary
+		MovePlantLabel.Text = "🔄 Déplacer (1 gratuit)"
+		MovePlantLabel.ZIndex = 13
+		MovePlantLabel.Parent = MovePlantContent
+
+		local moveTextConstraint = Instance.new("UITextSizeConstraint")
+		moveTextConstraint.MinTextSize = 10
+		moveTextConstraint.MaxTextSize = 14
+		moveTextConstraint.Parent = MovePlantLabel
+	end
 	local MovePlantOutline = addTextOutline(MovePlantLabel, 1.3, GW2.InkOutline, 0.2)
 
-	-- Pilule GW2 Coup de Jus / Survoltage 4 s (`JuiceBoostBtn`, jauge 0–100 %, actif en vague)
+	-- Pilule GW2 Coup de Jus / Survoltage 4 s (`JuiceBoostBtn`, LayoutOrder 4 dans RightHudStack sur mobile)
 	local JuiceBoostBtn = Instance.new("TextButton")
 	JuiceBoostBtn.Name = "JuiceBoostBtn"
-	JuiceBoostBtn.LayoutOrder = 5
+	JuiceBoostBtn.LayoutOrder = 4
 	JuiceBoostBtn.Size = UDim2.fromOffset(138, 40)
 	JuiceBoostBtn.AutoButtonColor = false
 	JuiceBoostBtn.Text = ""
@@ -889,50 +1562,78 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 	JuiceBoostBtn.Parent = LeftNavColumn
 	UISkinHelper.ApplyButtonSkin(JuiceBoostBtn, "Muted", { sliceScale = 0.34 })
 
-	local JuiceGaugeBg = Instance.new("Frame")
-	JuiceGaugeBg.Name = "GaugeBg"
-	JuiceGaugeBg.AnchorPoint = Vector2.new(0, 1)
-	JuiceGaugeBg.Position = UDim2.new(0, 6, 1, -4)
-	JuiceGaugeBg.Size = UDim2.new(1, -12, 0, 5)
-	JuiceGaugeBg.BackgroundColor3 = GW2.SlateDeep
-	JuiceGaugeBg.BorderSizePixel = 0
-	JuiceGaugeBg.ZIndex = 12
-	JuiceGaugeBg.Parent = JuiceBoostBtn
-	UIHelpers.addCorner(JuiceGaugeBg, 3)
+	local juiceCompactGrad = Instance.new("UIGradient")
+	juiceCompactGrad.Name = "CandidatAJuiceGradient"
+	juiceCompactGrad.Rotation = 90
+	juiceCompactGrad.Color = ColorSequence.new(Color3.fromRGB(42, 64, 88), Color3.fromRGB(23, 37, 51))
+	juiceCompactGrad.Enabled = false
+	juiceCompactGrad.Parent = JuiceBoostBtn
+
+	do
+		local juiceCompactCorner = Instance.new("UICorner")
+		juiceCompactCorner.Name = "CandidatACorner"
+		juiceCompactCorner.CornerRadius = UDim.new(0, 10)
+		juiceCompactCorner.Parent = JuiceBoostBtn
+	end
+
+	local juiceCompactStroke = Instance.new("UIStroke")
+	juiceCompactStroke.Name = "CandidatAStroke"
+	juiceCompactStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	juiceCompactStroke.Color = Color3.fromRGB(13, 22, 34)
+	juiceCompactStroke.Thickness = 2
+	juiceCompactStroke.Enabled = false
+	juiceCompactStroke.Parent = JuiceBoostBtn
 
 	local JuiceGaugeFill = Instance.new("Frame")
-	JuiceGaugeFill.Name = "GaugeFill"
-	JuiceGaugeFill.Size = UDim2.fromScale(0, 1)
-	JuiceGaugeFill.BackgroundColor3 = GW2.GoldBg
-	JuiceGaugeFill.BorderSizePixel = 0
-	JuiceGaugeFill.ZIndex = 13
-	JuiceGaugeFill.Parent = JuiceGaugeBg
-	UIHelpers.addCorner(JuiceGaugeFill, 3)
+	do
+		local JuiceGaugeBg = Instance.new("Frame")
+		JuiceGaugeBg.Name = "GaugeBg"
+		JuiceGaugeBg.AnchorPoint = Vector2.new(0, 1)
+		JuiceGaugeBg.Position = UDim2.new(0, 6, 1, -5)
+		JuiceGaugeBg.Size = UDim2.new(1, -12, 0, 6)
+		JuiceGaugeBg.BackgroundColor3 = Color3.fromRGB(13, 22, 34) -- #0D1622
+		JuiceGaugeBg.BorderSizePixel = 0
+		JuiceGaugeBg.ClipsDescendants = true
+		JuiceGaugeBg.ZIndex = 12
+		JuiceGaugeBg.Parent = JuiceBoostBtn
+		UIHelpers.addCorner(JuiceGaugeBg, 3)
 
-	local JuiceBoostContent = Instance.new("Frame")
-	JuiceBoostContent.Name = "Content"
-	JuiceBoostContent.BackgroundTransparency = 1
-	JuiceBoostContent.Size = UDim2.new(1, 0, 1, -7)
-	JuiceBoostContent.ZIndex = 12
-	JuiceBoostContent.Parent = JuiceBoostBtn
-	UIHelpers.addPadding(JuiceBoostContent, 2, 6, 1, 6)
+		JuiceGaugeFill.Name = "GaugeFill"
+		JuiceGaugeFill.Size = UDim2.fromScale(0, 1)
+		JuiceGaugeFill.BackgroundColor3 = Color3.fromRGB(255, 224, 85) -- #FFE055
+		JuiceGaugeFill.BorderSizePixel = 0
+		JuiceGaugeFill.ZIndex = 13
+		JuiceGaugeFill.Parent = JuiceGaugeBg
+		UIHelpers.addCorner(JuiceGaugeFill, 3)
+	end
 
 	local JuiceBoostLabel = Instance.new("TextLabel")
-	JuiceBoostLabel.Name = "Label"
-	JuiceBoostLabel.BackgroundTransparency = 1
-	JuiceBoostLabel.Size = UDim2.fromScale(1, 1)
-	JuiceBoostLabel.Font = Enum.Font.GothamBlack
-	JuiceBoostLabel.TextScaled = true
-	JuiceBoostLabel.TextWrapped = true
-	JuiceBoostLabel.TextColor3 = GW2.TextMuted
-	JuiceBoostLabel.Text = "⚡ Jus 0%"
-	JuiceBoostLabel.ZIndex = 13
-	JuiceBoostLabel.Parent = JuiceBoostContent
-	local juiceTextConstraint = Instance.new("UITextSizeConstraint")
-	juiceTextConstraint.MinTextSize = 8
-	juiceTextConstraint.MaxTextSize = 12
-	juiceTextConstraint.Parent = JuiceBoostLabel
-	local JuiceBoostOutline = addTextOutline(JuiceBoostLabel, 1.3, GW2.InkOutline, 0.2)
+	do
+		local JuiceBoostContent = Instance.new("Frame")
+		JuiceBoostContent.Name = "Content"
+		JuiceBoostContent.BackgroundTransparency = 1
+		JuiceBoostContent.Size = UDim2.new(1, 0, 1, -11)
+		JuiceBoostContent.ZIndex = 12
+		JuiceBoostContent.Parent = JuiceBoostBtn
+		UIHelpers.addPadding(JuiceBoostContent, 2, 6, 1, 6)
+
+		JuiceBoostLabel.Name = "Label"
+		JuiceBoostLabel.BackgroundTransparency = 1
+		JuiceBoostLabel.Size = UDim2.fromScale(1, 1)
+		JuiceBoostLabel.Font = Enum.Font.GothamBlack
+		JuiceBoostLabel.TextScaled = true
+		JuiceBoostLabel.TextWrapped = true
+		JuiceBoostLabel.TextColor3 = Color3.fromRGB(255, 224, 85)
+		JuiceBoostLabel.Text = "⚡ JUS 0%"
+		JuiceBoostLabel.ZIndex = 13
+		JuiceBoostLabel.Parent = JuiceBoostContent
+
+		local juiceTextConstraint = Instance.new("UITextSizeConstraint")
+		juiceTextConstraint.MinTextSize = 9
+		juiceTextConstraint.MaxTextSize = 14
+		juiceTextConstraint.Parent = JuiceBoostLabel
+	end
+	local JuiceBoostOutline = addTextOutline(JuiceBoostLabel, 2.0, Color3.fromRGB(13, 22, 34), 0.04)
 
 	-- Pastille rouge propre bien contenue dans le coin haut-droit du bouton Bonus
 	local RetentionBadge = Instance.new("Frame")
@@ -1068,10 +1769,10 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 
 	local function setMenuDrawerOpen(openState: boolean)
 		local nextOpen = openState == true
-		if isMenuDrawerOpen == nextOpen then
+		if menuState.isMenuDrawerOpen == nextOpen then
 			return
 		end
-		isMenuDrawerOpen = nextOpen
+		menuState.isMenuDrawerOpen = nextOpen
 		MenuDrawer.Visible = nextOpen
 		UISkinHelper.ApplySlotSkin(MenuButton, nextOpen, { sliceScale = 0.36 })
 		notifyMenuDrawerListeners(nextOpen)
@@ -1083,7 +1784,7 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 
 	rootTrove:Connect(MenuButton.MouseButton1Click, function()
 		AudioManager.PlayUI("Click")
-		setMenuDrawerOpen(not isMenuDrawerOpen)
+		setMenuDrawerOpen(not menuState.isMenuDrawerOpen)
 	end)
 
 	-- Applique la variante ardoise mat / or actif / discret sur une ligne du tiroir
@@ -1168,183 +1869,246 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		return btn, lbl, outline
 	end
 
-	local QuestsButton, QuestsRowLabel, QuestsRowOutline = createDrawerRow("QuestsButton", 1, "Quêtes", "Quetes")
+	local AutoWaveButton: TextButton, AutoWaveRowLabel: TextLabel, AutoWaveRowOutline: UIStroke
+	local setSettingsAttention: (show: boolean) -> ()
+	do
+		local QuestsButton, QuestsRowLabel, QuestsRowOutline = createDrawerRow("QuestsButton", 1, "Quêtes", "Quetes")
 
-	-- Pastille compteur Quêtes bien contenue à droite à l'intérieur du bouton
-	local DrawerQuestsPill = Instance.new("Frame")
-	DrawerQuestsPill.Name = "DrawerQuestsPill"
-	DrawerQuestsPill.AnchorPoint = Vector2.new(1, 0.5)
-	DrawerQuestsPill.Position = UDim2.new(1, -8, 0.5, 0)
-	DrawerQuestsPill.Size = UDim2.fromOffset(22, 20)
-	DrawerQuestsPill.BackgroundColor3 = GW2.RedBg
-	DrawerQuestsPill.Visible = false
-	DrawerQuestsPill.ZIndex = 21
-	DrawerQuestsPill.Parent = QuestsButton
-	UIHelpers.addCorner(DrawerQuestsPill, 10)
-	UIHelpers.addStroke(DrawerQuestsPill, GW2.TextPrimary, 1.4)
+		-- Pastille compteur Quêtes bien contenue à droite à l'intérieur du bouton
+		local DrawerQuestsPill = Instance.new("Frame")
+		DrawerQuestsPill.Name = "DrawerQuestsPill"
+		DrawerQuestsPill.AnchorPoint = Vector2.new(1, 0.5)
+		DrawerQuestsPill.Position = UDim2.new(1, -8, 0.5, 0)
+		DrawerQuestsPill.Size = UDim2.fromOffset(22, 20)
+		DrawerQuestsPill.BackgroundColor3 = GW2.RedBg
+		DrawerQuestsPill.Visible = false
+		DrawerQuestsPill.ZIndex = 21
+		DrawerQuestsPill.Parent = QuestsButton
+		UIHelpers.addCorner(DrawerQuestsPill, 10)
+		UIHelpers.addStroke(DrawerQuestsPill, GW2.TextPrimary, 1.4)
 
-	local DrawerQuestsPillCount = Instance.new("TextLabel")
-	DrawerQuestsPillCount.Name = "Count"
-	DrawerQuestsPillCount.BackgroundTransparency = 1
-	DrawerQuestsPillCount.Size = UDim2.fromScale(1, 1)
-	DrawerQuestsPillCount.Font = Enum.Font.GothamBlack
-	DrawerQuestsPillCount.TextSize = 10
-	DrawerQuestsPillCount.TextColor3 = GW2.TextPrimary
-	DrawerQuestsPillCount.Text = "1"
-	DrawerQuestsPillCount.ZIndex = 22
-	DrawerQuestsPillCount.Parent = DrawerQuestsPill
+		local DrawerQuestsPillCount = Instance.new("TextLabel")
+		DrawerQuestsPillCount.Name = "Count"
+		DrawerQuestsPillCount.BackgroundTransparency = 1
+		DrawerQuestsPillCount.Size = UDim2.fromScale(1, 1)
+		DrawerQuestsPillCount.Font = Enum.Font.GothamBlack
+		DrawerQuestsPillCount.TextSize = 10
+		DrawerQuestsPillCount.TextColor3 = GW2.TextPrimary
+		DrawerQuestsPillCount.Text = "1"
+		DrawerQuestsPillCount.ZIndex = 22
+		DrawerQuestsPillCount.Parent = DrawerQuestsPill
 
-	-- Passe la ligne `Quêtes` en or GW2 dès qu'une récompense est prête à réclamer
-	local function syncDrawerQuestsState()
-		local hasNotif = QuestsBadge.Visible
-		DrawerQuestsPill.Visible = hasNotif
-		DrawerQuestsPillCount.Text = QuestsBadgeCount.Text
-		if hasNotif ~= lastQuestsGoldState then
-			lastQuestsGoldState = hasNotif
-			applyDrawerRowStyle(QuestsButton, QuestsRowLabel, QuestsRowOutline, if hasNotif then "Gold" else "Slate")
+		-- Passe la ligne `Quêtes` en or GW2 dès qu'une récompense est prête à réclamer
+		local function syncDrawerQuestsState()
+			local hasNotif = QuestsBadge.Visible
+			DrawerQuestsPill.Visible = hasNotif
+			DrawerQuestsPillCount.Text = QuestsBadgeCount.Text
+			if hasNotif ~= menuState.lastQuestsGoldState then
+				menuState.lastQuestsGoldState = hasNotif
+				applyDrawerRowStyle(
+					QuestsButton,
+					QuestsRowLabel,
+					QuestsRowOutline,
+					if hasNotif then "Gold" else "Slate"
+				)
+			end
 		end
-	end
-	rootTrove:Connect(QuestsBadge:GetPropertyChangedSignal("Visible"), syncDrawerQuestsState)
-	rootTrove:Connect(QuestsBadgeCount:GetPropertyChangedSignal("Text"), syncDrawerQuestsState)
+		rootTrove:Connect(QuestsBadge:GetPropertyChangedSignal("Visible"), syncDrawerQuestsState)
+		rootTrove:Connect(QuestsBadgeCount:GetPropertyChangedSignal("Text"), syncDrawerQuestsState)
 
-	local CodexButton = createDrawerRow("CodexButton", 2, "Codex", "Codex")
-	local LeaderboardButton = createDrawerRow("LeaderboardButton", 3, "Top", "Top")
-	local StealArenaButton = createDrawerRow("StealArenaButton", 4, "Arène", "Arene")
-	local WeedsButton = createDrawerRow("WeedsButton", 5, "Herbes", "Herbes")
-	local GardenButton = createDrawerRow("GardenButton", 6, "Jardin", "Jardin")
-	local AutoWaveButton, AutoWaveRowLabel, AutoWaveRowOutline =
-		createDrawerRow("AutoWaveButton", 7, "Auto (V3)", "AutoWave")
-	applyDrawerRowStyle(AutoWaveButton, AutoWaveRowLabel, AutoWaveRowOutline, "Muted")
-	lastAutoWaveVariant = "Muted"
+		local CodexButton = createDrawerRow("CodexButton", 2, "Codex", "Codex")
+		local LeaderboardButton = createDrawerRow("LeaderboardButton", 3, "Top", "Top")
+		local StealArenaButton = createDrawerRow("StealArenaButton", 4, "Arène", "Arene")
+		local WeedsButton = createDrawerRow("WeedsButton", 5, "Herbes", "Herbes")
+		local GardenButton = createDrawerRow("GardenButton", 6, "Jardin", "Jardin")
+		AutoWaveButton, AutoWaveRowLabel, AutoWaveRowOutline =
+			createDrawerRow("AutoWaveButton", 7, "Auto (V3)", "AutoWave")
+		applyDrawerRowStyle(AutoWaveButton, AutoWaveRowLabel, AutoWaveRowOutline, "Muted")
+		menuState.lastAutoWaveVariant = "Muted"
 
-	local SettingsButton, SettingsRowLabel, SettingsRowOutline =
-		createDrawerRow("SettingsButton", 8, "Paramètres", "Settings")
+		local SettingsButton, SettingsRowLabel, SettingsRowOutline =
+			createDrawerRow("SettingsButton", 8, "Paramètres", "Settings")
 
-	local SettingsAttentionPill = Instance.new("Frame")
-	SettingsAttentionPill.Name = "SettingsAttentionPill"
-	SettingsAttentionPill.AnchorPoint = Vector2.new(1, 0.5)
-	SettingsAttentionPill.Position = UDim2.new(1, -8, 0.5, 0)
-	SettingsAttentionPill.Size = UDim2.fromOffset(20, 18)
-	SettingsAttentionPill.BackgroundColor3 = GW2.GoldBg
-	SettingsAttentionPill.Visible = false
-	SettingsAttentionPill.ZIndex = 21
-	SettingsAttentionPill.Parent = SettingsButton
-	UIHelpers.addCorner(SettingsAttentionPill, 9)
-	UIHelpers.addStroke(SettingsAttentionPill, GW2.InkOutline, 1.4)
+		local SettingsAttentionPill = Instance.new("Frame")
+		SettingsAttentionPill.Name = "SettingsAttentionPill"
+		SettingsAttentionPill.AnchorPoint = Vector2.new(1, 0.5)
+		SettingsAttentionPill.Position = UDim2.new(1, -8, 0.5, 0)
+		SettingsAttentionPill.Size = UDim2.fromOffset(20, 18)
+		SettingsAttentionPill.BackgroundColor3 = GW2.GoldBg
+		SettingsAttentionPill.Visible = false
+		SettingsAttentionPill.ZIndex = 21
+		SettingsAttentionPill.Parent = SettingsButton
+		UIHelpers.addCorner(SettingsAttentionPill, 9)
+		UIHelpers.addStroke(SettingsAttentionPill, GW2.InkOutline, 1.4)
 
-	local SettingsAttentionText = Instance.new("TextLabel")
-	SettingsAttentionText.Name = "Mark"
-	SettingsAttentionText.BackgroundTransparency = 1
-	SettingsAttentionText.Size = UDim2.fromScale(1, 1)
-	SettingsAttentionText.Font = Enum.Font.GothamBlack
-	SettingsAttentionText.TextSize = 11
-	SettingsAttentionText.TextColor3 = GW2.TextOnGold
-	SettingsAttentionText.Text = "!"
-	SettingsAttentionText.ZIndex = 22
-	SettingsAttentionText.Parent = SettingsAttentionPill
-
-	local function setSettingsAttention(show: boolean)
-		local shouldShow = show == true
-		SettingsAttentionDot.Visible = shouldShow
-		SettingsAttentionPill.Visible = shouldShow
-		applyDrawerRowStyle(
-			SettingsButton,
-			SettingsRowLabel,
-			SettingsRowOutline,
-			if shouldShow then "Gold" else "Slate"
-		)
-	end
-
-	-- Bouton discret de test A/B du skin PNG RGBA réservé exclusivement à Roblox Studio
-	if RunService:IsStudio() then
-		local SkinToggleButton, SkinRowLabel, SkinRowOutline =
-			createDrawerRow("SkinToggleButton", 9, "Skin: ON", "OrganParts")
-		local function refreshSkinToggleBtn(enabled: boolean)
-			SkinRowLabel.Text = if enabled then "Skin: ON" else "Skin: OFF"
-			applyDrawerRowStyle(SkinToggleButton, SkinRowLabel, SkinRowOutline, if enabled then "Slate" else "Muted")
+		do
+			local SettingsAttentionText = Instance.new("TextLabel")
+			SettingsAttentionText.Name = "Mark"
+			SettingsAttentionText.BackgroundTransparency = 1
+			SettingsAttentionText.Size = UDim2.fromScale(1, 1)
+			SettingsAttentionText.Font = Enum.Font.GothamBlack
+			SettingsAttentionText.TextSize = 11
+			SettingsAttentionText.TextColor3 = GW2.TextOnGold
+			SettingsAttentionText.Text = "!"
+			SettingsAttentionText.ZIndex = 22
+			SettingsAttentionText.Parent = SettingsAttentionPill
 		end
-		refreshSkinToggleBtn(UIThemeAssets.IsSkinEnabled())
-		rootTrove:Connect(SkinToggleButton.MouseButton1Click, function()
+
+		setSettingsAttention = function(show: boolean)
+			local shouldShow = show == true
+			SettingsAttentionDot.Visible = shouldShow
+			SettingsAttentionPill.Visible = shouldShow
+			applyDrawerRowStyle(
+				SettingsButton,
+				SettingsRowLabel,
+				SettingsRowOutline,
+				if shouldShow then "Gold" else "Slate"
+			)
+		end
+
+		-- Bouton discret de test A/B du skin PNG RGBA réservé exclusivement à Roblox Studio
+		if RunService:IsStudio() then
+			local SkinToggleButton, SkinRowLabel, SkinRowOutline =
+				createDrawerRow("SkinToggleButton", 9, "Skin: ON", "OrganParts")
+			local function refreshSkinToggleBtn(enabled: boolean)
+				SkinRowLabel.Text = if enabled then "Skin: ON" else "Skin: OFF"
+				applyDrawerRowStyle(
+					SkinToggleButton,
+					SkinRowLabel,
+					SkinRowOutline,
+					if enabled then "Slate" else "Muted"
+				)
+			end
+			refreshSkinToggleBtn(UIThemeAssets.IsSkinEnabled())
+			rootTrove:Connect(SkinToggleButton.MouseButton1Click, function()
+				AudioManager.PlayUI("Click")
+				UIThemeAssets.SetSkinEnabled(not UIThemeAssets.IsSkinEnabled())
+			end)
+			local unsubSkin = UIThemeAssets.OnSkinToggleChanged(refreshSkinToggleBtn)
+			rootTrove:Add(unsubSkin)
+		end
+
+		-- Câblage des actions (chaque clic ferme automatiquement le tiroir `MenuDrawer`)
+		rootTrove:Connect(MachineButton.MouseButton1Click, function()
 			AudioManager.PlayUI("Click")
-			UIThemeAssets.SetSkinEnabled(not UIThemeAssets.IsSkinEnabled())
+			closeMenuDrawer()
+			callbacks.OnToggleMachine()
 		end)
-		local unsubSkin = UIThemeAssets.OnSkinToggleChanged(refreshSkinToggleBtn)
-		rootTrove:Add(unsubSkin)
+		rootTrove:Connect(ShopButton.MouseButton1Click, function()
+			AudioManager.PlayUI("Click")
+			closeMenuDrawer()
+			callbacks.OnToggleShop()
+		end)
+		rootTrove:Connect(RetentionButton.MouseButton1Click, function()
+			AudioManager.PlayUI("Click")
+			closeMenuDrawer()
+			callbacks.OnToggleRetention()
+		end)
+		rootTrove:Connect(MovePlantButton.MouseButton1Click, function()
+			AudioManager.PlayUI("Click")
+			closeMenuDrawer()
+			if callbacks.OnToggleMoveMode then
+				callbacks.OnToggleMoveMode()
+			end
+		end)
+		rootTrove:Connect(JuiceBoostBtn.MouseButton1Click, function()
+			AudioManager.PlayUI("Click")
+			closeMenuDrawer()
+			if callbacks.OnToggleJuiceAim then
+				callbacks.OnToggleJuiceAim()
+			end
+		end)
+		rootTrove:Connect(QuestsButton.MouseButton1Click, function()
+			AudioManager.PlayUI("Click")
+			closeMenuDrawer()
+			callbacks.OnToggleQuests()
+		end)
+		rootTrove:Connect(CodexButton.MouseButton1Click, function()
+			AudioManager.PlayUI("Click")
+			closeMenuDrawer()
+			callbacks.OnToggleCodex()
+		end)
+		rootTrove:Connect(LeaderboardButton.MouseButton1Click, function()
+			AudioManager.PlayUI("Click")
+			closeMenuDrawer()
+			callbacks.OnToggleLeaderboard()
+		end)
+		rootTrove:Connect(StealArenaButton.MouseButton1Click, function()
+			AudioManager.PlayUI("Click")
+			closeMenuDrawer()
+			callbacks.OnTeleportStealArena()
+		end)
+		rootTrove:Connect(WeedsButton.MouseButton1Click, function()
+			AudioManager.PlayUI("Click")
+			closeMenuDrawer()
+			callbacks.OnTeleportWeeds()
+		end)
+		rootTrove:Connect(GardenButton.MouseButton1Click, function()
+			AudioManager.PlayUI("Click")
+			closeMenuDrawer()
+			callbacks.OnTeleportGarden()
+		end)
+		rootTrove:Connect(AutoWaveButton.MouseButton1Click, function()
+			AudioManager.PlayUI("Click")
+			closeMenuDrawer()
+			callbacks.OnToggleAutoWave()
+		end)
+		rootTrove:Connect(SettingsButton.MouseButton1Click, function()
+			AudioManager.PlayUI("Click")
+			closeMenuDrawer()
+			if callbacks.OnToggleSettings then
+				callbacks.OnToggleSettings()
+			end
+		end)
 	end
 
-	-- Câblage des actions (chaque clic ferme automatiquement le tiroir `MenuDrawer`)
-	rootTrove:Connect(MachineButton.MouseButton1Click, function()
-		AudioManager.PlayUI("Click")
-		closeMenuDrawer()
-		callbacks.OnToggleMachine()
-	end)
-	rootTrove:Connect(ShopButton.MouseButton1Click, function()
-		AudioManager.PlayUI("Click")
-		closeMenuDrawer()
-		callbacks.OnToggleShop()
-	end)
-	rootTrove:Connect(RetentionButton.MouseButton1Click, function()
-		AudioManager.PlayUI("Click")
-		closeMenuDrawer()
-		callbacks.OnToggleRetention()
-	end)
-	rootTrove:Connect(MovePlantButton.MouseButton1Click, function()
-		AudioManager.PlayUI("Click")
-		closeMenuDrawer()
-		if callbacks.OnToggleMoveMode then
-			callbacks.OnToggleMoveMode()
-		end
-	end)
-	rootTrove:Connect(JuiceBoostBtn.MouseButton1Click, function()
-		AudioManager.PlayUI("Click")
-		closeMenuDrawer()
-		if callbacks.OnToggleJuiceAim then
-			callbacks.OnToggleJuiceAim()
-		end
-	end)
-	rootTrove:Connect(QuestsButton.MouseButton1Click, function()
-		AudioManager.PlayUI("Click")
-		closeMenuDrawer()
-		callbacks.OnToggleQuests()
-	end)
-	rootTrove:Connect(CodexButton.MouseButton1Click, function()
-		AudioManager.PlayUI("Click")
-		closeMenuDrawer()
-		callbacks.OnToggleCodex()
-	end)
-	rootTrove:Connect(LeaderboardButton.MouseButton1Click, function()
-		AudioManager.PlayUI("Click")
-		closeMenuDrawer()
-		callbacks.OnToggleLeaderboard()
-	end)
-	rootTrove:Connect(StealArenaButton.MouseButton1Click, function()
-		AudioManager.PlayUI("Click")
-		closeMenuDrawer()
-		callbacks.OnTeleportStealArena()
-	end)
-	rootTrove:Connect(WeedsButton.MouseButton1Click, function()
-		AudioManager.PlayUI("Click")
-		closeMenuDrawer()
-		callbacks.OnTeleportWeeds()
-	end)
-	rootTrove:Connect(GardenButton.MouseButton1Click, function()
-		AudioManager.PlayUI("Click")
-		closeMenuDrawer()
-		callbacks.OnTeleportGarden()
-	end)
-	rootTrove:Connect(AutoWaveButton.MouseButton1Click, function()
-		AudioManager.PlayUI("Click")
-		closeMenuDrawer()
-		callbacks.OnToggleAutoWave()
-	end)
-	rootTrove:Connect(SettingsButton.MouseButton1Click, function()
-		AudioManager.PlayUI("Click")
-		closeMenuDrawer()
-		if callbacks.OnToggleSettings then
-			callbacks.OnToggleSettings()
-		end
-	end)
+	ui.LeftNavColumn = LeftNavColumn
+	ui.leftNavLayout = leftNavLayout
+	ui.LeftActionColumn = LeftActionColumn
+	ui.MachineButton = MachineButton
+	ui.MachineLabel = MachineLabel
+	ui.MachineLabelOutline = MachineLabelOutline
+	ui.LaboProgressFill = LaboProgressFill
+	ui.LaboBadge = LaboBadge
+	ui.LaboBadgeText = LaboBadgeText
+	ui.ShopButton = ShopButton
+	ui.ShopLabel = ShopLabel
+	ui.ShopLabelOutline = ShopLabelOutline
+	ui.RetentionButton = RetentionButton
+	ui.RetentionLabel = RetentionLabel
+	ui.RetentionLabelOutline = RetentionLabelOutline
+	ui.RetentionBadge = RetentionBadge
+	ui.RetentionBadgeCount = RetentionBadgeCount
+	ui.MovePlantButton = MovePlantButton
+	ui.MovePlantLabel = MovePlantLabel
+	ui.MovePlantOutline = MovePlantOutline
+	ui.JuiceBoostBtn = JuiceBoostBtn
+	ui.juiceCompactGrad = juiceCompactGrad
+	ui.juiceCompactStroke = juiceCompactStroke
+	ui.JuiceGaugeFill = JuiceGaugeFill
+	ui.JuiceBoostLabel = JuiceBoostLabel
+	ui.JuiceBoostOutline = JuiceBoostOutline
+	ui.MenuButton = MenuButton
+	ui.QuestsBadge = QuestsBadge
+	ui.MenuDrawer = MenuDrawer
+	ui.drawerLayout = drawerLayout
+	ui.drawerRowButtons = drawerRowButtons
+	ui.AutoWaveButton = AutoWaveButton
+	ui.AutoWaveRowLabel = AutoWaveRowLabel
+	ui.AutoWaveRowOutline = AutoWaveRowOutline
+	ui.closeMenuDrawer = closeMenuDrawer
+	ui.applyDrawerRowStyle = applyDrawerRowStyle
+	ui.setSettingsAttention = setSettingsAttention
+end
 
+local function buildHotbarStaticSection(
+	ui: { [string]: any },
+	ScreenGui: ScreenGui,
+	rootTrove: any,
+	UIHelpers: any,
+	UISkinHelper: any,
+	GW2: GW2Palette
+)
 	-- ========================================================================
 	-- 4. HOTBAR BAS-CENTRE GW2 + PANCARTE BOIS (`SeedInfoCard`) + FILTRES
 	-- ========================================================================
@@ -1373,14 +2137,14 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 	HotbarDock.Parent = HotbarWrapper
 	UISkinHelper.ApplyPanelSkin(HotbarDock, { sliceScale = 0.38 })
 
-	UISkinHelper.AttachCornerLeaves(HotbarDock, {
+	local hotbarLeafLeft = UISkinHelper.AttachCornerLeaves(HotbarDock, {
 		name = "HotbarLeafLeft",
 		position = UDim2.new(0, -6, 1, -14),
 		size = UDim2.fromOffset(32, 32),
 		rotation = -26,
 		zIndex = 9,
 	})
-	UISkinHelper.AttachCornerLeaves(HotbarDock, {
+	local hotbarLeafRight = UISkinHelper.AttachCornerLeaves(HotbarDock, {
 		name = "HotbarLeafRight",
 		position = UDim2.new(1, 6, 1, -14),
 		size = UDim2.fromOffset(32, 32),
@@ -1442,31 +2206,52 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 	HotbarToolsFrame.ZIndex = 12
 	HotbarToolsFrame.Parent = HotbarWrapper
 
-	local hotbarToolsLayout = Instance.new("UIListLayout")
-	hotbarToolsLayout.FillDirection = Enum.FillDirection.Horizontal
-	hotbarToolsLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	hotbarToolsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
-	hotbarToolsLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
-	hotbarToolsLayout.Padding = UDim.new(0, TOOL_SLOT_GAP)
-	hotbarToolsLayout.Parent = HotbarToolsFrame
+	do
+		local hotbarToolsLayout = Instance.new("UIListLayout")
+		hotbarToolsLayout.FillDirection = Enum.FillDirection.Horizontal
+		hotbarToolsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		hotbarToolsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+		hotbarToolsLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+		hotbarToolsLayout.Padding = UDim.new(0, TOOL_SLOT_GAP)
+		hotbarToolsLayout.Parent = HotbarToolsFrame
+	end
 
-	-- Pancarte bois contextuelle `SeedInfoCard` juste au-dessus de la Hotbar
+	-- Pilule ardoise Candidat A `SeedInfoCard` juste au-dessus de la Hotbar
 	local SeedInfoCard = Instance.new("Frame")
 	SeedInfoCard.Name = "SeedInfoCard"
 	SeedInfoCard.AnchorPoint = Vector2.new(0.5, 1)
 	SeedInfoCard.Position = UDim2.new(0.5, 0, 1, -118)
 	SeedInfoCard.AutomaticSize = Enum.AutomaticSize.X
 	SeedInfoCard.Size = UDim2.fromOffset(0, 34)
-	SeedInfoCard.BackgroundTransparency = 1
+	SeedInfoCard.BackgroundColor3 = Color3.new(1, 1, 1)
+	SeedInfoCard.BackgroundTransparency = 0.02
 	SeedInfoCard.ZIndex = 11
 	SeedInfoCard.Parent = ScreenGui
 	rootTrove:Add(SeedInfoCard)
-	UISkinHelper.ApplyWoodPlankSkin(SeedInfoCard, { sliceScale = 0.40 })
+	do
+		local seedGrad = Instance.new("UIGradient")
+		seedGrad.Name = "__CandidatASeedGrad"
+		seedGrad.Rotation = 90
+		seedGrad.Color = ColorSequence.new(Color3.fromRGB(43, 65, 88), Color3.fromRGB(21, 34, 49))
+		seedGrad.Parent = SeedInfoCard
+		local seedCorner = Instance.new("UICorner")
+		seedCorner.Name = "__CandidatASeedCorner"
+		seedCorner.CornerRadius = UDim.new(0, 10)
+		seedCorner.Parent = SeedInfoCard
+		local seedStroke = Instance.new("UIStroke")
+		seedStroke.Name = "__CandidatASeedStroke"
+		seedStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		seedStroke.Color = Color3.fromRGB(169, 189, 196)
+		seedStroke.Thickness = 1.8
+		seedStroke.Parent = SeedInfoCard
+	end
 
-	local seedInfoConstraint = Instance.new("UISizeConstraint")
-	seedInfoConstraint.MinSize = Vector2.new(148, 34)
-	seedInfoConstraint.MaxSize = Vector2.new(430, 34)
-	seedInfoConstraint.Parent = SeedInfoCard
+	do
+		local seedInfoConstraint = Instance.new("UISizeConstraint")
+		seedInfoConstraint.MinSize = Vector2.new(148, 34)
+		seedInfoConstraint.MaxSize = Vector2.new(500, 34)
+		seedInfoConstraint.Parent = SeedInfoCard
+	end
 
 	-- Conteneur interne paddé afin que `__UISkinBg` couvre 100 % de la pancarte bois
 	local SeedInfoContent = Instance.new("Frame")
@@ -1478,12 +2263,14 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 	SeedInfoContent.Parent = SeedInfoCard
 	UIHelpers.addPadding(SeedInfoContent, 0, 12, 0, 14)
 
-	local seedInfoLayout = Instance.new("UIListLayout")
-	seedInfoLayout.FillDirection = Enum.FillDirection.Horizontal
-	seedInfoLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	seedInfoLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-	seedInfoLayout.Padding = UDim.new(0, 8)
-	seedInfoLayout.Parent = SeedInfoContent
+	do
+		local seedInfoLayout = Instance.new("UIListLayout")
+		seedInfoLayout.FillDirection = Enum.FillDirection.Horizontal
+		seedInfoLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		seedInfoLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+		seedInfoLayout.Padding = UDim.new(0, 8)
+		seedInfoLayout.Parent = SeedInfoContent
+	end
 
 	local SeedInfoTitle = Instance.new("TextLabel")
 	SeedInfoTitle.Name = "Title"
@@ -1492,23 +2279,24 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 	SeedInfoTitle.AutomaticSize = Enum.AutomaticSize.X
 	SeedInfoTitle.Size = UDim2.fromScale(0, 1)
 	SeedInfoTitle.Font = Enum.Font.GothamBlack
-	SeedInfoTitle.TextSize = 13
+	SeedInfoTitle.TextSize = 14
 	SeedInfoTitle.TextXAlignment = Enum.TextXAlignment.Left
-	SeedInfoTitle.TextTruncate = Enum.TextTruncate.AtEnd
-	SeedInfoTitle.TextColor3 = GW2.WoodText
+	SeedInfoTitle.TextTruncate = Enum.TextTruncate.None
+	SeedInfoTitle.TextColor3 = Color3.new(1, 1, 1)
 	SeedInfoTitle.Text = "Tournesol Skibidi • 50 $"
 	SeedInfoTitle.ZIndex = 13
 	SeedInfoTitle.Parent = SeedInfoContent
+	addTextOutline(SeedInfoTitle, 2.0, Color3.fromRGB(13, 22, 34), 0.04)
 
 	local seedTitleConstraint = Instance.new("UISizeConstraint")
-	seedTitleConstraint.MaxSize = Vector2.new(296, 34)
+	seedTitleConstraint.MaxSize = Vector2.new(350, 34)
 	seedTitleConstraint.Parent = SeedInfoTitle
 
-	-- Bannière Thème Lot 4 propre à droite sur la pancarte bois (visible sur plantes/hybrides)
+	-- Bannière Thème Lot 4 élargie (118×24) pour afficher "BRAINROT" en entier sur PC
 	local SeedThemeBanner = Instance.new("Frame")
 	SeedThemeBanner.Name = "SeedThemeBanner"
 	SeedThemeBanner.LayoutOrder = 2
-	SeedThemeBanner.Size = UDim2.fromOffset(90, 22)
+	SeedThemeBanner.Size = UDim2.fromOffset(118, 24)
 	SeedThemeBanner.Visible = false
 	SeedThemeBanner.ZIndex = 13
 	SeedThemeBanner.Parent = SeedInfoContent
@@ -1526,25 +2314,150 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 	HotbarFilterBar.Parent = ScreenGui
 	rootTrove:Add(HotbarFilterBar)
 
-	local filterBarLayout = Instance.new("UIListLayout")
-	filterBarLayout.FillDirection = Enum.FillDirection.Horizontal
-	filterBarLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	filterBarLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	filterBarLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-	filterBarLayout.Padding = UDim.new(0, 6)
-	filterBarLayout.Parent = HotbarFilterBar
+	do
+		local filterBarLayout = Instance.new("UIListLayout")
+		filterBarLayout.FillDirection = Enum.FillDirection.Horizontal
+		filterBarLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		filterBarLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		filterBarLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+		filterBarLayout.Padding = UDim.new(0, 6)
+		filterBarLayout.Parent = HotbarFilterBar
+	end
 
-	local FILTER_DEFS: { { id: HotbarFilter, label: string, width: number } } = {
-		{ id = "All", label = "Tout", width = 62 },
-		{ id = "Seeds", label = "Graines", width = 76 },
-		{ id = "Hybrids", label = "Hybrides", width = 82 },
-		{ id = "Tools", label = "Outils", width = 68 },
-	}
 	local filterButtons: { [HotbarFilter]: TextButton } = {}
+
+	ui.HotbarWrapper = HotbarWrapper
+	ui.HotbarDock = HotbarDock
+	ui.hotbarLeafLeft = hotbarLeafLeft
+	ui.hotbarLeafRight = hotbarLeafRight
+	ui.HotbarFrame = HotbarFrame
+	ui.hotbarLayout = hotbarLayout
+	ui.HotbarDivider = HotbarDivider
+	ui.HotbarToolsFrame = HotbarToolsFrame
+	ui.SeedInfoCard = SeedInfoCard
+	ui.SeedInfoTitle = SeedInfoTitle
+	ui.seedTitleConstraint = seedTitleConstraint
+	ui.SeedThemeBanner = SeedThemeBanner
+	ui.HotbarFilterBar = HotbarFilterBar
+	ui.filterButtons = filterButtons
+end
+
+function HudLayoutController.Init(ctx: HudInitContext): HudController
+	local ScreenGui = ctx.ScreenGui
+	-- Active la zone sûre système tout en libérant le ciel en haut (style Pet Simulator 99 mobile)
+	ScreenGui.IgnoreGuiInset = true
+	pcall(function()
+		(ScreenGui :: any).ScreenInsets = (Enum :: any).ScreenInsets.DeviceSafeInsets
+	end)
+	local GameConfig = ctx.GameConfig
+	local GeneticsSystem = ctx.GeneticsSystem
+	local UIHelpers = ctx.UIHelpers
+	local UISkinHelper = ctx.UISkinHelper
+	local UIThemeAssets = ctx.UIThemeAssets
+	local GW2: GW2Palette = GW2Components.GetPalette(UIThemeAssets)
+	local callbacks = ctx.Callbacks
+
+	-- Trove racine du HUD + sous-Trove recyclé à chaque reconstruction des cartes Hotbar
+	local rootTrove = Trove.new()
+	local hotbarSlotsTrove = rootTrove:Extend()
+
+	local selectedSeedKey: string? = nil
+	local activeFilter: HotbarFilter = "All"
+	local hotbarEntries: { HotbarEntry } = {}
+	local hotbarSlotRefs: { [number]: SlotVisualRef } = {}
+	local hotbarSignature = ""
+	local totalOwnedItemsCount = 0
+
+	local menuToggleListeners: { (isOpen: boolean) -> () } = {}
+	local currentTutorialStage = 4
+	local currentHudScale = 1
+
+	-- Mémorisation des variantes actives pour éviter les ré-applications redondantes
+	local lastRetentionGoldState: boolean = false
+	local lastLaboGoldState: boolean = false
+
+	-- État du mode Déplacement gratuit inter-vagues, Coup de Jus 4s & Mini-Boussole & Cooldowns Hotbar
+	local isMoveModeActive = false
+	local isMoveModeHasSource = false
+	local lastFreeMovesRemaining = 0
+	local isJuiceAimActive = false
+	local lastJuiceGauge = 0
+	local lastJuiceWaveActive = false
+	local lastJuiceBtnVariant = ""
+	local miniCompassSuppressReasons: { [string]: boolean } = {}
+	local activeCooldowns: { [string]: { expiry: number, duration: number } } = {}
+
+	-- Suivi des boutons texte natifs (ex. filtres Hotbar) pour harmoniser le miroir `__UISkinText`
+	local trackedSkinnedTextButtons: { [TextButton]: boolean } = {}
+
+	local function syncSkinnedTextButtonStyle(btn: TextButton, useGoldInk: boolean)
+		trackedSkinnedTextButtons[btn] = useGoldInk
+		btn.TextColor3 = if useGoldInk then GW2.TextOnGold else GW2.TextPrimary
+		local mirror = btn:FindFirstChild("__UISkinText")
+		if mirror and mirror:IsA("TextLabel") then
+			mirror.TextColor3 = btn.TextColor3
+			local stroke = mirror:FindFirstChildOfClass("UIStroke")
+			if stroke then
+				if useGoldInk then
+					stroke.Enabled = false
+				else
+					stroke.Enabled = true
+					stroke.Color = GW2.InkOutline
+					stroke.Thickness = 1.4
+					stroke.Transparency = 0.2
+				end
+			end
+		end
+	end
+
+	-- Callback optionnel pour re-masquer le fond TopBar sur mobile compact après un toggle skin Studio
+	local syncTopBarCompactChrome: (() -> ())? = nil
+	local refreshJuiceBoostStyleHook: (() -> ())? = nil
+
+	-- Resynchronise les styles texte dès que le skin global est basculé ON/OFF
+	if UIThemeAssets and UIThemeAssets.OnSkinToggleChanged then
+		local unsubMirrorSync = UIThemeAssets.OnSkinToggleChanged(function()
+			for btn, isGoldInk in pairs(trackedSkinnedTextButtons) do
+				if btn.Parent ~= nil then
+					syncSkinnedTextButtonStyle(btn, isGoldInk)
+				else
+					trackedSkinnedTextButtons[btn] = nil
+				end
+			end
+			if syncTopBarCompactChrome then
+				syncTopBarCompactChrome()
+			end
+			if refreshJuiceBoostStyleHook then
+				refreshJuiceBoostStyleHook()
+			end
+		end)
+		rootTrove:Add(unsubMirrorSync)
+	end
+
+	local ui: { [string]: any } = {}
+	local menuState = {
+		isMenuDrawerOpen = false,
+		lastQuestsGoldState = false,
+		lastAutoWaveVariant = "Muted",
+	}
+	buildTopAndCenterSection(ui, ScreenGui, rootTrove, UIHelpers, UISkinHelper, UIThemeAssets, GW2, callbacks)
+	buildLeftAndMenuSection(
+		ui,
+		ScreenGui,
+		rootTrove,
+		UIHelpers,
+		UISkinHelper,
+		UIThemeAssets,
+		GW2,
+		callbacks,
+		menuToggleListeners,
+		menuState
+	)
+	buildHotbarStaticSection(ui, ScreenGui, rootTrove, UIHelpers, UISkinHelper, GW2)
 
 	local function refreshFilterButtonsVisuals()
 		for _, def in ipairs(FILTER_DEFS) do
-			local btn = filterButtons[def.id]
+			local btn = ui.filterButtons[def.id]
 			if btn then
 				local isActive = (activeFilter == def.id)
 				if isActive then
@@ -1564,12 +2477,13 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 
 	local function updateBottomPositions()
 		local sc = currentHudScale
-		local seedInfoOffset = 8 + math.round((HOTBAR_WRAPPER_HEIGHT + 4) * sc)
-		SeedInfoCard.Position = UDim2.new(0.5, 0, 1, -seedInfoOffset)
-		if SeedInfoCard.Visible then
-			HotbarFilterBar.Position = UDim2.new(0.5, 0, 1, -(seedInfoOffset + math.round(38 * sc)))
+		local seedInfoOffset = 8 + math.round((HOTBAR_WRAPPER_HEIGHT + 2) * sc)
+		ui.SeedInfoCard.Position = UDim2.new(0.5, 0, 1, -seedInfoOffset)
+		if ui.SeedInfoCard.Visible then
+			ui.HotbarFilterBar.Position = UDim2.new(0.5, 0, 1, -(seedInfoOffset + math.round(38 * sc)))
 		else
-			HotbarFilterBar.Position = UDim2.new(0.5, 0, 1, -seedInfoOffset)
+			-- Collé juste au-dessus de HotbarDock (2 px de marge)
+			ui.HotbarFilterBar.Position = UDim2.new(0.5, 0, 1, -seedInfoOffset)
 		end
 	end
 
@@ -1582,8 +2496,8 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		local safeScale = math.max(0.5, currentHudScale)
 
 		-- Marge sûre sur mobile `800×360` pour éviter le DynamicThumbstick (gauche) et JumpButton (droite)
-		local widthRatio = if isCompactViewport then 0.66 else 0.78
-		local hardCap = if isCompactViewport then 636 else 880
+		local widthRatio = if isCompactViewport then 0.60 else 0.78
+		local hardCap = if isCompactViewport then 520 else 880
 		local maxUnscaledWidth = math.min(hardCap, math.max(260, math.floor((vpX * widthRatio) / safeScale)))
 
 		local seedCount = 0
@@ -1615,36 +2529,36 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 			math.max(110, targetDockWidth - (HOTBAR_DOCK_PAD * 2) - dividerReserved - pinnedToolsWidth)
 		local needsScroll = (seedCount > MAX_UNSCROLLED_SEED_SLOTS) or (mainInnerWidth > availableMainWidth)
 
-		HotbarWrapper.Size = UDim2.fromOffset(targetDockWidth, HOTBAR_WRAPPER_HEIGHT)
+		ui.HotbarWrapper.Size = UDim2.fromOffset(targetDockWidth, HOTBAR_WRAPPER_HEIGHT)
 
 		if hasPinnedTools then
-			HotbarToolsFrame.Visible = true
-			HotbarToolsFrame.Size = UDim2.fromOffset(pinnedToolsWidth, SLOT_HEIGHT + SELECTED_LIFT + 4)
-			HotbarDivider.Visible = true
-			HotbarDivider.Position = UDim2.new(1, -(HOTBAR_DOCK_PAD + pinnedToolsWidth + 7), 1, -14)
+			ui.HotbarToolsFrame.Visible = true
+			ui.HotbarToolsFrame.Size = UDim2.fromOffset(pinnedToolsWidth, SLOT_HEIGHT + SELECTED_LIFT + 4)
+			ui.HotbarDivider.Visible = true
+			ui.HotbarDivider.Position = UDim2.new(1, -(HOTBAR_DOCK_PAD + pinnedToolsWidth + 7), 1, -14)
 		else
-			HotbarToolsFrame.Visible = false
-			HotbarDivider.Visible = false
+			ui.HotbarToolsFrame.Visible = false
+			ui.HotbarDivider.Visible = false
 		end
 
-		HotbarFrame.Position = UDim2.new(0, HOTBAR_DOCK_PAD, 1, -2)
-		HotbarFrame.Size = UDim2.fromOffset(availableMainWidth, SLOT_HEIGHT + SELECTED_LIFT + 8)
+		ui.HotbarFrame.Position = UDim2.new(0, HOTBAR_DOCK_PAD, 1, -2)
+		ui.HotbarFrame.Size = UDim2.fromOffset(availableMainWidth, SLOT_HEIGHT + SELECTED_LIFT + 8)
 
 		if needsScroll then
-			HotbarFrame.ClipsDescendants = true
-			HotbarFrame.ScrollingEnabled = true
-			HotbarFrame.ScrollBarThickness = 4
-			HotbarFrame.AutomaticCanvasSize = Enum.AutomaticSize.None
-			HotbarFrame.CanvasSize = UDim2.fromOffset(mainInnerWidth, 0)
-			hotbarLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+			ui.HotbarFrame.ClipsDescendants = true
+			ui.HotbarFrame.ScrollingEnabled = true
+			ui.HotbarFrame.ScrollBarThickness = 4
+			ui.HotbarFrame.AutomaticCanvasSize = Enum.AutomaticSize.None
+			ui.HotbarFrame.CanvasSize = UDim2.fromOffset(mainInnerWidth, 0)
+			ui.hotbarLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
 		else
-			HotbarFrame.ClipsDescendants = false
-			HotbarFrame.ScrollingEnabled = false
-			HotbarFrame.ScrollBarThickness = 0
-			HotbarFrame.AutomaticCanvasSize = Enum.AutomaticSize.None
-			HotbarFrame.CanvasSize = UDim2.fromOffset(0, 0)
-			HotbarFrame.CanvasPosition = Vector2.new(0, 0)
-			hotbarLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+			ui.HotbarFrame.ClipsDescendants = false
+			ui.HotbarFrame.ScrollingEnabled = false
+			ui.HotbarFrame.ScrollBarThickness = 0
+			ui.HotbarFrame.AutomaticCanvasSize = Enum.AutomaticSize.None
+			ui.HotbarFrame.CanvasSize = UDim2.fromOffset(0, 0)
+			ui.HotbarFrame.CanvasPosition = Vector2.new(0, 0)
+			ui.hotbarLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 		end
 	end
 
@@ -1652,56 +2566,37 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 	-- LOGIQUE DE RAFRAÎCHISSEMENT : SEED INFO CARD, HOTBAR & TOPBAR
 	-- ========================================================================
 
-	local function formatCompactSeedInfo(state: any, seedKey: string): string
-		if seedKey == "Shovel" then
-			return "Pelle • Rembourse 50%"
-		elseif seedKey == "WateringCan" then
-			return "Arrosoir • -35% récolte"
-		elseif seedKey == "Inspect" then
-			return "Inspecter • Stats & +1"
-		elseif seedKey == "Fertilizer" then
-			local fertCount = if typeof(state) == "table" and typeof(state.inventory) == "table"
-				then math.max(0, math.floor(tonumber(state.inventory.fertilizer) or 0))
-				else 0
-			return string.format("Engrais (x%d) • +15%% & x2 $", fertCount)
-		end
-
-		local displayName = sanitizeBrokenEmoji(UIHelpers.getSeedDisplayName(state, GameConfig, seedKey))
-		local cost = UIHelpers.getSeedPlantCost(state, GameConfig, seedKey)
-		local customSeeds = if typeof(state) == "table" then state.customSeeds else nil
-		local customEntry = if typeof(customSeeds) == "table" then customSeeds[seedKey] else nil
-		local prefix = if typeof(customEntry) == "table" and customEntry.isFavorite == true
-			then "[FAV] "
-			elseif typeof(customEntry) == "table" then "[HYB] "
-			else ""
-		return string.format("%s%s • %s", prefix, displayName, UIHelpers.formatCash(cost))
-	end
-
 	local function refreshSeedInfoCard(state: any)
-		local shouldShow = not ctx.IsAnyModalOpen() and selectedSeedKey ~= nil
-		local visibilityChanged = (SeedInfoCard.Visible ~= shouldShow)
+		local camSeed = Workspace.CurrentCamera
+		local vpYSeed = if camSeed and camSeed.ViewportSize.Y > 0
+			then camSeed.ViewportSize.Y
+			else ScreenGui.AbsoluteSize.Y
+		local isCompactSeed = vpYSeed > 0 and vpYSeed < 450
+		-- Masquée sur mobile compact (redondante avec les cartes Hotbar, style Candidat A)
+		local shouldShow = not isCompactSeed and not ctx.IsAnyModalOpen() and selectedSeedKey ~= nil
+		local visibilityChanged = (ui.SeedInfoCard.Visible ~= shouldShow)
 		if not shouldShow or not selectedSeedKey then
-			SeedInfoCard.Visible = false
+			ui.SeedInfoCard.Visible = false
 			if visibilityChanged then
 				updateBottomPositions()
 			end
 			return
 		end
 
-		SeedInfoCard.Visible = true
-		SeedInfoTitle.Text = formatCompactSeedInfo(state, selectedSeedKey)
+		ui.SeedInfoCard.Visible = true
+		ui.SeedInfoTitle.Text = formatCompactSeedInfo(GameConfig, UIHelpers, state, selectedSeedKey)
 
 		local themeKey = resolveSeedThemeKey(state, GameConfig, UIThemeAssets, selectedSeedKey)
 		if themeKey then
-			SeedThemeBanner.Visible = true
-			seedTitleConstraint.MaxSize = Vector2.new(296, 34)
-			UISkinHelper.ApplyThemeBanner(SeedThemeBanner, themeKey, {
+			ui.SeedThemeBanner.Visible = true
+			ui.seedTitleConstraint.MaxSize = Vector2.new(350, 34)
+			UISkinHelper.ApplyThemeBanner(ui.SeedThemeBanner, themeKey, {
 				textSize = 10,
 				sliceScale = 0.22,
 			})
 		else
-			SeedThemeBanner.Visible = false
-			seedTitleConstraint.MaxSize = Vector2.new(392, 34)
+			ui.SeedThemeBanner.Visible = false
+			ui.seedTitleConstraint.MaxSize = Vector2.new(476, 34)
 		end
 
 		if visibilityChanged then
@@ -1718,15 +2613,10 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 
 			ref.button.Position = UDim2.fromOffset(0, if isSelected then 0 else SELECTED_LIFT)
 
-			if isSelected then
-				ref.priceBand.BackgroundColor3 = GW2.GoldBg
-				ref.priceBand.BackgroundTransparency = 0.85
-				ref.costLabel.TextColor3 = GW2.TextOnGold
-			else
-				ref.priceBand.BackgroundColor3 = GW2.SlateDeep
-				ref.priceBand.BackgroundTransparency = 0.14
-				ref.costLabel.TextColor3 = GW2.TextPrimary
-			end
+			-- Bandeau prix toujours ardoise sombre + blanc pur détouré (corrige le bavure illisible `50 $` sur carte or)
+			ref.priceBand.BackgroundColor3 = Color3.fromRGB(19, 32, 46) -- #13202E
+			ref.priceBand.BackgroundTransparency = 0.08
+			ref.costLabel.TextColor3 = Color3.new(1, 1, 1)
 		end
 		refreshSeedInfoCard(state)
 	end
@@ -1742,19 +2632,19 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 
 		-- Fait défiler la bande Hotbar si la case sélectionnée est en dehors de la fenêtre visible (normalisé par `currentHudScale`)
 		local ref = hotbarSlotRefs[slotIndex]
-		if ref and ref.holder.Parent == HotbarFrame and HotbarFrame.ScrollingEnabled then
+		if ref and ref.holder.Parent == ui.HotbarFrame and ui.HotbarFrame.ScrollingEnabled then
 			local safeScale = math.max(0.01, currentHudScale)
 			local slotX = ref.holder.Position.X.Offset
-			local absLeft = ((ref.holder.AbsolutePosition.X - HotbarFrame.AbsolutePosition.X) / safeScale)
-				+ HotbarFrame.CanvasPosition.X
-			local viewW = HotbarFrame.AbsoluteSize.X / safeScale
+			local absLeft = ((ref.holder.AbsolutePosition.X - ui.HotbarFrame.AbsolutePosition.X) / safeScale)
+				+ ui.HotbarFrame.CanvasPosition.X
+			local viewW = ui.HotbarFrame.AbsoluteSize.X / safeScale
 			if viewW > 0 then
 				local targetLeft = if absLeft > 0 or slotIndex == 1 then absLeft else slotX
-				local curX = HotbarFrame.CanvasPosition.X
+				local curX = ui.HotbarFrame.CanvasPosition.X
 				if targetLeft < curX then
-					HotbarFrame.CanvasPosition = Vector2.new(math.max(0, targetLeft - HOTBAR_SIDE_PAD), 0)
+					ui.HotbarFrame.CanvasPosition = Vector2.new(math.max(0, targetLeft - HOTBAR_SIDE_PAD), 0)
 				elseif targetLeft + SLOT_WIDTH > curX + viewW then
-					HotbarFrame.CanvasPosition =
+					ui.HotbarFrame.CanvasPosition =
 						Vector2.new(math.max(0, targetLeft + SLOT_WIDTH + HOTBAR_SIDE_PAD - viewW), 0)
 				end
 			end
@@ -1983,9 +2873,9 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 
 		-- Masque automatiquement la barre de filtres si le joueur a `<= 4` items au total
 		local shouldShowFilters = #allEntries > 4
-		if totalOwnedItemsCount ~= #allEntries or HotbarFilterBar.Visible ~= shouldShowFilters then
+		if totalOwnedItemsCount ~= #allEntries or ui.HotbarFilterBar.Visible ~= shouldShowFilters then
 			totalOwnedItemsCount = #allEntries
-			HotbarFilterBar.Visible = shouldShowFilters
+			ui.HotbarFilterBar.Visible = shouldShowFilters
 			updateBottomPositions()
 		end
 
@@ -2030,7 +2920,7 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 			emptyCard.Size = UDim2.fromOffset(284, 56)
 			emptyCard.BackgroundTransparency = 1
 			emptyCard.ZIndex = 13
-			emptyCard.Parent = HotbarFrame
+			emptyCard.Parent = ui.HotbarFrame
 			hotbarSlotsTrove:Add(emptyCard)
 			UISkinHelper.ApplyInsetSkin(emptyCard, { sliceScale = 0.34 })
 
@@ -2053,10 +2943,10 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 			return
 		end
 
-		local separateTools = (activeFilter ~= "Tools") and (HotbarToolsFrame.Visible == true)
+		local separateTools = (activeFilter ~= "Tools") and (ui.HotbarToolsFrame.Visible == true)
 		for index, entry in ipairs(hotbarEntries) do
 			local isPinnedTool = separateTools and entry.isTool
-			local targetParent: Instance = if isPinnedTool then HotbarToolsFrame else HotbarFrame
+			local targetParent: Instance = if isPinnedTool then ui.HotbarToolsFrame else ui.HotbarFrame
 			local cardWidth = if entry.isTool then TOOL_SLOT_WIDTH else SLOT_WIDTH
 
 			-- Gabarit externe permettant la surélévation de -8 px sans gêner `UIListLayout`
@@ -2159,14 +3049,14 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 				end
 			end
 
-			-- Bandeau prix/action propre en bas de la carte (sans contour géant illisible)
+			-- Bandeau prix/action net en bas de la carte (`GothamBold 15` + contour léger 0.7 px pour éviter l'effet baveux)
 			local priceBand = Instance.new("Frame")
 			priceBand.Name = "PriceBand"
 			priceBand.AnchorPoint = Vector2.new(0.5, 1)
-			priceBand.Position = UDim2.new(0.5, 0, 1, -5)
-			priceBand.Size = UDim2.new(1, -10, 0, 20)
+			priceBand.Position = UDim2.new(0.5, 0, 1, -4)
+			priceBand.Size = UDim2.new(1, -6, 0, 23)
 			priceBand.BackgroundColor3 = GW2.SlateDeep
-			priceBand.BackgroundTransparency = 0.14
+			priceBand.BackgroundTransparency = 0.10
 			priceBand.BorderSizePixel = 0
 			priceBand.ZIndex = 15
 			priceBand.Parent = slotBtn
@@ -2178,13 +3068,14 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 			costLabel.AnchorPoint = Vector2.new(0.5, 0.5)
 			costLabel.Position = UDim2.fromScale(0.5, 0.5)
 			costLabel.Size = UDim2.new(1, -6, 1, 0)
-			costLabel.Font = Enum.Font.GothamBlack
-			costLabel.TextSize = 11
+			costLabel.Font = Enum.Font.GothamBold
+			costLabel.TextSize = 15
 			costLabel.TextTruncate = Enum.TextTruncate.AtEnd
 			costLabel.TextColor3 = GW2.TextPrimary
 			costLabel.Text = entry.costText
 			costLabel.ZIndex = 16
 			costLabel.Parent = priceBand
+			addTextOutline(costLabel, 0.7, Color3.fromRGB(9, 14, 20), 0.45)
 
 			-- Surcouche non-bloquante de cooldown de pose (~0.8 s) synchronisée avec state.seedCooldowns
 			local cooldownOverlay = Instance.new("Frame")
@@ -2255,8 +3146,8 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		btn.Text = def.label
 		btn.Selectable = true
 		btn.ZIndex = 12
-		btn.Parent = HotbarFilterBar
-		filterButtons[def.id] = btn
+		btn.Parent = ui.HotbarFilterBar
+		ui.filterButtons[def.id] = btn
 
 		rootTrove:Connect(btn.MouseButton1Click, function()
 			if activeFilter == def.id then
@@ -2318,54 +3209,87 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		local targetPeak = if type(customScale) == "number"
 			then customScale
 			else (tonumber(profile.hudBadgePulseScale) or 1.26)
-		local scaleObj = if kind == "Organ" then organPulseScale else cashPulseScale
+		local scaleObj = if kind == "Organ" then ui.organPulseScale else ui.cashPulseScale
 		pulseGainBadge(scaleObj, targetPeak, false)
 	end
 
 	local function refreshJuiceBoostButtonStyle()
 		local cam = Workspace.CurrentCamera
-		local vpY = if cam then cam.ViewportSize.Y else 1080
+		local vpY = if cam and cam.ViewportSize.Y > 0 then cam.ViewportSize.Y else ScreenGui.AbsoluteSize.Y
 		local isCompact = vpY > 0 and vpY < 450
 		local pct = math.clamp(math.floor(lastJuiceGauge), 0, 100)
 		local isReady = lastJuiceWaveActive and pct >= 100
 
-		JuiceGaugeFill.Size = UDim2.fromScale(pct / 100, 1)
+		local fillRatio = if pct <= 0 then 0 else math.clamp(pct / 100, 0.08, 1)
+		ui.JuiceGaugeFill.Size = UDim2.fromScale(fillRatio, 1)
 
-		local targetVariant: "Gold" | "Green" | "Slate" | "Muted"
+		local targetVariant: string
 		if isJuiceAimActive and isReady then
 			targetVariant = "Gold"
-			JuiceGaugeFill.BackgroundColor3 = GW2.GreenBg
-			JuiceBoostLabel.TextColor3 = GW2.TextOnGold
-			JuiceBoostOutline.Enabled = false
-			JuiceBoostLabel.Text = if isCompact then "⚡ Vise\nplante" else "⚡ Choisis une plante !"
-		elseif isReady then
-			targetVariant = "Green"
-			JuiceGaugeFill.BackgroundColor3 = GW2.GoldBg
-			JuiceBoostLabel.TextColor3 = Color3.fromRGB(255, 248, 200)
-			JuiceBoostOutline.Enabled = true
-			JuiceBoostLabel.Text = if isCompact then "⚡ JUS\n100%" else "⚡ Coup de Jus PRÊT !"
-		elseif lastJuiceWaveActive then
-			targetVariant = "Slate"
-			JuiceGaugeFill.BackgroundColor3 = GW2.GoldBg
-			JuiceBoostLabel.TextColor3 = GW2.TextPrimary
-			JuiceBoostOutline.Enabled = true
-			JuiceBoostLabel.Text = if isCompact
-				then string.format("⚡ Jus\n%d%%", pct)
-				else string.format("⚡ Coup de Jus %d%%", pct)
+			ui.juiceCompactGrad.Enabled = false
+			ui.juiceCompactStroke.Enabled = false
+			local skinBg = ui.JuiceBoostBtn:FindFirstChild("__UISkinBg")
+			if skinBg and skinBg:IsA("GuiObject") then
+				skinBg.Visible = UIThemeAssets.IsSkinEnabled()
+			end
+			ui.JuiceGaugeFill.BackgroundColor3 = Color3.fromRGB(73, 198, 82) -- #49C652
+			ui.JuiceBoostLabel.TextColor3 = GW2.TextOnGold
+			ui.JuiceBoostOutline.Enabled = false
+			ui.JuiceBoostLabel.Text = if isCompact then "⚡ VISE !" else "⚡ Choisis une plante !"
+			if targetVariant ~= lastJuiceBtnVariant then
+				lastJuiceBtnVariant = targetVariant
+				UISkinHelper.ApplyButtonSkin(ui.JuiceBoostBtn, "Gold", { sliceScale = 0.34 })
+			end
 		else
-			targetVariant = "Muted"
-			JuiceGaugeFill.BackgroundColor3 = GW2.SteelDark
-			JuiceBoostLabel.TextColor3 = GW2.TextMuted
-			JuiceBoostOutline.Enabled = false
-			JuiceBoostLabel.Text = if isCompact
-				then string.format("⚡ %d%%", pct)
-				else string.format("⚡ Jus %d%% (En vague)", pct)
-		end
-
-		if targetVariant ~= lastJuiceBtnVariant then
+			-- Pilule vibrante Candidat A unifiée sur Mobile ET PC
+			targetVariant = if isReady
+				then "CompactReady"
+				elseif lastJuiceWaveActive then "CompactActive"
+				else "CompactIdle"
+			ui.JuiceBoostBtn.BackgroundColor3 = Color3.new(1, 1, 1)
+			ui.JuiceBoostBtn.BackgroundTransparency = 0
+			local skinBg = ui.JuiceBoostBtn:FindFirstChild("__UISkinBg")
+			if skinBg and skinBg:IsA("GuiObject") then
+				skinBg.Visible = false
+			end
+			local fbStroke = ui.JuiceBoostBtn:FindFirstChild("__UISkinFallbackStroke")
+			if fbStroke and fbStroke:IsA("UIStroke") then
+				fbStroke.Enabled = false
+			end
+			ui.juiceCompactGrad.Enabled = true
+			ui.juiceCompactStroke.Enabled = true
+			if isReady then
+				ui.juiceCompactGrad.Color = ColorSequence.new(Color3.fromRGB(105, 235, 88), Color3.fromRGB(55, 174, 50)) -- #69EB58 -> #37AE32
+				ui.juiceCompactStroke.Color = Color3.fromRGB(13, 22, 34)
+				ui.JuiceGaugeFill.BackgroundColor3 = Color3.fromRGB(255, 224, 85)
+				ui.JuiceBoostLabel.TextColor3 = Color3.new(1, 1, 1)
+				ui.JuiceBoostLabel.Text = if isCompact then "⚡ JUS PRÊT!" else "⚡ Coup de Jus PRÊT !"
+			elseif lastJuiceWaveActive then
+				ui.juiceCompactGrad.Color = ColorSequence.new(Color3.fromRGB(42, 64, 88), Color3.fromRGB(23, 37, 51)) -- #2A4058 -> #172533
+				ui.juiceCompactStroke.Color = Color3.fromRGB(169, 189, 196)
+				ui.JuiceGaugeFill.BackgroundColor3 = Color3.fromRGB(255, 224, 85) -- #FFE055
+				ui.JuiceBoostLabel.TextColor3 = Color3.fromRGB(255, 224, 85)
+				ui.JuiceBoostLabel.Text = if isCompact
+					then string.format("⚡ JUS %d%%", pct)
+					else string.format("⚡ Coup de Jus %d%%", pct)
+			else
+				ui.juiceCompactGrad.Color = ColorSequence.new(Color3.fromRGB(42, 64, 88), Color3.fromRGB(23, 37, 51)) -- #2A4058 -> #172533
+				ui.juiceCompactStroke.Color = Color3.fromRGB(122, 144, 168)
+				ui.JuiceGaugeFill.BackgroundColor3 = Color3.fromRGB(255, 216, 89)
+				ui.JuiceBoostLabel.TextColor3 = Color3.fromRGB(210, 224, 240)
+				ui.JuiceBoostLabel.Text = if isCompact
+					then string.format("⚡ JUS %d%%", pct)
+					else string.format("⚡ Jus %d%% (En vague)", pct)
+			end
+			ui.JuiceBoostOutline.Enabled = true
+			ui.JuiceBoostOutline.Thickness = 2.0
+			ui.JuiceBoostOutline.Color = Color3.fromRGB(13, 22, 34)
 			lastJuiceBtnVariant = targetVariant
-			UISkinHelper.ApplyButtonSkin(JuiceBoostBtn, targetVariant, { sliceScale = 0.34 })
 		end
+	end
+	refreshJuiceBoostStyleHook = function()
+		lastJuiceBtnVariant = ""
+		refreshJuiceBoostButtonStyle()
 	end
 
 	local function refreshMovePlantButtonStyle()
@@ -2373,21 +3297,22 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		local vpY = if cam then cam.ViewportSize.Y else 1080
 		local isCompact = vpY > 0 and vpY < 450
 		local countTxt = tostring(math.max(1, lastFreeMovesRemaining))
+		ui.MovePlantLabel.TextWrapped = not isCompact
 		if isMoveModeActive then
-			UISkinHelper.ApplyButtonSkin(MovePlantButton, "Gold", { sliceScale = 0.34 })
-			MovePlantLabel.TextColor3 = GW2.TextOnGold
-			MovePlantOutline.Enabled = false
+			UISkinHelper.ApplyButtonSkin(ui.MovePlantButton, "Gold", { sliceScale = 0.34 })
+			ui.MovePlantLabel.TextColor3 = GW2.TextOnGold
+			ui.MovePlantOutline.Enabled = false
 			if isMoveModeHasSource then
-				MovePlantLabel.Text = if isCompact then "Choisis\ncase" else "📍 Choisis une case libre"
+				ui.MovePlantLabel.Text = if isCompact then "📍 Case" else "📍 Choisis une case libre"
 			else
-				MovePlantLabel.Text = if isCompact then "Annuler\ndépl." else "🔄 Annuler (clique plante)"
+				ui.MovePlantLabel.Text = if isCompact then "❌ Dépl." else "🔄 Annuler (clique plante)"
 			end
 		else
-			UISkinHelper.ApplyButtonSkin(MovePlantButton, "Slate", { sliceScale = 0.34 })
-			MovePlantLabel.TextColor3 = GW2.TextPrimary
-			MovePlantOutline.Enabled = true
-			MovePlantLabel.Text = if isCompact
-				then string.format("Déplacer\n(%s gratuit)", countTxt)
+			UISkinHelper.ApplyButtonSkin(ui.MovePlantButton, "Slate", { sliceScale = 0.34 })
+			ui.MovePlantLabel.TextColor3 = GW2.TextPrimary
+			ui.MovePlantOutline.Enabled = true
+			ui.MovePlantLabel.Text = if isCompact
+				then ("↔️ " .. countTxt)
 				else string.format("🔄 Déplacer (%s gratuit)", countTxt)
 		end
 	end
@@ -2454,134 +3379,386 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		end
 	end)
 
-	-- Mini-Boussole objectif : calcul du texte et auto-masquage strict anti-collision `800×360`
-	local function getOwnPlantCount(state: any): number
-		if typeof(state) == "table" and typeof(state.plantCount) == "number" then
-			return math.max(0, math.floor(state.plantCount))
-		end
-		local plotId = if typeof(state) == "table" then state.plotId else nil
-		if typeof(plotId) ~= "number" then
-			return 0
-		end
-		local gw = Workspace:FindFirstChild("GameWorld")
-		local plots = if gw then gw:FindFirstChild("Plots") else Workspace:FindFirstChild("Plots")
-		local plotModel = if plots then plots:FindFirstChild("Plot_" .. tostring(plotId)) else nil
-		local pf = if plotModel then plotModel:FindFirstChild("Plants") else nil
-		if not pf then
-			return 0
-		end
-		return #pf:GetChildren()
-	end
+	-- Mini-Boussole objectif : sélection depuis helper module pour économiser des registres locaux
 
-	local function hasVisibleGuiChild(containerName: string): boolean
-		local container = ScreenGui:FindFirstChild(containerName)
-		if not container then
-			return false
+	local isHudDestroyed = false
+	local setMenuOpenRemote: RemoteEvent? = nil
+	local lastSentMenuOpen: boolean? = nil
+	local lastMenuOpenFireAt = -1
+	local pendingMenuDeferredThread: thread? = nil
+	local pendingMenuDelayThread: thread? = nil
+	local nextWavePending = false
+	local lastNextWaveClickAt = 0
+	local nextWaveSafetyThread: thread? = nil
+
+	-- Détermine si au moins un menu, panneau modal ou tiroir ☰ Menu est actuellement ouvert
+	local function computeIsAnyMenuOpen(): boolean
+		if menuState.isMenuDrawerOpen or ctx.IsAnyModalOpen() then
+			return true
 		end
-		for _, child in ipairs(container:GetChildren()) do
-			if child:IsA("GuiObject") and child.Visible then
+		for containerName in pairs(MODAL_CONTAINER_NAMES) do
+			if isNamedOverlayVisible(ScreenGui, containerName) then
 				return true
 			end
 		end
 		return false
 	end
 
-	local function isNamedOverlayVisible(frameName: string): boolean
-		local inst = ScreenGui:FindFirstChild(frameName)
-		return inst ~= nil and inst:IsA("GuiObject") and inst.Visible == true
-	end
-
+	-- Carte d'objectif permanente : ignore Tutorial/Boss/Banner/Toast, ne se masque que devant une modale ou GameOver
 	local function shouldShowMiniCompass(): boolean
-		if next(miniCompassSuppressReasons) ~= nil then
-			return false
+		for reason, active in pairs(miniCompassSuppressReasons) do
+			if active and not IGNORED_COMPASS_REASONS[reason] then
+				return false
+			end
 		end
-		if ctx.IsAnyModalOpen() then
-			return false
-		end
-		if ctx.IsTutorialActive and ctx.IsTutorialActive() then
-			return false
-		end
-		if
-			isNamedOverlayVisible("TutorialBanner")
-			or isNamedOverlayVisible("BossBarFrame")
-			or isNamedOverlayVisible("StealHudBanner")
-		then
-			return false
-		end
-		if hasVisibleGuiChild("BannerFrame") or hasVisibleGuiChild("ToastContainer") then
+		if ctx.IsAnyModalOpen() or isNamedOverlayVisible(ScreenGui, "GameOverBackdrop") then
 			return false
 		end
 		return true
 	end
 
 	local function updateMiniCompassVisibility()
-		MiniCompass.Visible = shouldShowMiniCompass()
+		ui.MiniCompass.Visible = shouldShowMiniCompass()
 	end
 
-	local function refreshMiniCompassText(state: any)
-		local wave = math.max(0, math.floor(tonumber(state.wave or state.currentWave) or 0))
-		local isWaveActive = (state.waveActive == true) or (state.inWave == true)
-		local organParts = math.max(0, math.floor(tonumber(state.organParts) or 0))
-		local cash = math.floor(tonumber(state.cash) or 0)
-		local juiceGauge = math.clamp(math.floor(tonumber(state.juiceGauge) or 0), 0, 100)
-		local plantCount = getOwnPlantCount(state)
+	-- Retourne l'état et la limite basse de WavePreviewCard sur mobile compact pour éviter toute collision droite
 
+	-- Retourne true lorsque NextWaveButton doit être affiché (utilisé aussi pour l'empilement droite sans collision)
+	local function computeShouldShowNextWave(st: any, isCompact: boolean): boolean
+		local wave = if typeof(st) == "table"
+			then math.max(0, math.floor(tonumber(st.wave or st.currentWave) or 0))
+			else 0
+		local isWaveActive = typeof(st) == "table" and ((st.waveActive == true) or (st.inWave == true))
+		local hp = if typeof(st) == "table" then math.max(0, math.floor(tonumber(st.houseHp) or 5)) else 5
+		local isGameOver = (typeof(st) == "table" and st.gameOver == true) or (hp <= 0)
+		local canClaim = typeof(st) == "table" and (st.canClaimNextWaveBonus == true)
+		local isAnyMenuOpen = computeIsAnyMenuOpen()
+		local tutVisibleOnCompact = isCompact and isNamedOverlayVisible(ScreenGui, "TutorialBanner")
+		return canClaim
+			and wave >= 1
+			and not isWaveActive
+			and not isGameOver
+			and not isAnyMenuOpen
+			and not tutVisibleOnCompact
+	end
+
+	-- Place JuiceBoostBtn dans RightHudStack sur Mobile (`118×44`) ET Desktop (`186×50`), ou à gauche si WavePreviewCard mobile dépliée
+	local function layoutCompactJuiceButton()
+		local cam = Workspace.CurrentCamera
+		local vpY = if cam and cam.ViewportSize.Y > 0 then cam.ViewportSize.Y else ScreenGui.AbsoluteSize.Y
+		local isCompact = vpY > 0 and vpY < 450
+		if not isCompact then
+			ui.JuiceBoostBtn.Parent = ui.RightHudStack
+			ui.JuiceBoostBtn.LayoutOrder = 4
+			ui.JuiceBoostBtn.Size = UDim2.fromOffset(186, 50)
+			return
+		end
+		local topInsetVal = 0
+		pcall(function()
+			local tlInset, _ = GuiService:GetGuiInset()
+			if typeof(tlInset) == "Vector2" then
+				topInsetVal = math.max(0, tlInset.Y)
+			end
+		end)
+		local topLeftSafeY = math.max(58, topInsetVal + 4)
+		local isPreviewVisible, isPreviewExpanded = getWavePreviewCompactState(ScreenGui)
+		if isPreviewVisible and isPreviewExpanded then
+			ui.JuiceBoostBtn.Parent = ScreenGui
+			ui.JuiceBoostBtn.AnchorPoint = Vector2.new(0, 0)
+			ui.JuiceBoostBtn.Size = UDim2.fromOffset(88, 44)
+			local jbTopY = if ui.MovePlantButton.Visible then (topLeftSafeY + 48) else topLeftSafeY
+			ui.JuiceBoostBtn.Position = UDim2.fromOffset(60, jbTopY)
+		else
+			ui.JuiceBoostBtn.Parent = ui.RightHudStack
+			ui.JuiceBoostBtn.LayoutOrder = 4
+			ui.JuiceBoostBtn.Size = UDim2.fromOffset(118, 44)
+		end
+	end
+
+	-- Met à jour le style brillant Candidat A, la position (RightHudStack Mobile & PC) et la visibilité du bouton vert « Vague suivante (+10 % de pièces d’or) »
+	local function updateNextWaveButtonLayoutAndVisibility(state: any)
+		local st = if typeof(state) == "table" then state else ctx.GetState()
+		local cam = Workspace.CurrentCamera
+		local vpY = if cam and cam.ViewportSize.Y > 0 then cam.ViewportSize.Y else ScreenGui.AbsoluteSize.Y
+		local guiH = if ScreenGui.AbsoluteSize.Y > 0 then ScreenGui.AbsoluteSize.Y else vpY
+		local isCompact = vpY > 0 and vpY < 450
+		local shouldShow = computeShouldShowNextWave(st, isCompact)
+
+		local compassBottom = tonumber(ScreenGui:GetAttribute("MiniCompassBottomY")) or (if isCompact then 74 else 136)
+
+		ui.NextWaveButton.BackgroundColor3 = Color3.new(1, 1, 1)
+		ui.NextWaveButton.BackgroundTransparency = 0
+		ui.nextWaveCompactGrad.Enabled = true
+		ui.nextWaveCompactStroke.Enabled = true
+		ui.nextWaveHighlight.Visible = true
+		local nwSkinBg = ui.NextWaveButton:FindFirstChild("__UISkinBg")
+		if nwSkinBg and nwSkinBg:IsA("GuiObject") then
+			nwSkinBg.Visible = false
+		end
+		local nwFbStroke = ui.NextWaveButton:FindFirstChild("__UISkinFallbackStroke")
+		if nwFbStroke and nwFbStroke:IsA("UIStroke") then
+			nwFbStroke.Enabled = false
+		end
+		ui.NextWaveLabel.Text = "▶ Vague suivante\n(+10 % de pièces d'or)"
+
+		local topY: number
+		local btnHeight: number
+		if isCompact then
+			btnHeight = 44
+			ui.nextWaveTextConstraint.MinTextSize = 10
+			ui.nextWaveTextConstraint.MaxTextSize = 13
+
+			local isPreviewVisible, isPreviewExpanded = getWavePreviewCompactState(ScreenGui)
+			if not (isPreviewVisible and isPreviewExpanded) and guiH >= 310 then
+				-- Dans RightHudStack (`LayoutOrder = 5`, 188×44, zéro chevauchement avec Météo/Capsule/Juice)
+				ui.NextWaveButton.Parent = ui.RightHudStack
+				ui.NextWaveButton.LayoutOrder = 5
+				ui.NextWaveButton.Size = UDim2.fromOffset(188, btnHeight)
+				topY = 0
+			else
+				-- Couloir haut-centre sûr si WavePreviewCard est dépliée manuellement
+				ui.NextWaveButton.Parent = ScreenGui
+				ui.NextWaveButton.AnchorPoint = Vector2.new(0.5, 0)
+				ui.NextWaveButton.Size = UDim2.fromOffset(210, btnHeight)
+				topY = compassBottom + 6
+				ui.NextWaveButton.Position = UDim2.new(0.48, 0, 0, topY)
+			end
+		else
+			btnHeight = 54
+			ui.nextWaveTextConstraint.MinTextSize = 11
+			ui.nextWaveTextConstraint.MaxTextSize = 15
+			-- Sur PC aussi : dans RightHudStack (`LayoutOrder = 5`, 238×54) sous WavePreviewCard
+			ui.NextWaveButton.Parent = ui.RightHudStack
+			ui.NextWaveButton.LayoutOrder = 5
+			ui.NextWaveButton.Size = UDim2.fromOffset(238, btnHeight)
+			topY = 0
+		end
+
+		ui.NextWaveButton.Visible = shouldShow
+		ScreenGui:SetAttribute(
+			"NextWaveButtonBottomY",
+			if shouldShow and ui.NextWaveButton.Parent == ScreenGui then (topY + btnHeight) else 0
+		)
+	end
+
+	-- Envoie `SetMenuOpen` en respectant la cadence serveur (>= 0.065 s) sans jamais perdre une transition même frame
+	local function flushMenuOpenToServer()
+		if isHudDestroyed or setMenuOpenRemote == nil then
+			return
+		end
+		local isNowOpen = computeIsAnyMenuOpen()
+		if lastSentMenuOpen == isNowOpen then
+			if pendingMenuDelayThread then
+				pcall(task.cancel, pendingMenuDelayThread)
+				pendingMenuDelayThread = nil
+			end
+			return
+		end
+
+		local now = os.clock()
+		local elapsed = now - lastMenuOpenFireAt
+		if lastMenuOpenFireAt >= 0 and elapsed < 0.065 then
+			if not pendingMenuDelayThread then
+				local waitSec = math.max(0.01, (0.065 - elapsed) + 0.005)
+				pendingMenuDelayThread = task.delay(waitSec, function()
+					pendingMenuDelayThread = nil
+					flushMenuOpenToServer()
+				end)
+			end
+			return
+		end
+
+		if pendingMenuDelayThread then
+			pcall(task.cancel, pendingMenuDelayThread)
+			pendingMenuDelayThread = nil
+		end
+		lastMenuOpenFireAt = now
+		lastSentMenuOpen = isNowOpen
+		setMenuOpenRemote:FireServer(isNowOpen)
+	end
+
+	-- Coalesce par `task.defer` les fermetures/ouvertures simultanées (ex. MenuDrawer -> Quests, GameOver -> Labo)
+	local function syncMenuOpenAndNextWave()
+		updateMiniCompassVisibility()
+		updateNextWaveButtonLayoutAndVisibility(ctx.GetState())
+		layoutCompactJuiceButton()
+		if pendingMenuDeferredThread then
+			pcall(task.cancel, pendingMenuDeferredThread)
+			pendingMenuDeferredThread = nil
+		end
+		pendingMenuDeferredThread = task.defer(function()
+			pendingMenuDeferredThread = nil
+			flushMenuOpenToServer()
+		end)
+	end
+
+	-- Résolution asynchrone non bloquante du RemoteEvent `SetMenuOpen` (flush initial dès disponibilité)
+	task.spawn(function()
+		local remotesFolder = ReplicatedStorage:FindFirstChild("Remotes")
+			or ReplicatedStorage:WaitForChild("Remotes", 5)
+		if isHudDestroyed or not remotesFolder then
+			return
+		end
+		local found = remotesFolder:FindFirstChild("SetMenuOpen") or remotesFolder:WaitForChild("SetMenuOpen", 5)
+		if not isHudDestroyed and found and found:IsA("RemoteEvent") then
+			setMenuOpenRemote = found
+			flushMenuOpenToServer()
+		end
+	end)
+
+	-- Clic 1-coup sur `NextWaveButton` avec protection anti-double-clic (0.8 s + sécurité 1.5 s)
+	rootTrove:Connect(ui.NextWaveButton.Activated, function()
+		local now = os.clock()
+		if nextWavePending or (now - lastNextWaveClickAt) < 0.8 then
+			return
+		end
+		local st = ctx.GetState()
+		if typeof(st) ~= "table" then
+			return
+		end
+		local wave = math.max(0, math.floor(tonumber(st.wave or st.currentWave) or 0))
+		local isWaveActive = (st.waveActive == true) or (st.inWave == true)
+		local hp = math.max(0, math.floor(tonumber(st.houseHp) or 5))
+		local isGameOver = (st.gameOver == true) or (hp <= 0)
+		if st.canClaimNextWaveBonus ~= true or wave < 1 or isWaveActive or isGameOver then
+			return
+		end
+		if computeIsAnyMenuOpen() then
+			return
+		end
+
+		nextWavePending = true
+		lastNextWaveClickAt = now
+		ui.NextWaveButton.Active = false
+		if nextWaveSafetyThread then
+			pcall(task.cancel, nextWaveSafetyThread)
+			nextWaveSafetyThread = nil
+		end
+		nextWaveSafetyThread = task.delay(1.5, function()
+			nextWaveSafetyThread = nil
+			if not isHudDestroyed then
+				nextWavePending = false
+				ui.NextWaveButton.Active = true
+				updateNextWaveButtonLayoutAndVisibility(ctx.GetState())
+			end
+		end)
+
+		AudioManager.PlayUI("Click")
+		callbacks.OnStartOrRestartWave()
+	end)
+
+	local function refreshMiniCompassText(state: any)
+		local labelText, ratio, rewardText, isReady = resolveClosestObjective(ScreenGui, state)
 		local brightText = Color3.fromRGB(234, 244, 255) -- #EAF4FF
 		local goldHighlight = Color3.fromRGB(255, 232, 133) -- #FFE885
-		local useGold = false
+		local isComplete = isReady or ratio >= 1
 
-		if isWaveActive then
-			if juiceGauge >= 100 then
-				MiniCompassLabel.Text = "⚡ Coup de Jus 100 % prêt !"
-				useGold = true
-			elseif organParts >= 1 and cash >= 65 then
-				MiniCompassLabel.Text = "⚙️ Vague en cours — Labo prêt après !"
-				useGold = true
-			else
-				MiniCompassLabel.Text = string.format("⚔️ Défends ton jardin (Vague %d)", math.max(1, wave))
-			end
-		elseif plantCount == 0 then
-			MiniCompassLabel.Text = "🌱 Pose une plante sur ta parcelle"
-		elseif organParts >= 1 and cash >= 65 then
-			MiniCompassLabel.Text = "⚙️ Ouvre le Labo (⚙️ prêt !)"
-			useGold = true
-		elseif wave == 0 then
-			MiniCompassLabel.Text = "🚀 Lance la Vague 1 !"
-			useGold = true
-		elseif cash >= 50 then
-			MiniCompassLabel.Text = string.format("🚀 Prépare & Lance la Vague %d", wave + 1)
-			useGold = true
+		ui.MiniCompassLabel.Text = labelText
+		ui.MiniCompassLabel.TextColor3 = if isComplete then goldHighlight else brightText
+
+		local fillRatio = if ratio <= 0 then 0 else math.clamp(math.max(0.12, ratio), 0.12, 1)
+		ui.MiniCompassProgressFill.Size = UDim2.fromScale(fillRatio, 1)
+		ui.MiniCompassProgressFill.BackgroundColor3 = if isComplete
+			then Color3.fromRGB(73, 198, 82) -- #49C652
+			else Color3.fromRGB(255, 216, 89) -- #FFD859
+
+		if rewardText ~= "" then
+			ui.MiniCompassRewardBadge.Visible = true
+			ui.MiniCompassRewardLabel.Text = rewardText
+			ui.MiniCompassRewardLabel.TextColor3 = if isComplete then Color3.fromRGB(116, 236, 118) else GW2.GoldText
+			ui.miniCompassRewardStroke.Color = if isComplete then Color3.fromRGB(73, 198, 82) else GW2.GoldBg
 		else
-			MiniCompassLabel.Text = string.format("🌿 Arrache des herbes ou prépare Vague %d", wave + 1)
+			ui.MiniCompassRewardBadge.Visible = false
 		end
-		MiniCompassLabel.TextColor3 = if useGold then goldHighlight else brightText
+
 		updateMiniCompassVisibility()
 	end
 
-	-- Observe les bannières / toasts / barres Boss dans ScreenGui pour masquer MiniCompass immédiatement
+	-- Observe les panneaux modaux, MenuDrawer, TutorialBanner et WavePreviewCard pour synchroniser `SetMenuOpen`, Juice et NextWaveButton
 	local watchedOverlays: { [Instance]: boolean } = {}
+	local function onWavePreviewChanged()
+		layoutCompactJuiceButton()
+		updateNextWaveButtonLayoutAndVisibility(ctx.GetState())
+	end
+	local function hookWavePreviewBody(body: Instance?)
+		if body and body:IsA("GuiObject") and not watchedOverlays[body] then
+			watchedOverlays[body] = true
+			rootTrove:Connect(body:GetPropertyChangedSignal("Visible"), onWavePreviewChanged)
+			onWavePreviewChanged()
+		end
+	end
+	local function watchPreviewSubtreeForBody(node: Instance)
+		if node.Name == "WavePreviewBody" then
+			hookWavePreviewBody(node)
+			return
+		end
+		if not watchedOverlays[node] then
+			watchedOverlays[node] = true
+			rootTrove:Connect(node.ChildAdded, watchPreviewSubtreeForBody)
+			for _, sub in ipairs(node:GetChildren()) do
+				watchPreviewSubtreeForBody(sub)
+			end
+		end
+	end
 	local function watchOverlayInstance(inst: Instance)
 		if watchedOverlays[inst] then
 			return
 		end
-		if inst.Name == "TutorialBanner" or inst.Name == "BossBarFrame" or inst.Name == "StealHudBanner" then
+		if MODAL_CONTAINER_NAMES[inst.Name] and inst:IsA("GuiObject") then
 			watchedOverlays[inst] = true
-			if inst:IsA("GuiObject") then
-				rootTrove:Connect(inst:GetPropertyChangedSignal("Visible"), updateMiniCompassVisibility)
+			rootTrove:Connect(inst:GetPropertyChangedSignal("Visible"), syncMenuOpenAndNextWave)
+		elseif inst.Name == "TutorialBanner" and inst:IsA("GuiObject") then
+			watchedOverlays[inst] = true
+			rootTrove:Connect(inst:GetPropertyChangedSignal("Visible"), function()
+				updateNextWaveButtonLayoutAndVisibility(ctx.GetState())
+			end)
+		elseif inst.Name == "WeatherHudContainer" and inst:IsA("GuiObject") then
+			watchedOverlays[inst] = true
+			rootTrove:Connect(inst:GetPropertyChangedSignal("Visible"), onWavePreviewChanged)
+			local function watchWeatherBadge(badge: Instance)
+				if
+					(badge.Name == "LocalWeatherBadge" or badge.Name == "GlobalWeatherBadge")
+					and badge:IsA("GuiObject")
+					and not watchedOverlays[badge]
+				then
+					watchedOverlays[badge] = true
+					rootTrove:Connect(badge:GetPropertyChangedSignal("Visible"), onWavePreviewChanged)
+				end
 			end
-		elseif inst.Name == "BannerFrame" or inst.Name == "ToastContainer" then
+			rootTrove:Connect(inst.ChildAdded, watchWeatherBadge)
+			for _, sub in ipairs(inst:GetChildren()) do
+				watchWeatherBadge(sub)
+			end
+			onWavePreviewChanged()
+		elseif inst.Name == "WavePreviewCard" and inst:IsA("GuiObject") then
 			watchedOverlays[inst] = true
-			rootTrove:Connect(inst.ChildAdded, updateMiniCompassVisibility)
-			rootTrove:Connect(inst.ChildRemoved, updateMiniCompassVisibility)
+			rootTrove:Connect(inst:GetPropertyChangedSignal("Visible"), onWavePreviewChanged)
+			rootTrove:Connect(inst:GetPropertyChangedSignal("AbsoluteSize"), onWavePreviewChanged)
+			rootTrove:Connect(inst.ChildAdded, watchPreviewSubtreeForBody)
+			for _, sub in ipairs(inst:GetChildren()) do
+				watchPreviewSubtreeForBody(sub)
+			end
+			hookWavePreviewBody(inst:FindFirstChild("WavePreviewBody", true))
+			onWavePreviewChanged()
 		end
 	end
 	for _, existingChild in ipairs(ScreenGui:GetChildren()) do
 		watchOverlayInstance(existingChild)
 	end
 	rootTrove:Connect(ScreenGui.ChildAdded, watchOverlayInstance)
-	rootTrove:Connect(ScreenGui:GetAttributeChangedSignal("WaveBannerBottomY"), updateMiniCompassVisibility)
-	rootTrove:Connect(ScreenGui:GetAttributeChangedSignal("BossBarBottomY"), updateMiniCompassVisibility)
-	rootTrove:Connect(ScreenGui:GetAttributeChangedSignal("TutorialBannerBottomY"), updateMiniCompassVisibility)
+	rootTrove:Connect(ui.RightHudStack.ChildAdded, watchOverlayInstance)
+	rootTrove:Connect(ScreenGui:GetAttributeChangedSignal("MiniCompassBottomY"), function()
+		updateNextWaveButtonLayoutAndVisibility(ctx.GetState())
+	end)
+	rootTrove:Connect(ScreenGui:GetAttributeChangedSignal("BossBarBottomY"), function()
+		updateNextWaveButtonLayoutAndVisibility(ctx.GetState())
+	end)
+	rootTrove:Connect(ScreenGui:GetAttributeChangedSignal("TutorialBannerBottomY"), function()
+		updateNextWaveButtonLayoutAndVisibility(ctx.GetState())
+	end)
+	rootTrove:Connect(ScreenGui:GetAttributeChangedSignal("StealBannerBottomY"), function()
+		onWavePreviewChanged()
+	end)
 
 	local function refreshTopBar(state: any)
 		local cash = math.floor(tonumber(state.cash) or 0)
@@ -2594,30 +3771,45 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		local isGameOver = (state.gameOver == true) or (hp <= 0)
 		local badgePulsePeak = tonumber(JuiceConfig.GetEffectiveProfile(nil, "Eleve").hudBadgePulseScale) or 1.14
 
+		if isWaveActive or isGameOver or state.canClaimNextWaveBonus ~= true then
+			if nextWavePending then
+				nextWavePending = false
+				ui.NextWaveButton.Active = true
+				if nextWaveSafetyThread then
+					pcall(task.cancel, nextWaveSafetyThread)
+					nextWaveSafetyThread = nil
+				end
+			end
+		end
+
 		if lastCashAmount ~= nil and cash > lastCashAmount then
-			pulseGainBadge(cashPulseScale, badgePulsePeak, true)
+			pulseGainBadge(ui.cashPulseScale, badgePulsePeak, true)
 		end
 		lastCashAmount = cash
 
 		if lastOrganPartsAmount ~= nil and organParts > lastOrganPartsAmount then
-			pulseGainBadge(organPulseScale, badgePulsePeak, true)
+			pulseGainBadge(ui.organPulseScale, badgePulsePeak, true)
 		end
 		lastOrganPartsAmount = organParts
 
-		CashLabel.Text = UIHelpers.formatCash(cash)
-		OrganPartsLabel.Text = tostring(organParts)
+		ui.CashLabel.Text = UIHelpers.formatCash(cash)
+		ui.OrganPartsLabel.Text = tostring(organParts)
 
-		-- Jauge verte proportionnelle `VIE JARDIN X/Y` (basculant ambre/rouge si critique)
+		local camTop = Workspace.CurrentCamera
+		local vpYTop = if camTop and camTop.ViewportSize.Y > 0 then camTop.ViewportSize.Y else ScreenGui.AbsoluteSize.Y
+		local isCompactTop = vpYTop > 0 and vpYTop < 450
+
+		-- Jauge verte proportionnelle (`5/5` + cœur rouge sur mobile compact, `VIE JARDIN X/Y` sur desktop)
 		local hpRatio = math.clamp(hp / maxHp, 0, 1)
-		HpFill.Size = UDim2.fromScale(hpRatio, 1)
+		ui.HpFill.Size = UDim2.fromScale(hpRatio, 1)
 		if hpRatio <= 0.25 then
-			HpFill.BackgroundColor3 = GW2.RedBg
+			ui.HpFill.BackgroundColor3 = GW2.RedBg
 		elseif hpRatio <= 0.5 then
-			HpFill.BackgroundColor3 = GW2.GoldBg
+			ui.HpFill.BackgroundColor3 = GW2.GoldBg
 		else
-			HpFill.BackgroundColor3 = GW2.GreenBg
+			ui.HpFill.BackgroundColor3 = GW2.GreenBg
 		end
-		HpLabel.Text = string.format("VIE JARDIN %d/%d", hp, maxHp)
+		ui.HpLabel.Text = string.format("%d/%d", hp, maxHp)
 
 		-- Onglet sombre emboîté `WaveBadge` : VAGUE X • R# • #plotId
 		local waveParts: { string } = { string.format("VAGUE %d", wave) }
@@ -2627,89 +3819,148 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		if typeof(state.plotId) == "number" then
 			table.insert(waveParts, "#" .. tostring(state.plotId))
 		end
-		WaveLabel.Text = table.concat(waveParts, " • ") .. formatActiveMutations(state)
+		ui.WaveLabel.Text = table.concat(waveParts, " • ") .. formatActiveMutations(state)
 
-		-- Pastille GW2 `LaboBadge` (`⚙️`) sur `MachineButton` dès `organParts >= 1`
-		local hasOrganParts = organParts >= 1
-		local canAffordGraft = hasOrganParts and cash >= 65
-		LaboBadge.Visible = hasOrganParts
-		LaboBadge.BackgroundColor3 = if canAffordGraft then GW2.GreenBg else GW2.GoldBg
-		LaboBadgeText.TextColor3 = if canAffordGraft then GW2.TextPrimary else GW2.TextOnGold
+		-- Pastille GW2 `LaboBadge` + mini-barre de progression vers la prochaine greffe (65$ + 1⚙️)
+		local econCfg = if typeof(ConfigEconomyAndRetention) == "table"
+				and typeof(ConfigEconomyAndRetention.ECONOMY) == "table"
+			then ConfigEconomyAndRetention.ECONOMY
+			else nil
+		local graftCashCost = math.max(1, tonumber(econCfg and econCfg.ORGAN_GRAFT_COST) or 65)
+		local graftPartsCost = math.max(1, tonumber(econCfg and econCfg.ORGAN_GRAFT_PARTS_COST) or 1)
+		local hasOrganParts = organParts >= graftPartsCost
+		local canAffordGraft = hasOrganParts and cash >= graftCashCost
+		-- LaboBadge et surbrillance verte/or uniquement lorsque la greffe est 100 % prête (65$ + 1⚙️)
+		ui.LaboBadge.Visible = canAffordGraft
+		ui.LaboBadge.BackgroundColor3 = GW2.GreenBg
+		ui.LaboBadgeText.TextColor3 = GW2.TextPrimary
+
+		local cashProgress = math.clamp(cash / graftCashCost, 0, 1)
+		local partsProgress = math.clamp(organParts / graftPartsCost, 0, 1)
+		local laboRatio = if canAffordGraft
+			then 1
+			else math.clamp((cashProgress * 0.5) + (partsProgress * 0.5), 0.08, 0.96)
+		ui.LaboProgressFill.Size = UDim2.fromScale(laboRatio, 1)
+		ui.LaboProgressFill.BackgroundColor3 = if canAffordGraft
+			then Color3.fromRGB(74, 232, 90) -- #4AE85A vert lime vif
+			else Color3.fromRGB(255, 216, 89) -- #FFD859
+
 		if canAffordGraft ~= lastLaboGoldState then
 			lastLaboGoldState = canAffordGraft
-			UISkinHelper.ApplySlotSkin(MachineButton, canAffordGraft, { sliceScale = 0.38 })
-			MachineLabel.Text = if canAffordGraft then "Labo Prêt !" else "Labo"
-			MachineLabel.TextColor3 = if canAffordGraft then GW2.TextOnGold else GW2.TextPrimary
-			MachineLabelOutline.Enabled = not canAffordGraft
+			ui.MachineLabel.Text = if canAffordGraft then "Labo Prêt" else "Labo"
+			applyLeftTileCandidatAChrome(
+				ui.MachineButton,
+				ui.MachineLabel,
+				ui.MachineLabelOutline,
+				GW2,
+				UISkinHelper,
+				UIThemeAssets,
+				isCompactTop,
+				canAffordGraft,
+				true
+			)
 		end
 
-		-- Bouton inter-vagues `Déplacer (1 gratuit)` visible hors vague si `freeMovesRemaining > 0`
+		-- Bouton Déplacer : masqué sur mobile compact sauf si le mode déplacement est activé
 		local freeMoves = math.max(0, math.floor(tonumber(state.freeMovesRemaining) or 0))
 		lastFreeMovesRemaining = freeMoves
-		local canShowMoveBtn = (not isWaveActive) and not isGameOver and (freeMoves > 0) and (currentTutorialStage >= 4)
-		MovePlantButton.Visible = canShowMoveBtn
+		local canShowMoveBtn = not isWaveActive
+			and not isGameOver
+			and (freeMoves > 0)
+			and (currentTutorialStage >= 4)
+			and (not isCompactTop or isMoveModeActive)
+		ui.MovePlantButton.Visible = canShowMoveBtn
 		if canShowMoveBtn then
 			refreshMovePlantButtonStyle()
 		end
 
-		-- Pilule Coup de Jus 0–100 % (`JuiceBoostBtn`)
+		-- Pilule Coup de Jus 0–100 % (`JuiceBoostBtn`) : masquée sur mobile compact hors vague à 0 %
 		local juiceVal = math.clamp(tonumber(state.juiceGauge) or 0, 0, 100)
 		lastJuiceGauge = juiceVal
 		lastJuiceWaveActive = isWaveActive and not isGameOver
 		if not lastJuiceWaveActive or juiceVal < 100 then
 			isJuiceAimActive = false
 		end
-		JuiceBoostBtn.Visible = (currentTutorialStage >= 4) or (juiceVal > 0)
-		if JuiceBoostBtn.Visible then
+		ui.JuiceBoostBtn.Visible = if isCompactTop
+			then ((lastJuiceWaveActive or juiceVal > 0) and (currentTutorialStage >= 4 or juiceVal > 0))
+			else ((currentTutorialStage >= 4) or (juiceVal > 0))
+		if ui.JuiceBoostBtn.Visible then
 			refreshJuiceBoostButtonStyle()
 		end
 
-		-- Cooldowns Hotbar + Mini-Boussole 1 ligne
+		-- Cooldowns Hotbar + Carte d'objectif permanente + Bouton Vague suivante (+10 %)
 		ingestSeedCooldowns(state)
 		refreshMiniCompassText(state)
+		syncMenuOpenAndNextWave()
 
-		-- Pastille rouge RetentionBadge + mise en valeur Or sur Bonus uniquement quand une récompense attend
+		-- Pastille rouge RetentionBadge + mise en valeur Or sur Desktop uniquement (sur mobile garde la tuile ardoise Candidat A)
 		local retReady = if typeof(state.retention) == "table"
 			then math.max(0, math.floor(tonumber((state.retention :: any).readyCount) or 0))
 			else 0
 		local hasRetentionReady = retReady > 0
-		RetentionBadge.Visible = hasRetentionReady
-		RetentionBadgeCount.Text = if retReady > 9 then "9+" else tostring(retReady)
+		ui.RetentionBadge.Visible = hasRetentionReady
+		ui.RetentionBadgeCount.Text = if retReady > 9 then "9+" else tostring(retReady)
 
 		if hasRetentionReady ~= lastRetentionGoldState then
 			lastRetentionGoldState = hasRetentionReady
-			UISkinHelper.ApplySlotSkin(RetentionButton, hasRetentionReady, { sliceScale = 0.38 })
-			RetentionLabel.TextColor3 = if hasRetentionReady then GW2.TextOnGold else GW2.TextPrimary
-			RetentionLabelOutline.Enabled = not hasRetentionReady
+			applyLeftTileCandidatAChrome(
+				ui.RetentionButton,
+				ui.RetentionLabel,
+				ui.RetentionLabelOutline,
+				GW2,
+				UISkinHelper,
+				UIThemeAssets,
+				isCompactTop,
+				hasRetentionReady,
+				false
+			)
 		end
 
-		-- Bouton StartWave riveté (`Green` / `Muted` / `Danger`)
+		-- Bouton StartWave (`▶ Vague X` / `⚔️ Vague X` / `↻ Rejouer` Candidat A unifié Mobile ET PC)
 		local targetWaveVariant: "Green" | "Muted" | "Danger"
 		if isGameOver then
-			StartWaveLabel.Text = "REJOUER"
-			StartWaveLabel.TextColor3 = GW2.TextPrimary
-			StartWaveOutline.Enabled = true
-			startWaveIcon.Visible = false
-			StartWaveButton.Active = true
+			ui.StartWaveLabel.Text = "↻ Rejouer"
+			ui.StartWaveLabel.TextColor3 = Color3.new(1, 1, 1)
+			ui.StartWaveOutline.Enabled = true
+			ui.startWaveIcon.Visible = false
+			ui.StartWaveButton.Active = true
 			targetWaveVariant = "Danger"
 		elseif isWaveActive then
-			StartWaveLabel.Text = "EN COURS"
-			StartWaveLabel.TextColor3 = GW2.TextSecondary
-			StartWaveOutline.Enabled = false
-			startWaveIcon.Visible = false
-			StartWaveButton.Active = false
+			ui.StartWaveLabel.Text = string.format("⚔️ Vague %d", math.max(1, wave))
+			ui.StartWaveLabel.TextColor3 = Color3.new(1, 1, 1)
+			ui.StartWaveOutline.Enabled = true
+			ui.startWaveIcon.Visible = false
+			ui.StartWaveButton.Active = false
 			targetWaveVariant = "Muted"
 		else
-			StartWaveLabel.Text = "LANCER VAGUE"
-			StartWaveLabel.TextColor3 = GW2.TextPrimary
-			StartWaveOutline.Enabled = true
-			startWaveIcon.Visible = true
-			StartWaveButton.Active = true
+			ui.StartWaveLabel.Text = string.format("▶ Vague %d", wave + 1)
+			ui.StartWaveLabel.TextColor3 = Color3.new(1, 1, 1)
+			ui.StartWaveOutline.Enabled = true
+			ui.startWaveIcon.Visible = false
+			ui.StartWaveButton.Active = true
 			targetWaveVariant = "Green"
 		end
-		if targetWaveVariant ~= lastStartWaveVariant then
-			lastStartWaveVariant = targetWaveVariant
-			UISkinHelper.ApplyButtonSkin(StartWaveButton, targetWaveVariant, { sliceScale = 0.36 })
+		ui.StartWaveButton.BackgroundColor3 = Color3.new(1, 1, 1)
+		ui.StartWaveButton.BackgroundTransparency = 0
+		local swSkinBg = ui.StartWaveButton:FindFirstChild("__UISkinBg")
+		if swSkinBg and swSkinBg:IsA("GuiObject") then
+			swSkinBg.Visible = false
+		end
+		local swFbStroke = ui.StartWaveButton:FindFirstChild("__UISkinFallbackStroke")
+		if swFbStroke and swFbStroke:IsA("UIStroke") then
+			swFbStroke.Enabled = false
+		end
+		ui.startWaveCompactGradient.Enabled = true
+		ui.startWaveCompactStroke.Enabled = true
+		if targetWaveVariant == "Green" then
+			ui.startWaveCompactGradient.Color =
+				ColorSequence.new(Color3.fromRGB(95, 232, 104), Color3.fromRGB(42, 164, 54))
+		elseif targetWaveVariant == "Danger" then
+			ui.startWaveCompactGradient.Color =
+				ColorSequence.new(Color3.fromRGB(235, 82, 82), Color3.fromRGB(168, 36, 44))
+		else
+			ui.startWaveCompactGradient.Color =
+				ColorSequence.new(Color3.fromRGB(64, 88, 114), Color3.fromRGB(36, 52, 72))
 		end
 
 		-- Ligne Auto-Vague dans `MenuDrawer` (`Gold` quand actif, `Slate` disponible, `Muted` verrouillé)
@@ -2718,18 +3969,18 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		local autoOn = state.autoWaveEnabled == true
 		local targetAutoVariant: "Slate" | "Gold" | "Muted"
 		if not autoUnlocked then
-			AutoWaveRowLabel.Text = "Auto (V3)"
+			ui.AutoWaveRowLabel.Text = "Auto (V3)"
 			targetAutoVariant = "Muted"
 		elseif autoOn then
-			AutoWaveRowLabel.Text = "Auto : ON"
+			ui.AutoWaveRowLabel.Text = "Auto : ON"
 			targetAutoVariant = "Gold"
 		else
-			AutoWaveRowLabel.Text = "Auto-Vague"
+			ui.AutoWaveRowLabel.Text = "Auto-Vague"
 			targetAutoVariant = "Slate"
 		end
-		if targetAutoVariant ~= lastAutoWaveVariant then
-			lastAutoWaveVariant = targetAutoVariant
-			applyDrawerRowStyle(AutoWaveButton, AutoWaveRowLabel, AutoWaveRowOutline, targetAutoVariant)
+		if targetAutoVariant ~= menuState.lastAutoWaveVariant then
+			menuState.lastAutoWaveVariant = targetAutoVariant
+			ui.applyDrawerRowStyle(ui.AutoWaveButton, ui.AutoWaveRowLabel, ui.AutoWaveRowOutline, targetAutoVariant)
 		end
 	end
 
@@ -2738,57 +3989,67 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		local normalized = math.floor(tonumber(stage) or 4)
 		currentTutorialStage = normalized
 		if normalized <= 2 then
-			MachineButton.Visible = false
-			ShopButton.Visible = false
-			RetentionButton.Visible = false
-			MenuButton.Visible = false
-			closeMenuDrawer()
+			ui.MachineButton.Visible = false
+			ui.ShopButton.Visible = false
+			ui.RetentionButton.Visible = false
+			ui.MenuButton.Visible = false
+			ui.closeMenuDrawer()
 		elseif normalized == 3 then
-			MachineButton.Visible = true
-			ShopButton.Visible = false
-			RetentionButton.Visible = false
-			MenuButton.Visible = false
-			closeMenuDrawer()
+			ui.MachineButton.Visible = true
+			ui.ShopButton.Visible = false
+			ui.RetentionButton.Visible = false
+			ui.MenuButton.Visible = false
+			ui.closeMenuDrawer()
 		else
-			MachineButton.Visible = true
-			ShopButton.Visible = true
-			RetentionButton.Visible = true
-			MenuButton.Visible = true
+			ui.MachineButton.Visible = true
+			ui.ShopButton.Visible = true
+			ui.RetentionButton.Visible = true
+			ui.MenuButton.Visible = true
 		end
 		if normalized <= 3 then
-			MovePlantButton.Visible = false
-			JuiceBoostBtn.Visible = lastJuiceGauge > 0
+			ui.MovePlantButton.Visible = false
+			ui.JuiceBoostBtn.Visible = lastJuiceGauge > 0
 		else
 			local st = ctx.GetState()
 			if typeof(st) == "table" then
+				local camTut = Workspace.CurrentCamera
+				local vpYTut = if camTut and camTut.ViewportSize.Y > 0
+					then camTut.ViewportSize.Y
+					else ScreenGui.AbsoluteSize.Y
+				local isCompactTut = vpYTut > 0 and vpYTut < 450
 				local isWaveActive = (st.waveActive == true) or (st.inWave == true)
 				local hp = math.max(0, math.floor(tonumber(st.houseHp) or 5))
 				local isGameOver = (st.gameOver == true) or (hp <= 0)
 				local freeMoves = math.max(0, math.floor(tonumber(st.freeMovesRemaining) or 0))
-				MovePlantButton.Visible = (not isWaveActive) and not isGameOver and (freeMoves > 0)
-				if MovePlantButton.Visible then
+				ui.MovePlantButton.Visible = not isWaveActive
+					and not isGameOver
+					and (freeMoves > 0)
+					and (not isCompactTut or isMoveModeActive)
+				if ui.MovePlantButton.Visible then
 					refreshMovePlantButtonStyle()
 				end
-				JuiceBoostBtn.Visible = true
-				refreshJuiceBoostButtonStyle()
+				ui.JuiceBoostBtn.Visible = if isCompactTut then (lastJuiceWaveActive or lastJuiceGauge > 0) else true
+				if ui.JuiceBoostBtn.Visible then
+					refreshJuiceBoostButtonStyle()
+				end
+				layoutCompactJuiceButton()
 			end
 		end
 		updateMiniCompassVisibility()
 	end
 
-	-- Mise à l'échelle responsive mobile-first sur petits écrans (ex. iPhone 667×375)
+	-- Mise à l'échelle responsive mobile-first (`MiniCompass` conservée à 1.0 pour une lisibilité Candidat A maximale)
 	local responsiveScales: { UIScale } = {}
 	for _, hudPart in ipairs({
-		TopBar,
-		WaveBadge,
-		MiniCompass,
-		LeftNavColumn,
-		LeftActionColumn,
-		MenuButton,
-		MenuDrawer,
-		HotbarWrapper,
-		HotbarFilterBar,
-		SeedInfoCard,
+		ui.TopBar,
+		ui.WaveBadge,
+		ui.LeftNavColumn,
+		ui.LeftActionColumn,
+		ui.MenuButton,
+		ui.MenuDrawer,
+		ui.HotbarWrapper,
+		ui.HotbarFilterBar,
+		ui.SeedInfoCard,
 	}) do
 		local sc = Instance.new("UIScale")
 		sc.Name = "ResponsiveScale"
@@ -2797,83 +4058,490 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		table.insert(responsiveScales, sc)
 	end
 
+	-- Sur Mobile ET PC, applique la charte flottante Candidat A / Pet Sim 99 unifiée sur TopBar, WaveBadge, MiniCompass, MenuButton et colonne gauche
+	local function applyTopBarChrome(isCompactMode: boolean)
+		local topGrad = ui.TopBar:FindFirstChild("__CandidatATopGrad") :: UIGradient?
+		local topStroke = ui.TopBar:FindFirstChild("__CandidatATopStroke") :: UIStroke?
+		local skinBg = ui.TopBar:FindFirstChild("__UISkinBg")
+		local fbStroke = ui.TopBar:FindFirstChild("__UISkinFallbackStroke")
+
+		-- TopBar flottante épurée sur Mobile ET PC (icônes + gros chiffres blancs/or contourés 3 px, 0 boîte grise)
+		ui.TopBar.BackgroundTransparency = 1
+		if topGrad then
+			topGrad.Enabled = false
+		end
+		if topStroke then
+			topStroke.Enabled = false
+		end
+		if skinBg and skinBg:IsA("GuiObject") then
+			skinBg.Visible = false
+		end
+		if fbStroke and fbStroke:IsA("UIStroke") then
+			fbStroke.Enabled = false
+		end
+
+		setStatPlateVisible(ui.CashBadge, false, UISkinHelper, UIThemeAssets)
+		setStatPlateVisible(ui.HpBadge, false, UISkinHelper, UIThemeAssets)
+		setStatPlateVisible(ui.OrganPartsBadge, false, UISkinHelper, UIThemeAssets)
+		ui.HpTrack.Visible = false
+
+		-- Pilule ardoise Candidat A sur WaveBadge (PC)
+		ui.WaveBadge.BackgroundColor3 = Color3.new(1, 1, 1)
+		ui.WaveBadge.BackgroundTransparency = 0
+		local wbSkinBg = ui.WaveBadge:FindFirstChild("__UISkinBg")
+		if wbSkinBg and wbSkinBg:IsA("GuiObject") then
+			wbSkinBg.Visible = false
+		end
+		local wbFbStroke = ui.WaveBadge:FindFirstChild("__UISkinFallbackStroke")
+		if wbFbStroke and wbFbStroke:IsA("UIStroke") then
+			wbFbStroke.Enabled = false
+		end
+		if not ui.WaveBadge:FindFirstChild("__CandidatAWaveGrad") then
+			local wg = Instance.new("UIGradient")
+			wg.Name = "__CandidatAWaveGrad"
+			wg.Rotation = 90
+			wg.Color = ColorSequence.new(Color3.fromRGB(43, 65, 88), Color3.fromRGB(21, 34, 49))
+			wg.Parent = ui.WaveBadge
+			local wc = Instance.new("UICorner")
+			wc.Name = "__CandidatAWaveCorner"
+			wc.CornerRadius = UDim.new(0, 10)
+			wc.Parent = ui.WaveBadge
+			local ws = Instance.new("UIStroke")
+			ws.Name = "__CandidatAWaveStroke"
+			ws.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			ws.Color = Color3.fromRGB(169, 189, 196)
+			ws.Thickness = 1.6
+			ws.Parent = ui.WaveBadge
+		end
+
+		-- Bouton Menu ☰ opaque Candidat A (aucune transparence 3D derrière)
+		ui.MenuButton.BackgroundColor3 = Color3.new(1, 1, 1)
+		ui.MenuButton.BackgroundTransparency = 0
+		local mbSkinBg = ui.MenuButton:FindFirstChild("__UISkinBg")
+		if mbSkinBg and mbSkinBg:IsA("GuiObject") then
+			mbSkinBg.Visible = false
+		end
+		local mbFbStroke = ui.MenuButton:FindFirstChild("__UISkinFallbackStroke")
+		if mbFbStroke and mbFbStroke:IsA("UIStroke") then
+			mbFbStroke.Enabled = false
+		end
+		if not ui.MenuButton:FindFirstChild("__CandidatAMenuGrad") then
+			local mg = Instance.new("UIGradient")
+			mg.Name = "__CandidatAMenuGrad"
+			mg.Rotation = 90
+			mg.Color = ColorSequence.new(Color3.fromRGB(52, 79, 108), Color3.fromRGB(22, 36, 53))
+			mg.Parent = ui.MenuButton
+			local mc = Instance.new("UICorner")
+			mc.Name = "__CandidatAMenuCorner"
+			mc.CornerRadius = UDim.new(0, 10)
+			mc.Parent = ui.MenuButton
+			local ms = Instance.new("UIStroke")
+			ms.Name = "__CandidatAMenuStroke"
+			ms.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			ms.Color = Color3.fromRGB(169, 189, 196)
+			ms.Thickness = 2.0
+			ms.Parent = ui.MenuButton
+		end
+
+		ui.MiniCompass.BackgroundColor3 = Color3.new(1, 1, 1)
+		ui.MiniCompass.BackgroundTransparency = 0
+		ui.miniCompassGradient.Enabled = true
+		ui.miniCompassBorderStroke.Enabled = true
+		local mcSkinBg = ui.MiniCompass:FindFirstChild("__UISkinBg")
+		if mcSkinBg and mcSkinBg:IsA("GuiObject") then
+			mcSkinBg.Visible = false
+		end
+		local mcFbStroke = ui.MiniCompass:FindFirstChild("__UISkinFallbackStroke")
+		if mcFbStroke and mcFbStroke:IsA("UIStroke") then
+			mcFbStroke.Enabled = false
+		end
+
+		applyLeftTileCandidatAChrome(
+			ui.MachineButton,
+			ui.MachineLabel,
+			ui.MachineLabelOutline,
+			GW2,
+			UISkinHelper,
+			UIThemeAssets,
+			isCompactMode,
+			lastLaboGoldState,
+			true
+		)
+		applyLeftTileCandidatAChrome(
+			ui.ShopButton,
+			ui.ShopLabel,
+			ui.ShopLabelOutline,
+			GW2,
+			UISkinHelper,
+			UIThemeAssets,
+			isCompactMode,
+			false,
+			false
+		)
+		applyLeftTileCandidatAChrome(
+			ui.RetentionButton,
+			ui.RetentionLabel,
+			ui.RetentionLabelOutline,
+			GW2,
+			UISkinHelper,
+			UIThemeAssets,
+			isCompactMode,
+			lastRetentionGoldState,
+			false
+		)
+	end
+
 	local function applyResponsiveHudScale()
 		local cam = Workspace.CurrentCamera
-		local vpY = if cam then cam.ViewportSize.Y else 1080
-		local scale = if vpY < 450 then 0.72 elseif vpY < 640 then 0.86 else 1
+		local vpY = if cam and cam.ViewportSize.Y > 0 then cam.ViewportSize.Y else ScreenGui.AbsoluteSize.Y
+		local vpX = if cam and cam.ViewportSize.X > 0 then cam.ViewportSize.X else ScreenGui.AbsoluteSize.X
+		if vpY <= 0 then
+			vpY = 1080
+		end
+		if vpX <= 0 then
+			vpX = 1920
+		end
+		local guiW = if ScreenGui.AbsoluteSize.X > 0 then ScreenGui.AbsoluteSize.X else vpX
+		local isCompact = vpY < 450
+		local scale = if isCompact then 0.68 elseif vpY < 640 then 0.86 elseif vpY >= 900 then 1.12 else 1
 		currentHudScale = scale
 		for _, sc in ipairs(responsiveScales) do
 			sc.Scale = scale
 		end
-		-- Emboîte `WaveBadge` juste sous la bordure inférieure de `TopBar` quelle que soit l'échelle
-		WaveBadge.Position = UDim2.new(0.5, 0, 0, 10 + math.round(52 * scale))
-		-- Emboîte `MiniCompass` (26 px) juste sous `WaveBadge`
-		MiniCompass.Position = UDim2.new(0.5, 0, 0, 10 + math.round(80 * scale))
-		-- Sur mobile compact (vpY < 450) : ancre LeftNavColumn en haut-gauche (10,10) et place Move/Juice
-		-- dans LeftActionColumn en (64,10) pour libérer totalement le DynamicThumbstick bas-gauche.
-		if vpY < 450 then
-			leftNavLayout.Padding = UDim.new(0, 6)
-			LeftNavColumn.AnchorPoint = Vector2.new(0, 0)
-			LeftNavColumn.Position = UDim2.fromOffset(10, 10)
-			LeftActionColumn.Visible = true
-			LeftActionColumn.Position = UDim2.fromOffset(64, 10)
-			MovePlantButton.Parent = LeftActionColumn
-			JuiceBoostBtn.Parent = LeftActionColumn
-			MovePlantButton.Size = UDim2.fromOffset(66, 44)
-			JuiceBoostBtn.Size = UDim2.fromOffset(66, 44)
+
+		local topInset = 0
+		pcall(function()
+			local tlInset, _ = GuiService:GetGuiInset()
+			if typeof(tlInset) == "Vector2" then
+				topInset = math.max(0, tlInset.Y)
+			end
+		end)
+		if topInset <= 0 then
+			pcall(function()
+				local tbRect = (GuiService :: any).TopbarInset
+				if tbRect and typeof(tbRect.Max) == "Vector2" and tbRect.Max.Y > 0 then
+					topInset = tbRect.Max.Y
+				end
+			end)
+		end
+
+		applyTopBarChrome(isCompact)
+
+		local cashIcon = ui.CashBadge:FindFirstChild("BadgeIcon", true)
+		local organIcon = ui.OrganPartsBadge:FindFirstChild("BadgeIcon", true)
+
+		if isCompact then
+			-- Style Candidat A / Pet Sim 99 pur : icônes vibrantes + chiffres blancs/or géants contourés `2.8 px`, 0 boîte grise
+			ui.topBarLeafLeft.Visible = false
+			ui.topBarLeafRight.Visible = false
+			ui.hotbarLeafLeft.Visible = false
+			ui.hotbarLeafRight.Visible = false
+			ui.RightHudStack.Visible = true
+			ui.RightHudStack.AnchorPoint = Vector2.new(1, 0)
+			ui.RightHudStack.Position = UDim2.new(1, -10, 0, 48)
+			ui.TopBar.Size = UDim2.fromOffset(0, 46)
+			ui.topBarPadding.PaddingTop = UDim.new(0, 4)
+			ui.topBarPadding.PaddingBottom = UDim.new(0, 4)
+			ui.topBarPadding.PaddingLeft = UDim.new(0, 4)
+			ui.topBarPadding.PaddingRight = UDim.new(0, 4)
+			ui.topBarLayout.Padding = UDim.new(0, 24)
+			if cashIcon and cashIcon:IsA("GuiObject") then
+				cashIcon.Size = UDim2.fromOffset(26, 26)
+			end
+			if organIcon and organIcon:IsA("GuiObject") then
+				organIcon.Size = UDim2.fromOffset(24, 24)
+			end
+			ui.cashBadgeConstraint.MinSize = Vector2.new(64, 34)
+			ui.CashBadge.Size = UDim2.fromOffset(0, 34)
+			ui.CashLabel.TextSize = 21
+			ui.CashOutline.Color = Color3.fromRGB(9, 14, 20)
+			ui.CashOutline.Thickness = 3.0
+			ui.CashOutline.Transparency = 0
+			ui.organBadgeConstraint.MinSize = Vector2.new(54, 34)
+			ui.OrganPartsBadge.Size = UDim2.fromOffset(0, 34)
+			ui.OrganPartsLabel.TextSize = 21
+			ui.OrganPartsOutline.Color = Color3.fromRGB(9, 14, 20)
+			ui.OrganPartsOutline.Thickness = 3.0
+			ui.OrganPartsOutline.Transparency = 0
+			ui.HpBadge.Size = UDim2.fromOffset(72, 34)
+			ui.hpHeartIcon.Visible = true
+			ui.hpHeartIcon.Size = UDim2.fromOffset(24, 24)
+			ui.hpHeartIcon.Position = UDim2.new(0, 2, 0.5, 0)
+			ui.HpLabel.Position = UDim2.fromOffset(29, 0)
+			ui.HpLabel.Size = UDim2.new(1, -30, 1, 0)
+			ui.HpLabel.TextXAlignment = Enum.TextXAlignment.Left
+			ui.HpLabel.TextSize = 20
+			ui.HpOutline.Color = Color3.fromRGB(9, 14, 20)
+			ui.HpOutline.Thickness = 3.0
+			ui.HpOutline.Transparency = 0
+			ui.StartWaveButton.AutomaticSize = Enum.AutomaticSize.None
+			ui.StartWaveButton.Size = UDim2.fromOffset(106, 34)
+			ui.startWaveConstraint.MinSize = Vector2.new(106, 34)
+			ui.startWaveConstraint.MaxSize = Vector2.new(106, 34)
+			ui.startWaveContent.AutomaticSize = Enum.AutomaticSize.None
+			ui.startWaveContent.Size = UDim2.fromScale(1, 1)
+			ui.startWavePadding.PaddingLeft = UDim.new(0, 8)
+			ui.startWavePadding.PaddingRight = UDim.new(0, 8)
+			ui.StartWaveLabel.AutomaticSize = Enum.AutomaticSize.None
+			ui.StartWaveLabel.Size = UDim2.fromScale(1, 1)
+			ui.StartWaveLabel.TextScaled = true
+			ui.StartWaveLabel.TextSize = 14
+			ui.StartWaveTextConstraint.MinTextSize = 11
+			ui.StartWaveTextConstraint.MaxTextSize = 14
+			ui.startWaveIcon.Visible = false
+
+			local clearLeft = 185
+			local menuLeft = math.max(clearLeft + 240, guiW - 10 - math.round(50 * scale) - 6)
+			local topCenterX = math.round((clearLeft + menuLeft) * 0.5)
+			ui.TopBar.Position = UDim2.fromOffset(topCenterX, 4)
+
+			ui.WaveBadge.Visible = false
+			-- Carte objectif MiniCompass 296×34 Candidat A (`Y = 40..74`)
+			local compassTopY = 40
+			ui.MiniCompass.Position = UDim2.new(0.5, 0, 0, compassTopY)
+			ui.MiniCompass.Size = UDim2.fromOffset(296, 34)
+			ui.miniCompassConstraint.MinSize = Vector2.new(270, 34)
+			ui.miniCompassConstraint.MaxSize = Vector2.new(316, 34)
+			ui.miniCompassPadding.PaddingTop = UDim.new(0, 5)
+			ui.miniCompassPadding.PaddingBottom = UDim.new(0, 6)
+			ui.miniCompassPadding.PaddingLeft = UDim.new(0, 10)
+			ui.miniCompassPadding.PaddingRight = UDim.new(0, 10)
+			ui.miniCompassColLayout.Padding = UDim.new(0, 3)
+			ui.MiniCompassTopRow.Size = UDim2.new(1, 0, 0, 16)
+			ui.MiniCompassLabel.Size = UDim2.new(1, -72, 1, 0)
+			ui.MiniCompassLabel.TextSize = 13
+			ui.miniCompassLblTextConstraint.MinTextSize = 10
+			ui.miniCompassLblTextConstraint.MaxTextSize = 13
+			ui.MiniCompassRewardBadge.Size = UDim2.fromOffset(0, 17)
+			ui.MiniCompassRewardLabel.TextSize = 12
+			ScreenGui:SetAttribute("MiniCompassBottomY", compassTopY + 34)
+
+			ui.MenuButton.Position = UDim2.new(1, -10, 0, 6)
+			ui.MenuDrawer.Position = UDim2.new(1, -10, 0, 44)
+
+			-- Colonnes gauche sous la barre CoreGui
+			local topLeftSafeY = math.max(58, topInset + 4)
+			ui.leftNavLayout.Padding = UDim.new(0, 6)
+			ui.LeftNavColumn.AnchorPoint = Vector2.new(0, 0)
+			ui.LeftNavColumn.Position = UDim2.fromOffset(8, topLeftSafeY)
+			ui.LeftActionColumn.Visible = true
+			ui.LeftActionColumn.Position = UDim2.fromOffset(60, topLeftSafeY)
+			ui.MovePlantButton.Parent = ui.LeftActionColumn
+			ui.MovePlantButton.Size = UDim2.fromOffset(56, 44)
+			layoutCompactJuiceButton()
 		else
-			leftNavLayout.Padding = UDim.new(0, 10)
-			LeftNavColumn.AnchorPoint = Vector2.new(0, 0.5)
-			LeftNavColumn.Position = UDim2.new(0, 12, 0.38, 0)
-			LeftActionColumn.Visible = false
-			MovePlantButton.Parent = LeftNavColumn
-			JuiceBoostBtn.Parent = LeftNavColumn
-			MovePlantButton.Size = UDim2.fromOffset(138, 36)
-			JuiceBoostBtn.Size = UDim2.fromOffset(138, 40)
+			-- Desktop PC : 100 % unifié sur style flottant Candidat A / Pet Sim 99 + RightHudStack à droite-milieu
+			ui.topBarLeafLeft.Visible = false
+			ui.topBarLeafRight.Visible = false
+			ui.hotbarLeafLeft.Visible = false
+			ui.hotbarLeafRight.Visible = false
+			ui.RightHudStack.Visible = true
+			ui.RightHudStack.AnchorPoint = Vector2.new(1, 0.5)
+			ui.RightHudStack.Position = UDim2.new(1, -18, 0.56, 0)
+			ui.TopBar.Size = UDim2.fromOffset(0, 48)
+			ui.TopBar.Position = UDim2.new(0.5, 0, 0, 8)
+			ui.topBarPadding.PaddingTop = UDim.new(0, 4)
+			ui.topBarPadding.PaddingBottom = UDim.new(0, 4)
+			ui.topBarPadding.PaddingLeft = UDim.new(0, 6)
+			ui.topBarPadding.PaddingRight = UDim.new(0, 6)
+			ui.topBarLayout.Padding = UDim.new(0, 20)
+			if cashIcon and cashIcon:IsA("GuiObject") then
+				cashIcon.Size = UDim2.fromOffset(26, 26)
+			end
+			if organIcon and organIcon:IsA("GuiObject") then
+				organIcon.Size = UDim2.fromOffset(24, 24)
+			end
+			ui.cashBadgeConstraint.MinSize = Vector2.new(72, 38)
+			ui.CashBadge.Size = UDim2.fromOffset(0, 38)
+			ui.CashLabel.TextSize = 23
+			ui.CashOutline.Color = Color3.fromRGB(9, 14, 20)
+			ui.CashOutline.Thickness = 3.0
+			ui.CashOutline.Transparency = 0
+			ui.organBadgeConstraint.MinSize = Vector2.new(58, 38)
+			ui.OrganPartsBadge.Size = UDim2.fromOffset(0, 38)
+			ui.OrganPartsLabel.TextSize = 22
+			ui.OrganPartsOutline.Color = Color3.fromRGB(9, 14, 20)
+			ui.OrganPartsOutline.Thickness = 3.0
+			ui.OrganPartsOutline.Transparency = 0
+			ui.HpBadge.Size = UDim2.fromOffset(82, 38)
+			ui.hpHeartIcon.Visible = true
+			ui.hpHeartIcon.Size = UDim2.fromOffset(24, 24)
+			ui.hpHeartIcon.Position = UDim2.new(0, 2, 0.5, 0)
+			ui.HpLabel.Position = UDim2.fromOffset(29, 0)
+			ui.HpLabel.Size = UDim2.new(1, -30, 1, 0)
+			ui.HpLabel.TextXAlignment = Enum.TextXAlignment.Left
+			ui.HpLabel.TextSize = 22
+			ui.HpOutline.Color = Color3.fromRGB(9, 14, 20)
+			ui.HpOutline.Thickness = 3.0
+			ui.HpOutline.Transparency = 0
+			ui.StartWaveButton.AutomaticSize = Enum.AutomaticSize.None
+			ui.StartWaveButton.Size = UDim2.fromOffset(146, 40)
+			ui.startWaveConstraint.MinSize = Vector2.new(146, 40)
+			ui.startWaveConstraint.MaxSize = Vector2.new(146, 40)
+			ui.startWaveContent.AutomaticSize = Enum.AutomaticSize.None
+			ui.startWaveContent.Size = UDim2.fromScale(1, 1)
+			ui.startWavePadding.PaddingLeft = UDim.new(0, 10)
+			ui.startWavePadding.PaddingRight = UDim.new(0, 10)
+			ui.StartWaveLabel.AutomaticSize = Enum.AutomaticSize.None
+			ui.StartWaveLabel.Size = UDim2.fromScale(1, 1)
+			ui.StartWaveLabel.TextScaled = true
+			ui.StartWaveLabel.TextSize = 15
+			ui.StartWaveTextConstraint.MinTextSize = 12
+			ui.StartWaveTextConstraint.MaxTextSize = 15
+			ui.startWaveIcon.Visible = false
+
+			ui.WaveBadge.Visible = true
+			ui.WaveBadge.Position = UDim2.new(0.5, 0, 0, 62)
+			local compassTopY = 94
+			ui.MiniCompass.Position = UDim2.new(0.5, 0, 0, compassTopY)
+			ui.MiniCompass.Size = UDim2.fromOffset(390, 42)
+			ui.miniCompassConstraint.MinSize = Vector2.new(340, 42)
+			ui.miniCompassConstraint.MaxSize = Vector2.new(420, 44)
+			ui.miniCompassPadding.PaddingTop = UDim.new(0, 5)
+			ui.miniCompassPadding.PaddingBottom = UDim.new(0, 6)
+			ui.miniCompassPadding.PaddingLeft = UDim.new(0, 12)
+			ui.miniCompassPadding.PaddingRight = UDim.new(0, 12)
+			ui.miniCompassColLayout.Padding = UDim.new(0, 3)
+			ui.MiniCompassTopRow.Size = UDim2.new(1, 0, 0, 19)
+			ui.MiniCompassLabel.Size = UDim2.new(1, -76, 1, 0)
+			ui.MiniCompassLabel.TextSize = 15
+			ui.miniCompassLblTextConstraint.MinTextSize = 11
+			ui.miniCompassLblTextConstraint.MaxTextSize = 15
+			ui.MiniCompassRewardBadge.Size = UDim2.fromOffset(0, 19)
+			ui.MiniCompassRewardLabel.TextSize = 13
+			ScreenGui:SetAttribute("MiniCompassBottomY", compassTopY + 42)
+
+			ui.MenuButton.Position = UDim2.new(1, -12, 0, 8)
+			ui.MenuDrawer.Position = UDim2.new(1, -12, 0, 8 + math.round(56 * scale))
+
+			ui.leftNavLayout.Padding = UDim.new(0, 10)
+			ui.LeftNavColumn.AnchorPoint = Vector2.new(0, 0.5)
+			ui.LeftNavColumn.Position = UDim2.new(0, 14, 0.44, 0)
+			ui.LeftActionColumn.Visible = false
+			ui.MovePlantButton.Parent = ui.LeftNavColumn
+			ui.MovePlantButton.Size = UDim2.fromOffset(138, 38)
+			layoutCompactJuiceButton()
 		end
 		refreshMovePlantButtonStyle()
 		refreshJuiceBoostButtonStyle()
-		-- Aligne `MenuDrawer` juste sous `MenuButton` (`50×50` à `Y = 12`) avec hauteur calculée anti-débordement
-		MenuDrawer.Position = UDim2.new(1, -12, 0, 12 + math.round(56 * scale))
-		local compactRow = vpY < 450
-		local rowHeight = if compactRow then 32 else 38
-		local rowGap = if compactRow then 4 else 6
-		drawerLayout.Padding = UDim.new(0, rowGap)
-		for _, rowBtn in ipairs(drawerRowButtons) do
+		local stNow = ctx.GetState()
+		if typeof(stNow) == "table" then
+			local hpVal = math.max(0, math.floor(tonumber(stNow.houseHp) or 5))
+			local maxHpVal = math.max(1, math.floor(tonumber(stNow.maxHouseHp) or 5))
+			local wVal = math.max(0, math.floor(tonumber(stNow.wave or stNow.currentWave) or 0))
+			local wActive = (stNow.waveActive == true) or (stNow.inWave == true)
+			local gOver = (stNow.gameOver == true) or (hpVal <= 0)
+			local freeMv = math.max(0, math.floor(tonumber(stNow.freeMovesRemaining) or 0))
+			local jVal = math.clamp(tonumber(stNow.juiceGauge) or 0, 0, 100)
+			lastJuiceGauge = jVal
+			lastJuiceWaveActive = wActive and not gOver
+			lastFreeMovesRemaining = freeMv
+			ui.MovePlantButton.Visible = not wActive
+				and not gOver
+				and (freeMv > 0)
+				and (currentTutorialStage >= 4)
+				and (not isCompact or isMoveModeActive)
+			ui.JuiceBoostBtn.Visible = if isCompact
+				then ((lastJuiceWaveActive or jVal > 0) and (currentTutorialStage >= 4 or jVal > 0))
+				else ((currentTutorialStage >= 4) or (jVal > 0))
+			ui.HpLabel.Text = string.format("%d/%d", hpVal, maxHpVal)
+			ui.StartWaveButton.BackgroundColor3 = Color3.new(1, 1, 1)
+			ui.StartWaveButton.BackgroundTransparency = 0
+			ui.startWaveCompactGradient.Enabled = true
+			ui.startWaveCompactStroke.Enabled = true
+			local swSkinBg = ui.StartWaveButton:FindFirstChild("__UISkinBg")
+			if swSkinBg and swSkinBg:IsA("GuiObject") then
+				swSkinBg.Visible = false
+			end
+			local swFbStroke = ui.StartWaveButton:FindFirstChild("__UISkinFallbackStroke")
+			if swFbStroke and swFbStroke:IsA("UIStroke") then
+				swFbStroke.Enabled = false
+			end
+			if gOver then
+				ui.StartWaveLabel.Text = "↻ Rejouer"
+				ui.StartWaveLabel.TextColor3 = Color3.new(1, 1, 1)
+				ui.StartWaveOutline.Enabled = true
+				ui.startWaveIcon.Visible = false
+				ui.startWaveCompactGradient.Color =
+					ColorSequence.new(Color3.fromRGB(235, 82, 82), Color3.fromRGB(168, 36, 44))
+			elseif wActive then
+				ui.StartWaveLabel.Text = string.format("⚔️ Vague %d", math.max(1, wVal))
+				ui.StartWaveLabel.TextColor3 = Color3.new(1, 1, 1)
+				ui.StartWaveOutline.Enabled = true
+				ui.startWaveIcon.Visible = false
+				ui.startWaveCompactGradient.Color =
+					ColorSequence.new(Color3.fromRGB(64, 88, 114), Color3.fromRGB(36, 52, 72))
+			else
+				ui.StartWaveLabel.Text = string.format("▶ Vague %d", wVal + 1)
+				ui.StartWaveLabel.TextColor3 = Color3.new(1, 1, 1)
+				ui.StartWaveOutline.Enabled = true
+				ui.startWaveIcon.Visible = false
+				ui.startWaveCompactGradient.Color =
+					ColorSequence.new(Color3.fromRGB(95, 232, 104), Color3.fromRGB(42, 164, 54))
+			end
+			refreshMiniCompassText(stNow)
+			refreshSeedInfoCard(stNow)
+		end
+		local rowHeight = if isCompact then 32 else 38
+		local rowGap = if isCompact then 4 else 6
+		ui.drawerLayout.Padding = UDim.new(0, rowGap)
+		for _, rowBtn in ipairs(ui.drawerRowButtons) do
 			rowBtn.Size = UDim2.new(1, 0, 0, rowHeight)
 		end
-		local rowCount = #drawerRowButtons
+		local rowCount = #ui.drawerRowButtons
 		local neededHeight = 20 + rowCount * rowHeight + math.max(0, rowCount - 1) * rowGap
 		local maxDrawerHeight = math.max(150, math.floor((vpY - 84) / scale))
-		MenuDrawer.Size = UDim2.fromOffset(192, math.min(neededHeight, maxDrawerHeight))
+		ui.MenuDrawer.Size = UDim2.fromOffset(192, math.min(neededHeight, maxDrawerHeight))
 		updateHotbarContainerLayout()
 		updateBottomPositions()
+		updateNextWaveButtonLayoutAndVisibility(ctx.GetState())
+	end
+	syncTopBarCompactChrome = function()
+		local cam = Workspace.CurrentCamera
+		local vpY = if cam and cam.ViewportSize.Y > 0 then cam.ViewportSize.Y else ScreenGui.AbsoluteSize.Y
+		applyTopBarChrome(vpY > 0 and vpY < 450)
 	end
 
 	applyResponsiveHudScale()
-	local camRef = Workspace.CurrentCamera
-	if camRef then
-		rootTrove:Connect(camRef:GetPropertyChangedSignal("ViewportSize"), applyResponsiveHudScale)
+	local camViewportConn: RBXScriptConnection? = nil
+	local function hookHudCameraViewport()
+		if camViewportConn then
+			camViewportConn:Disconnect()
+			camViewportConn = nil
+		end
+		local camRef = Workspace.CurrentCamera
+		if camRef then
+			camViewportConn =
+				rootTrove:Connect(camRef:GetPropertyChangedSignal("ViewportSize"), applyResponsiveHudScale)
+		end
 	end
+	hookHudCameraViewport()
+	rootTrove:Connect(Workspace:GetPropertyChangedSignal("CurrentCamera"), function()
+		hookHudCameraViewport()
+		applyResponsiveHudScale()
+	end)
+	rootTrove:Connect(ScreenGui:GetPropertyChangedSignal("AbsoluteSize"), applyResponsiveHudScale)
 
 	-- Par défaut hors tutoriel : tous les accès HUD sont visibles
 	setTutorialHudStage(currentTutorialStage)
 
 	return {
-		TopBar = TopBar,
-		HpBadge = HpBadge,
-		QuestsBadge = QuestsBadge,
-		RetentionBadge = RetentionBadge,
-		LaboBadge = LaboBadge,
-		MiniCompass = MiniCompass,
-		MovePlantButton = MovePlantButton,
-		JuiceBoostBtn = JuiceBoostBtn,
-		StartWaveButton = StartWaveButton,
-		MachineButton = MachineButton,
-		AutoWaveButton = AutoWaveButton,
-		MenuButton = MenuButton,
-		MenuDrawer = MenuDrawer,
-		SeedInfoCard = SeedInfoCard,
+		TopBar = ui.TopBar,
+		HpBadge = ui.HpBadge,
+		QuestsBadge = ui.QuestsBadge,
+		RetentionBadge = ui.RetentionBadge,
+		LaboBadge = ui.LaboBadge,
+		MiniCompass = ui.MiniCompass,
+		MovePlantButton = ui.MovePlantButton,
+		JuiceBoostBtn = ui.JuiceBoostBtn,
+		StartWaveButton = ui.StartWaveButton,
+		NextWaveButton = ui.NextWaveButton,
+		MachineButton = ui.MachineButton,
+		AutoWaveButton = ui.AutoWaveButton,
+		MenuButton = ui.MenuButton,
+		MenuDrawer = ui.MenuDrawer,
+		RightHudStack = ui.RightHudStack,
+		SeedInfoCard = ui.SeedInfoCard,
 		RefreshTopBar = refreshTopBar,
 		PulseBadge = pulseBadge,
 		RebuildHotbarIfNeeded = function(state: any, forceRebuild: boolean?)
@@ -2882,7 +4550,7 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		end,
 		RefreshSeedInfoCard = function(state: any)
 			refreshSeedInfoCard(state)
-			updateMiniCompassVisibility()
+			syncMenuOpenAndNextWave()
 		end,
 		SelectHotbarSlot = selectHotbarSlot,
 		GetSelectedSeedKey = function(): string?
@@ -2906,7 +4574,7 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 			return nil
 		end,
 		SetTutorialHudStage = setTutorialHudStage,
-		SetSettingsAttention = setSettingsAttention,
+		SetSettingsAttention = ui.setSettingsAttention,
 		SetMiniCompassSuppressed = function(reason: string, flag: boolean)
 			if type(reason) ~= "string" or reason == "" then
 				return
@@ -2919,7 +4587,7 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 			updateMiniCompassVisibility()
 		end,
 		IsMiniCompassVisible = function(): boolean
-			return MiniCompass.Visible
+			return ui.MiniCompass.Visible
 		end,
 		SetMoveModeState = function(active: boolean, hasSource: boolean)
 			isMoveModeActive = active == true
@@ -2930,9 +4598,9 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 			isJuiceAimActive = active == true
 			refreshJuiceBoostButtonStyle()
 		end,
-		CloseMenuDrawer = closeMenuDrawer,
+		CloseMenuDrawer = ui.closeMenuDrawer,
 		IsMenuDrawerOpen = function(): boolean
-			return isMenuDrawerOpen
+			return menuState.isMenuDrawerOpen
 		end,
 		OnMenuDrawerToggled = function(listener: (isOpen: boolean) -> ()): () -> ()
 			table.insert(menuToggleListeners, listener)
@@ -2949,13 +4617,27 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 			end
 		end,
 		Destroy = function()
+			isHudDestroyed = true
+			if pendingMenuDeferredThread then
+				pcall(task.cancel, pendingMenuDeferredThread)
+				pendingMenuDeferredThread = nil
+			end
+			if pendingMenuDelayThread then
+				pcall(task.cancel, pendingMenuDelayThread)
+				pendingMenuDelayThread = nil
+			end
+			if nextWaveSafetyThread then
+				pcall(task.cancel, nextWaveSafetyThread)
+				nextWaveSafetyThread = nil
+			end
 			for _, tw in pairs(activeBadgePulseTweens) do
 				tw:Cancel()
 			end
 			table.clear(activeBadgePulseTweens)
 			table.clear(lastBadgePulseTime)
-			cashPulseScale.Scale = 1
-			organPulseScale.Scale = 1
+			ui.cashPulseScale.Scale = 1
+			ui.organPulseScale.Scale = 1
+			table.clear(watchedOverlays)
 			table.clear(menuToggleListeners)
 			table.clear(trackedSkinnedTextButtons)
 			table.clear(hotbarSlotRefs)

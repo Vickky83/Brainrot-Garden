@@ -19,6 +19,7 @@
 	================================================================================
 ]]
 
+local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -164,6 +165,30 @@ local ATMOSPHERE_PROFILES: { [string]: AtmosphereProfile } = {
 	},
 }
 
+local COMPACT_WEATHER_NAMES: { [string]: string } = {
+	OrageCyberpunk = "Orage Cyber",
+	PluieFrutigerAero = "Pluie Aero",
+	PluieOrbes = "Pluie Orbes",
+	BrouillardViolet = "Brume Violette",
+	SprintZombie = "Sprint Zombie",
+	BoostSolaire = "Boost Solaire",
+	BrainrotOverdrive = "Overdrive",
+	EclipseBrainrot = "Éclipse",
+	PluieCristal = "Pluie Cristal",
+	SoleilFrutiger = "Soleil Aero",
+}
+
+local function resolveCompactWeatherName(weatherId: string, rawName: string): string
+	local mapped = COMPACT_WEATHER_NAMES[weatherId]
+	if mapped then
+		return mapped
+	end
+	if #rawName <= 14 then
+		return rawName
+	end
+	return string.sub(rawName, 1, 14)
+end
+
 local WeatherVisuals = {}
 
 function WeatherVisuals.Init(ctx: WeatherVisualsContext)
@@ -294,31 +319,34 @@ function WeatherVisuals.Init(ctx: WeatherVisualsContext)
 	weatherScale.Scale = 1
 	weatherScale.Parent = WeatherHudContainer
 
-	-- Repositionne et compacte le HUD météo sur petit mobile (`vpY < 450` ou `vpX < 850`)
-	-- pour rester strictement entre `LeftNavColumn` (`X=12..60`) et `BossBarFrame` (`X=256..544`)
-	local function updateResponsiveWeatherHud()
+	-- Calcule si l'affichage courant est en mode mobile compact (`vpY < 450` ou `vpX < 850`)
+	local function isCompactWeatherViewport(): (boolean, number, number)
 		local cam = Workspace.CurrentCamera
 		local vpX = if cam and cam.ViewportSize.X > 0 then cam.ViewportSize.X else ScreenGui.AbsoluteSize.X
 		local vpY = if cam and cam.ViewportSize.Y > 0 then cam.ViewportSize.Y else ScreenGui.AbsoluteSize.Y
 		local isCompact = (vpY > 0 and vpY < 450) or (vpX > 0 and vpX < 850)
-		if isCompact then
-			local targetW = if vpX > 0 and vpX < 740 then 200 else 250
-			weatherScale.Scale = 0.70
-			WeatherHudContainer.Size = UDim2.fromOffset(targetW, 128)
-			WeatherHudContainer.Position = UDim2.fromOffset(68, 72)
-		else
-			weatherScale.Scale = 1
-			WeatherHudContainer.Size = UDim2.fromOffset(350, 128)
-			WeatherHudContainer.Position = UDim2.fromOffset(14, 74)
-		end
+		return isCompact, vpX, vpY
 	end
 
-	updateResponsiveWeatherHud()
-	local camInit = Workspace.CurrentCamera
-	if camInit then
-		uiTrove:Connect(camInit:GetPropertyChangedSignal("ViewportSize"), updateResponsiveWeatherHud)
+	-- Retourne le décalage haut sûr sous la barre système Roblox (`GuiService:GetGuiInset`)
+	local function getSafeTopInset(): number
+		local topInset = 0
+		pcall(function()
+			local tlInset, _ = GuiService:GetGuiInset()
+			if typeof(tlInset) == "Vector2" then
+				topInset = math.max(0, tlInset.Y)
+			end
+		end)
+		if topInset <= 0 then
+			pcall(function()
+				local tbRect = (GuiService :: any).TopbarInset
+				if tbRect and typeof(tbRect.Max) == "Vector2" and tbRect.Max.Y > 0 then
+					topInset = tbRect.Max.Y
+				end
+			end)
+		end
+		return topInset
 	end
-	uiTrove:Connect(ScreenGui:GetPropertyChangedSignal("AbsoluteSize"), updateResponsiveWeatherHud)
 
 	local MODAL_PANEL_SET: { [string]: boolean } = {
 		MachinePanel = true,
@@ -445,57 +473,345 @@ function WeatherVisuals.Init(ctx: WeatherVisualsContext)
 
 	local HudLayout = Instance.new("UIListLayout")
 	HudLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	HudLayout.Padding = UDim.new(0, 6)
+	HudLayout.Padding = UDim.new(0, 3)
 	HudLayout.Parent = WeatherHudContainer
 
-	local function createWeatherCard(name: string, order: number, strokeCol: Color3): (Frame, TextLabel, TextLabel)
+	local function createWeatherCard(
+		name: string,
+		order: number,
+		strokeCol: Color3
+	): (
+		Frame,
+		TextLabel,
+		TextLabel,
+		UISizeConstraint,
+		UITextSizeConstraint,
+		UIListLayout,
+		UIStroke,
+		UIGradient,
+		UIPadding
+	)
 		local frame = Instance.new("Frame")
 		frame.Name = name
 		frame.LayoutOrder = order
 		frame.Size = UDim2.new(1, 0, 0, 48)
-		frame.BackgroundColor3 = COLORS.PanelBg
-		frame.BackgroundTransparency = 0.08
+		frame.BackgroundColor3 = Color3.new(1, 1, 1)
+		frame.BackgroundTransparency = 0.03
 		frame.Visible = false
 		frame.ZIndex = 15
 		frame.Parent = WeatherHudContainer
-		UIHelpers.addCorner(frame, 11)
-		UIHelpers.addStroke(frame, strokeCol, 1.8, 0.12)
-		UIHelpers.addPadding(frame, 5, 10, 5, 10)
+		UIHelpers.addCorner(frame, 10)
+		local frameStroke = UIHelpers.addStroke(frame, strokeCol, 1.8, 0.06)
+		local cardPadding = UIHelpers.addPadding(frame, 3, 9, 3, 9)
+
+		local cardGradient = Instance.new("UIGradient")
+		cardGradient.Name = "CandidatAGradient"
+		cardGradient.Rotation = 90
+		cardGradient.Color = ColorSequence.new(Color3.fromRGB(43, 65, 88), Color3.fromRGB(21, 34, 49))
+		cardGradient.Enabled = false
+		cardGradient.Parent = frame
+
+		local cardLayout = Instance.new("UIListLayout")
+		cardLayout.FillDirection = Enum.FillDirection.Vertical
+		cardLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		cardLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+		cardLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+		cardLayout.Padding = UDim.new(0, 2)
+		cardLayout.Parent = frame
+
+		local sizeConstraint = Instance.new("UISizeConstraint")
+		sizeConstraint.MinSize = Vector2.new(120, 23)
+		sizeConstraint.MaxSize = Vector2.new(410, 96)
+		sizeConstraint.Parent = frame
 
 		local titleLbl = Instance.new("TextLabel")
 		titleLbl.Name = "Label"
+		titleLbl.LayoutOrder = 1
 		titleLbl.BackgroundTransparency = 1
 		titleLbl.Size = UDim2.new(1, 0, 0, 18)
 		titleLbl.Font = Enum.Font.GothamBlack
 		titleLbl.TextSize = 12
 		titleLbl.TextXAlignment = Enum.TextXAlignment.Left
-		titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
+		titleLbl.TextTruncate = Enum.TextTruncate.None
 		titleLbl.TextColor3 = COLORS.TextPrimary
 		titleLbl.Text = ""
 		titleLbl.ZIndex = 16
 		titleLbl.Parent = frame
 
+		local titleTextConstraint = Instance.new("UITextSizeConstraint")
+		titleTextConstraint.MinTextSize = 9
+		titleTextConstraint.MaxTextSize = 12
+		titleTextConstraint.Parent = titleLbl
+
+		local titleStroke = Instance.new("UIStroke")
+		titleStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+		titleStroke.Color = Color3.fromRGB(13, 22, 34)
+		titleStroke.Thickness = 1.8
+		titleStroke.Transparency = 0.06
+		titleStroke.Parent = titleLbl
+
 		local descLbl = Instance.new("TextLabel")
 		descLbl.Name = "DescLabel"
+		descLbl.LayoutOrder = 2
 		descLbl.BackgroundTransparency = 1
-		descLbl.Position = UDim2.fromOffset(0, 19)
-		descLbl.Size = UDim2.new(1, 0, 0, 18)
+		descLbl.Size = UDim2.fromScale(1, 0)
+		descLbl.AutomaticSize = Enum.AutomaticSize.Y
+		descLbl.TextWrapped = true
 		descLbl.Font = Enum.Font.GothamMedium
 		descLbl.TextSize = 10
 		descLbl.TextXAlignment = Enum.TextXAlignment.Left
-		descLbl.TextTruncate = Enum.TextTruncate.AtEnd
+		descLbl.TextTruncate = Enum.TextTruncate.None
 		descLbl.TextColor3 = COLORS.TextMuted
 		descLbl.Text = ""
 		descLbl.ZIndex = 16
 		descLbl.Parent = frame
 
-		return frame, titleLbl, descLbl
+		return frame,
+			titleLbl,
+			descLbl,
+			sizeConstraint,
+			titleTextConstraint,
+			cardLayout,
+			frameStroke,
+			cardGradient,
+			cardPadding
 	end
 
-	local LocalWeatherBadge, LocalWeatherLabel, LocalWeatherDesc =
+	local LocalWeatherBadge, LocalWeatherLabel, LocalWeatherDesc, LocalWeatherConstraint, LocalTextConstraint, LocalCardLayout, LocalBadgeStroke, LocalCardGradient, LocalCardPadding =
 		createWeatherCard("LocalWeatherBadge", 1, COLORS.AccentBlue)
-	local GlobalWeatherBadge, GlobalWeatherLabel, GlobalWeatherDesc =
+	local GlobalWeatherBadge, GlobalWeatherLabel, GlobalWeatherDesc, GlobalWeatherConstraint, GlobalTextConstraint, GlobalCardLayout, GlobalBadgeStroke, GlobalCardGradient, GlobalCardPadding =
 		createWeatherCard("GlobalWeatherBadge", 2, COLORS.AccentPurple)
+
+	-- Repositionne & adapte les cartes météo (1 seule carte Candidat A dans RightHudStack sur mobile, cartes complètes wrappées sur PC)
+	local function updateResponsiveWeatherHud()
+		local isCompact = isCompactWeatherViewport()
+		local topInset = getSafeTopInset()
+		local rightStack = ScreenGui:FindFirstChild("RightHudStack")
+		local wavePreviewCard = ScreenGui:FindFirstChild("WavePreviewCard")
+			or (if rightStack then rightStack:FindFirstChild("WavePreviewCard") else nil)
+		local isPreviewVisible = wavePreviewCard ~= nil
+			and wavePreviewCard:IsA("GuiObject")
+			and wavePreviewCard.Visible == true
+		local previewBody = if wavePreviewCard then wavePreviewCard:FindFirstChild("WavePreviewBody", true) else nil
+		local wavePreviewExpanded = isPreviewVisible
+			and (not previewBody or not previewBody:IsA("GuiObject") or previewBody.Visible == true)
+
+		WeatherHudContainer.LayoutOrder = 3
+		-- Style Candidat A unifié : dégradé ardoise `#2B4158 -> #152231`, bordure acier `#A9BDC4` sur Mobile ET PC
+		LocalWeatherBadge.BackgroundColor3 = Color3.new(1, 1, 1)
+		LocalWeatherBadge.BackgroundTransparency = if isCompact then 0 else 0.03
+		LocalCardGradient.Enabled = true
+		LocalBadgeStroke.Color = Color3.fromRGB(169, 189, 196)
+		LocalBadgeStroke.Thickness = 1.8
+		GlobalWeatherBadge.BackgroundColor3 = Color3.new(1, 1, 1)
+		GlobalWeatherBadge.BackgroundTransparency = if isCompact then 0 else 0.03
+		GlobalCardGradient.Enabled = true
+		GlobalBadgeStroke.Color = Color3.fromRGB(169, 189, 196)
+		GlobalBadgeStroke.Thickness = 1.8
+
+		if isCompact then
+			weatherScale.Scale = 1
+			HudLayout.Padding = UDim.new(0, 3)
+			LocalCardLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+			GlobalCardLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+			LocalWeatherDesc.Visible = false
+			GlobalWeatherDesc.Visible = false
+			LocalCardPadding.PaddingTop = UDim.new(0, 3)
+			LocalCardPadding.PaddingBottom = UDim.new(0, 3)
+			LocalCardPadding.PaddingLeft = UDim.new(0, 9)
+			LocalCardPadding.PaddingRight = UDim.new(0, 9)
+			GlobalCardPadding.PaddingTop = UDim.new(0, 3)
+			GlobalCardPadding.PaddingBottom = UDim.new(0, 3)
+			GlobalCardPadding.PaddingLeft = UDim.new(0, 9)
+			GlobalCardPadding.PaddingRight = UDim.new(0, 9)
+
+			if wavePreviewExpanded then
+				-- Dépliée : hors RightHudStack, ancrée sous NextWaveButton et à droite de JuiceBoostBtn
+				if WeatherHudContainer.Parent ~= ScreenGui then
+					WeatherHudContainer.Parent = ScreenGui
+				end
+				WeatherHudContainer.AutomaticSize = Enum.AutomaticSize.None
+				LocalWeatherBadge.AutomaticSize = Enum.AutomaticSize.None
+				LocalWeatherBadge.Size = UDim2.fromOffset(132, 26)
+				GlobalWeatherBadge.AutomaticSize = Enum.AutomaticSize.None
+				GlobalWeatherBadge.Size = UDim2.fromOffset(132, 26)
+				LocalWeatherConstraint.MinSize = Vector2.new(132, 26)
+				LocalWeatherConstraint.MaxSize = Vector2.new(132, 26)
+				GlobalWeatherConstraint.MinSize = Vector2.new(132, 26)
+				GlobalWeatherConstraint.MaxSize = Vector2.new(132, 26)
+				LocalWeatherLabel.AutomaticSize = Enum.AutomaticSize.None
+				LocalWeatherLabel.Size = UDim2.fromScale(1, 1)
+				LocalWeatherLabel.TextScaled = true
+				LocalTextConstraint.MinTextSize = 9
+				LocalTextConstraint.MaxTextSize = 11
+				GlobalWeatherLabel.AutomaticSize = Enum.AutomaticSize.None
+				GlobalWeatherLabel.Size = UDim2.fromScale(1, 1)
+				GlobalWeatherLabel.TextScaled = true
+				GlobalTextConstraint.MinTextSize = 9
+				GlobalTextConstraint.MaxTextSize = 11
+				HudLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+				WeatherHudContainer.AnchorPoint = Vector2.new(0, 0)
+				WeatherHudContainer.Position = UDim2.fromOffset(154, 126)
+				WeatherHudContainer.Size = UDim2.fromOffset(132, 28)
+			else
+				-- Dans `RightHudStack` (`LayoutOrder = 3`, 1 seul badge prioritaire 26 px)
+				if rightStack and rightStack:IsA("GuiObject") then
+					if WeatherHudContainer.Parent ~= rightStack then
+						WeatherHudContainer.Parent = rightStack
+					end
+					WeatherHudContainer.AutomaticSize = Enum.AutomaticSize.XY
+					WeatherHudContainer.Size = UDim2.fromOffset(0, 0)
+				else
+					if WeatherHudContainer.Parent ~= ScreenGui then
+						WeatherHudContainer.Parent = ScreenGui
+					end
+					local stealBottom = tonumber(ScreenGui:GetAttribute("StealBannerBottomY")) or 0
+					local baseWeatherTop = if isPreviewVisible then 73 else 44
+					local weatherTopY = if stealBottom > 0
+						then math.max(baseWeatherTop, stealBottom + 4)
+						else baseWeatherTop
+					WeatherHudContainer.AutomaticSize = Enum.AutomaticSize.None
+					WeatherHudContainer.AnchorPoint = Vector2.new(1, 0)
+					WeatherHudContainer.Position = UDim2.new(1, -10, 0, weatherTopY)
+					WeatherHudContainer.Size = UDim2.fromOffset(206, 26)
+				end
+				LocalWeatherBadge.AutomaticSize = Enum.AutomaticSize.X
+				LocalWeatherBadge.Size = UDim2.fromOffset(0, 26)
+				GlobalWeatherBadge.AutomaticSize = Enum.AutomaticSize.X
+				GlobalWeatherBadge.Size = UDim2.fromOffset(0, 26)
+				LocalWeatherConstraint.MinSize = Vector2.new(116, 26)
+				LocalWeatherConstraint.MaxSize = Vector2.new(206, 26)
+				GlobalWeatherConstraint.MinSize = Vector2.new(116, 26)
+				GlobalWeatherConstraint.MaxSize = Vector2.new(206, 26)
+				LocalWeatherLabel.AutomaticSize = Enum.AutomaticSize.X
+				LocalWeatherLabel.Size = UDim2.fromScale(0, 1)
+				LocalWeatherLabel.TextScaled = false
+				LocalWeatherLabel.TextSize = 11
+				GlobalWeatherLabel.AutomaticSize = Enum.AutomaticSize.X
+				GlobalWeatherLabel.Size = UDim2.fromScale(0, 1)
+				GlobalWeatherLabel.TextScaled = false
+				GlobalWeatherLabel.TextSize = 11
+				HudLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+			end
+		else
+			-- Desktop : hors RightHudStack, style Candidat A unifié + marge généreuse + desc wrappée
+			if WeatherHudContainer.Parent ~= ScreenGui then
+				WeatherHudContainer.Parent = ScreenGui
+			end
+			weatherScale.Scale = 1
+			HudLayout.Padding = UDim.new(0, 6)
+			LocalCardLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+			GlobalCardLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+			LocalCardPadding.PaddingTop = UDim.new(0, 8)
+			LocalCardPadding.PaddingBottom = UDim.new(0, 10)
+			LocalCardPadding.PaddingLeft = UDim.new(0, 12)
+			LocalCardPadding.PaddingRight = UDim.new(0, 12)
+			GlobalCardPadding.PaddingTop = UDim.new(0, 8)
+			GlobalCardPadding.PaddingBottom = UDim.new(0, 10)
+			GlobalCardPadding.PaddingLeft = UDim.new(0, 12)
+			GlobalCardPadding.PaddingRight = UDim.new(0, 12)
+
+			LocalWeatherBadge.AutomaticSize = Enum.AutomaticSize.Y
+			LocalWeatherBadge.Size = UDim2.fromScale(1, 0)
+			LocalWeatherConstraint.MinSize = Vector2.new(360, 56)
+			LocalWeatherConstraint.MaxSize = Vector2.new(430, 114)
+			GlobalWeatherBadge.AutomaticSize = Enum.AutomaticSize.Y
+			GlobalWeatherBadge.Size = UDim2.fromScale(1, 0)
+			GlobalWeatherConstraint.MinSize = Vector2.new(360, 56)
+			GlobalWeatherConstraint.MaxSize = Vector2.new(430, 114)
+			LocalWeatherDesc.Visible = true
+			LocalWeatherDesc.TextWrapped = true
+			LocalWeatherDesc.AutomaticSize = Enum.AutomaticSize.Y
+			LocalWeatherDesc.Size = UDim2.fromScale(1, 0)
+			GlobalWeatherDesc.Visible = true
+			GlobalWeatherDesc.TextWrapped = true
+			GlobalWeatherDesc.AutomaticSize = Enum.AutomaticSize.Y
+			GlobalWeatherDesc.Size = UDim2.fromScale(1, 0)
+			LocalWeatherLabel.AutomaticSize = Enum.AutomaticSize.None
+			LocalWeatherLabel.Size = UDim2.new(1, 0, 0, 18)
+			LocalWeatherLabel.TextScaled = true
+			LocalTextConstraint.MinTextSize = 10
+			LocalTextConstraint.MaxTextSize = 12
+			GlobalWeatherLabel.AutomaticSize = Enum.AutomaticSize.None
+			GlobalWeatherLabel.Size = UDim2.new(1, 0, 0, 18)
+			GlobalWeatherLabel.TextScaled = true
+			GlobalTextConstraint.MinTextSize = 10
+			GlobalTextConstraint.MaxTextSize = 12
+
+			WeatherHudContainer.AutomaticSize = Enum.AutomaticSize.None
+			HudLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+			WeatherHudContainer.AnchorPoint = Vector2.new(0, 0)
+			WeatherHudContainer.Position = UDim2.fromOffset(14, math.max(68, topInset + 10))
+			WeatherHudContainer.Size = UDim2.fromOffset(430, 220)
+		end
+		syncWeatherContainerVisibility()
+	end
+
+	updateResponsiveWeatherHud()
+	local camInit = Workspace.CurrentCamera
+	if camInit then
+		uiTrove:Connect(camInit:GetPropertyChangedSignal("ViewportSize"), updateResponsiveWeatherHud)
+	end
+	uiTrove:Connect(ScreenGui:GetPropertyChangedSignal("AbsoluteSize"), updateResponsiveWeatherHud)
+	uiTrove:Connect(ScreenGui:GetAttributeChangedSignal("StealBannerBottomY"), updateResponsiveWeatherHud)
+	local watchedPreviewCard: GuiObject? = nil
+	local watchedPreviewBody: GuiObject? = nil
+	local watchedJuiceBtn: GuiObject? = nil
+	local watchedPreviewNodes: { [Instance]: boolean } = {}
+	local function hookPreviewBody(body: Instance?)
+		if body and body:IsA("GuiObject") and watchedPreviewBody ~= body then
+			watchedPreviewBody = body
+			uiTrove:Connect(body:GetPropertyChangedSignal("Visible"), updateResponsiveWeatherHud)
+			updateResponsiveWeatherHud()
+		end
+	end
+	local function watchPreviewSubtree(node: Instance)
+		if node.Name == "WavePreviewBody" then
+			hookPreviewBody(node)
+			return
+		end
+		if not watchedPreviewNodes[node] then
+			watchedPreviewNodes[node] = true
+			uiTrove:Connect(node.ChildAdded, watchPreviewSubtree)
+			for _, sub in ipairs(node:GetChildren()) do
+				watchPreviewSubtree(sub)
+			end
+		end
+	end
+	local function hookPreviewVisibility(inst: Instance)
+		if inst.Name == "WavePreviewCard" and inst:IsA("GuiObject") and watchedPreviewCard ~= inst then
+			watchedPreviewCard = inst
+			uiTrove:Connect(inst:GetPropertyChangedSignal("Visible"), updateResponsiveWeatherHud)
+			uiTrove:Connect(inst:GetPropertyChangedSignal("AbsoluteSize"), updateResponsiveWeatherHud)
+			uiTrove:Connect(inst.ChildAdded, watchPreviewSubtree)
+			for _, sub in ipairs(inst:GetChildren()) do
+				watchPreviewSubtree(sub)
+			end
+			hookPreviewBody(inst:FindFirstChild("WavePreviewBody", true))
+			updateResponsiveWeatherHud()
+		elseif inst.Name == "JuiceBoostBtn" and inst:IsA("GuiObject") and watchedJuiceBtn ~= inst then
+			watchedJuiceBtn = inst
+			uiTrove:Connect(inst:GetPropertyChangedSignal("Visible"), updateResponsiveWeatherHud)
+			uiTrove:Connect(inst:GetPropertyChangedSignal("Parent"), updateResponsiveWeatherHud)
+			updateResponsiveWeatherHud()
+		elseif
+			(inst.Name == "LeftNavColumn" or inst.Name == "LeftActionColumn" or inst.Name == "RightHudStack")
+			and not watchedPreviewNodes[inst]
+		then
+			watchedPreviewNodes[inst] = true
+			uiTrove:Connect(inst.ChildAdded, hookPreviewVisibility)
+			for _, sub in ipairs(inst:GetChildren()) do
+				hookPreviewVisibility(sub)
+			end
+			if inst.Name == "RightHudStack" then
+				updateResponsiveWeatherHud()
+			end
+		end
+	end
+	for _, existingChild in ipairs(ScreenGui:GetChildren()) do
+		hookPreviewVisibility(existingChild)
+	end
+	uiTrove:Connect(ScreenGui.ChildAdded, hookPreviewVisibility)
 
 	local activeZonePlotId: number? = nil
 	local activeAppliedId: string? = nil
@@ -732,52 +1048,76 @@ function WeatherVisuals.Init(ctx: WeatherVisualsContext)
 	end
 
 	local function refresh()
-		syncWeatherContainerVisibility()
+		updateResponsiveWeatherHud()
 		local plotId, plotInst = findOccupiedPlot()
 		activeZonePlotId = plotId
 
+		local isCompact = isCompactWeatherViewport()
 		local localWeatherId = if plotInst then tostring(plotInst:GetAttribute("LocalWeatherId") or "") else ""
 		local localCfg = resolveWeatherConfig(localWeatherId)
 
-		if localCfg and plotId then
+		local nowSrv = Workspace:GetServerTimeNow()
+		local localEndsAt = if plotInst then tonumber(plotInst:GetAttribute("LocalWeatherEndsAt")) else nil
+		local isLocalExpired = localEndsAt ~= nil and localEndsAt > 0 and localEndsAt <= nowSrv
+
+		if localCfg and plotId and not isLocalExpired then
 			LocalWeatherBadge.Visible = true
 			local iconStr = tostring(localCfg.icon or "🌤️")
 			local nameStr = tostring(localCfg.name or localWeatherId)
-			LocalWeatherLabel.Text = string.format("📍 Parcelle #%d : %s %s", plotId, iconStr, nameStr)
-			LocalWeatherDesc.Text = tostring(localCfg.description or "")
-			local stroke = LocalWeatherBadge:FindFirstChildOfClass("UIStroke")
-			if stroke and localCfg.color then
-				stroke.Color = localCfg.color
+			if isCompact then
+				local shortName = resolveCompactWeatherName(localWeatherId, nameStr)
+				if localEndsAt and localEndsAt > nowSrv then
+					local remLocal = math.max(0, math.floor(localEndsAt - nowSrv))
+					LocalWeatherLabel.Text = string.format(
+						"%s %s • %02d:%02d",
+						iconStr,
+						shortName,
+						math.floor(remLocal / 60),
+						remLocal % 60
+					)
+				else
+					LocalWeatherLabel.Text = string.format("%s %s", iconStr, shortName)
+				end
+			else
+				LocalWeatherLabel.Text = string.format("📍 Parcelle #%d : %s %s", plotId, iconStr, nameStr)
+				LocalWeatherDesc.Text = tostring(localCfg.description or "")
 			end
+			LocalBadgeStroke.Color = Color3.fromRGB(169, 189, 196)
 		else
 			LocalWeatherBadge.Visible = false
 		end
 
 		local globalId = tostring(Workspace:GetAttribute("GlobalWeatherId") or "")
 		local globalCfg = resolveWeatherConfig(globalId)
-		if globalCfg then
+		local endsAt = tonumber(Workspace:GetAttribute("GlobalWeatherEndsAt")) or 0
+		local rem = math.max(0, math.floor(endsAt - nowSrv))
+		local isGlobalExpired = endsAt > 0 and (endsAt <= nowSrv or rem <= 0)
+		-- Sur mobile compact : affiche UNIQUEMENT 1 météo prioritaire (Locale > Globale), jamais 2 boîtes empilées
+		if globalCfg and not isGlobalExpired and (not isCompact or not LocalWeatherBadge.Visible) then
 			GlobalWeatherBadge.Visible = true
-			local endsAt = tonumber(Workspace:GetAttribute("GlobalWeatherEndsAt")) or 0
-			local rem = math.max(0, math.floor(endsAt - Workspace:GetServerTimeNow()))
 			local timerStr = string.format("%02d:%02d", math.floor(rem / 60), rem % 60)
-			local catMeta = GameConfig.CATEGORY_META
-				and globalCfg.boostCategory
-				and GameConfig.CATEGORY_META[globalCfg.boostCategory]
-			local catStr = if catMeta and catMeta.label then (" • +" .. tostring(catMeta.label)) else ""
-			GlobalWeatherLabel.Text = string.format(
-				"🌍 Serveur : %s %s (%s)",
-				tostring(globalCfg.icon or "🌍"),
-				tostring(globalCfg.name or globalId),
-				timerStr
-			)
-			GlobalWeatherDesc.Text = tostring(globalCfg.description or "") .. catStr
-			local stroke = GlobalWeatherBadge:FindFirstChildOfClass("UIStroke")
-			if stroke and globalCfg.color then
-				stroke.Color = globalCfg.color
+			if isCompact then
+				local shortGlobal = resolveCompactWeatherName(globalId, tostring(globalCfg.name or globalId))
+				GlobalWeatherLabel.Text =
+					string.format("%s %s • %s", tostring(globalCfg.icon or "🌍"), shortGlobal, timerStr)
+			else
+				local catMeta = GameConfig.CATEGORY_META
+					and globalCfg.boostCategory
+					and GameConfig.CATEGORY_META[globalCfg.boostCategory]
+				local catStr = if catMeta and catMeta.label then (" • +" .. tostring(catMeta.label)) else ""
+				GlobalWeatherLabel.Text = string.format(
+					"🌍 Serveur : %s %s (%s)",
+					tostring(globalCfg.icon or "🌍"),
+					tostring(globalCfg.name or globalId),
+					timerStr
+				)
+				GlobalWeatherDesc.Text = tostring(globalCfg.description or "") .. catStr
 			end
+			GlobalBadgeStroke.Color = Color3.fromRGB(169, 189, 196)
 		else
 			GlobalWeatherBadge.Visible = false
 		end
+		syncWeatherContainerVisibility()
 
 		-- Priorité visuelle : météo de la parcelle visitée > météo globale serveur > défaut
 		local chosenId: string? = if localCfg then localCfg.id elseif globalCfg then globalCfg.id else nil

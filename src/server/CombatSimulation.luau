@@ -44,6 +44,13 @@ function CombatSimulation.collectOrb(state: PlotRuntimeState, orbIndex: number, 
 	end
 	local profile = S.ctx.ProfileStore.GetProfile(state.owner)
 	local orbAmount = if profile then S.ctx.QuestService.ApplyCodexCashBonus(profile, orb.value) else orb.value
+	-- Bonus serveur +10 % non cumulable lorsque la vague active a été lancée via le bouton inter-vagues
+	local econ = S.ctx.GameConfig and S.ctx.GameConfig.ECONOMY
+	local bonusRate = tonumber(econ and econ.NEXT_WAVE_GOLD_BONUS_RATE) or 0.10
+	local bonusMult = math.clamp(state.waveGoldBonusMult or 1.0, 1.0, 1.0 + bonusRate)
+	if bonusMult > 1.0 and orbAmount > 0 then
+		orbAmount = math.max(1, math.round(orbAmount * bonusMult))
+	end
 	if profile then
 		profile.cash += orbAmount
 	end
@@ -915,7 +922,37 @@ function CombatSimulation.tickPlant(
 	end
 end
 
-function CombatSimulation.startNextWaveForState(state: PlotRuntimeState, profile: { [string]: any })
+function CombatSimulation.startNextWaveForState(
+	state: PlotRuntimeState,
+	profile: { [string]: any },
+	grantNextWaveBonus: boolean?
+)
+	-- Garde anti-réentrance : empêche un double lancement ou un départ pendant un Game Over
+	if state.waveActive or state.gameOver then
+		return
+	end
+
+	-- Attribution directe (= 1.10, jamais +=) du bonus +10 % uniquement si au moins 1 vague est déjà complétée (exclut Vague 0 / post-Rebirth)
+	local econ = S.ctx.GameConfig and S.ctx.GameConfig.ECONOMY
+	local bonusRate = tonumber(econ and econ.NEXT_WAVE_GOLD_BONUS_RATE) or 0.10
+	if grantNextWaveBonus == true and state.waveReadyForNextBonus == true and (state.wave or 0) >= 1 then
+		state.waveGoldBonusMult = 1.0 + bonusRate
+	else
+		state.waveGoldBonusMult = 1.0
+	end
+	state.waveReadyForNextBonus = false
+
+	-- Autorité serveur : le Coup de Jus démarre à 35 % minimum (ou garde la valeur supérieure)
+	local minJuice = tonumber(econ and econ.JUICE_WAVE_START_MIN) or 35
+	local juiceCfg = S.ctx.GameConfig and S.ctx.GameConfig.JUICE_BOOST_CONFIG
+	local juiceMax = tonumber(juiceCfg and juiceCfg.gaugeMax) or 100
+	local prevJuice = tonumber(state.juiceGauge) or 0
+	local nextJuice = math.clamp(math.max(prevJuice, minJuice), 0, juiceMax)
+	state.juiceGauge = nextJuice
+	if nextJuice > prevJuice then
+		state.lastSyncedJuiceGauge = nextJuice
+	end
+
 	state.autoWaveCountdown = 0
 	state.freeMovesUsedThisInterwave = 0
 	state.lostPlantValueThisWave = 0
@@ -1683,6 +1720,9 @@ function CombatSimulation.tickPlot(state: PlotRuntimeState, dt: number)
 				state.waveActive = false
 				state.autoWaveCountdown = 0
 				state.bossBarSyncTimer = 0
+				-- Annule le bonus inter-vagues sur défaite pour éviter un faux +10 % après RetryWave
+				state.waveGoldBonusMult = 1.0
+				state.waveReadyForNextBonus = false
 				PlantVisualsAndTools.resetAllPlantsJuiceBoost(state)
 				CombatTypes.setPlotWaveActiveAttr(state, false)
 				if S.ctx.WeatherEventService then
@@ -1895,6 +1935,13 @@ function CombatSimulation.tickPlot(state: PlotRuntimeState, dt: number)
 			else (35 + state.wave * 15)
 		local profile = S.ctx.ProfileStore.GetProfile(state.owner)
 		local bonus = if profile then S.ctx.QuestService.ApplyCodexCashBonus(profile, rawBonus) else rawBonus
+		-- Applique le bonus +10 % de la vague achevée à la prime de fin de vague (avant crédit et FX)
+		local econ = GameConfig.ECONOMY
+		local bonusRate = tonumber(econ and econ.NEXT_WAVE_GOLD_BONUS_RATE) or 0.10
+		local bonusMult = math.clamp(state.waveGoldBonusMult or 1.0, 1.0, 1.0 + bonusRate)
+		if bonusMult > 1.0 and bonus > 0 then
+			bonus = math.max(1, math.round(bonus * bonusMult))
+		end
 		local partsGain = if type(GameConfig.GetWaveOrganPartsReward) == "function"
 			then math.max(0, math.floor(tonumber(GameConfig.GetWaveOrganPartsReward(state.wave, hadWeather)) or 0))
 			else 0
@@ -1931,6 +1978,11 @@ function CombatSimulation.tickPlot(state: PlotRuntimeState, dt: number)
 			bonus = bonus,
 			organParts = partsGain,
 		})
+		-- Réinitialise le multiplicateur consommé et arme le bouton vert +10 % pour la vague suivante
+		state.waveGoldBonusMult = 1.0
+		if not state.gameOver and state.wave >= 1 then
+			state.waveReadyForNextBonus = true
+		end
 		PlantVisualsAndTools.addJuiceGauge(state, PlantVisualsAndTools.getJuiceConfig().gainPerWaveClear, true)
 		if profile and type(PlantVisualsAndTools.ApplyDewBetweenWaves) == "function" then
 			PlantVisualsAndTools.ApplyDewBetweenWaves(state, profile)
@@ -1948,11 +2000,12 @@ function CombatSimulation.tickPlot(state: PlotRuntimeState, dt: number)
 			or (S.ctx.BossService and S.ctx.BossService.HasPendingChest(state.owner))
 		then
 			state.autoWaveCountdown = 0
-		else
+		elseif state.isClientMenuOpen ~= true then
+			-- Gèle le compte à rebours tant qu'un menu/modale est ouvert côté client ; aucun bonus +10 % en auto-vague
 			state.autoWaveCountdown -= dt
 			if state.autoWaveCountdown <= 0 then
 				state.autoWaveCountdown = 0
-				CombatSimulation.startNextWaveForState(state, profile)
+				CombatSimulation.startNextWaveForState(state, profile, false)
 			end
 		end
 	end
