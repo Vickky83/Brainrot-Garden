@@ -5,7 +5,8 @@
 	================================================================================
 	Rôle dans Brainrot Garden :
 	  - Construit intégralement les deux onglets secondaires du Labo d'Organes
-	    (`GenesTab` et `FusionTab`) sur la charte sombre GW2 Moderne 2026 :
+	    (`GenesTab` et `FusionTab`) sur le thème lumineux Pet Sim 99
+	    (`PetSimMenuTheme`, Mix A + touches B & C) :
 	      * Onglet Gènes : carte aperçu, grille des 6 gènes, file de loot & banque.
 	      * Onglet Fusion : cartes Parents A/B, indice recettes secrètes, option
 	        d'absorption dans A et CTA vert `FUSIONNER`.
@@ -14,8 +15,9 @@
 ]]
 
 local MachineUIHelpers = (require :: any)(script.Parent:WaitForChild("MachineUIHelpers"))
+local PetSimMenuTheme = (require :: any)(script.Parent:WaitForChild("PetSimMenuTheme"))
 
-local WHITE_TEXT = MachineUIHelpers.WHITE_TEXT
+local COLORS = PetSimMenuTheme.Colors
 
 local MachineUIGenesFusionTabs = {}
 
@@ -23,24 +25,19 @@ function MachineUIGenesFusionTabs.Build(deps: {
 	ctx: any,
 	UIHelpers: any,
 	RightStageHost: Frame,
-	Skin: any,
-	GW2: any,
+	Skin: any?,
+	GW2: any?,
 	H: any,
 	fusionParentCardRefs: { any },
 })
 	local ctx = deps.ctx
 	local UIHelpers = deps.UIHelpers
 	local RightStageHost = deps.RightStageHost
-	local Skin = deps.Skin
-	local GW2 = deps.GW2
 	local H = deps.H
 	local fusionParentCardRefs = deps.fusionParentCardRefs
 
-	local applyButtonVariant = H.applyButtonVariant
-	local applySlotActive = H.applySlotActive
 	local createPaddedContent = H.createPaddedContent
-	local addTextSizeConstraint = H.addTextSizeConstraint
-	local addTextOutline = H.addTextOutline
+	local addTextSizeConstraint = MachineUIHelpers.AddTextSizeConstraint
 
 	local GenesPadding: UIPadding? = nil
 	local MachinePreviewCardRef: Frame? = nil
@@ -54,17 +51,17 @@ function MachineUIGenesFusionTabs.Build(deps: {
 	local HybridBtnConstraintRef: UISizeConstraint? = nil
 
 	-- ========================================================================
-	-- 6. ONGLET 2 : GÈNES, FILE DE LOOT & BANQUE (`GenesTab` — SOMBRE GW2)
+	-- 6. ONGLET 2 : GÈNES, FILE DE LOOT & BANQUE (`GenesTab` — PET SIM 99)
 	-- ========================================================================
 
 	local GenesTab = Instance.new("Frame")
 	GenesTab.Name = "GenesTab"
 	GenesTab.Size = UDim2.fromScale(1, 1)
-	GenesTab.BackgroundColor3 = GW2.SlateDeep
+	GenesTab.BackgroundColor3 = COLORS.InsetBg
 	GenesTab.Visible = false
 	GenesTab.ZIndex = 22
 	GenesTab.Parent = RightStageHost
-	Skin.ApplyInsetSkin(GenesTab, { sliceScale = 0.45 })
+	PetSimMenuTheme.ApplyInsetTray(GenesTab, { cornerRadius = 14, strokeThickness = 2.0 })
 
 	local GenesContent, genesPad = createPaddedContent(GenesTab, 10, 12, 10, 12)
 	GenesPadding = genesPad
@@ -72,11 +69,11 @@ function MachineUIGenesFusionTabs.Build(deps: {
 	local MachinePreviewCard = Instance.new("Frame")
 	MachinePreviewCard.Name = "MachinePreviewCard"
 	MachinePreviewCard.Size = UDim2.new(1, 0, 0, 92)
-	MachinePreviewCard.BackgroundColor3 = GW2.SlateCard
+	MachinePreviewCard.BackgroundColor3 = COLORS.CardTop
 	MachinePreviewCard.ZIndex = 23
 	MachinePreviewCard.Parent = GenesContent
 	MachinePreviewCardRef = MachinePreviewCard
-	applySlotActive(MachinePreviewCard, false)
+	PetSimMenuTheme.ApplyCardStyle(MachinePreviewCard, { cornerRadius = 12, strokeThickness = 2.2 })
 	local MachinePreviewContent = createPaddedContent(MachinePreviewCard, 8, 10, 8, 10)
 
 	local PreviewOrganIconHost = Instance.new("Frame")
@@ -84,9 +81,13 @@ function MachineUIGenesFusionTabs.Build(deps: {
 	PreviewOrganIconHost.AnchorPoint = Vector2.new(0, 0.5)
 	PreviewOrganIconHost.Position = UDim2.fromScale(0, 0.5)
 	PreviewOrganIconHost.Size = UDim2.fromOffset(44, 44)
-	PreviewOrganIconHost.BackgroundTransparency = 1
+	PreviewOrganIconHost.BackgroundColor3 = Color3.fromRGB(218, 240, 255)
+	PreviewOrganIconHost.BackgroundTransparency = 0
+	PreviewOrganIconHost.BorderSizePixel = 0
 	PreviewOrganIconHost.ZIndex = 24
 	PreviewOrganIconHost.Parent = MachinePreviewContent
+	UIHelpers.addCorner(PreviewOrganIconHost, 10)
+	UIHelpers.addStroke(PreviewOrganIconHost, Color3.fromRGB(142, 188, 232), 1.6, 0)
 
 	local PreviewOrganLabel = Instance.new("TextLabel")
 	PreviewOrganLabel.Name = "PreviewOrganLabel"
@@ -97,7 +98,7 @@ function MachineUIGenesFusionTabs.Build(deps: {
 	PreviewOrganLabel.TextSize = 12
 	PreviewOrganLabel.TextXAlignment = Enum.TextXAlignment.Left
 	PreviewOrganLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	PreviewOrganLabel.TextColor3 = GW2.GoldText
+	PreviewOrganLabel.TextColor3 = COLORS.TextDark
 	PreviewOrganLabel.Text = "Organe : -"
 	PreviewOrganLabel.ZIndex = 24
 	PreviewOrganLabel.Parent = MachinePreviewContent
@@ -112,7 +113,7 @@ function MachineUIGenesFusionTabs.Build(deps: {
 	PreviewStatsLabel.TextWrapped = true
 	PreviewStatsLabel.TextXAlignment = Enum.TextXAlignment.Left
 	PreviewStatsLabel.TextYAlignment = Enum.TextYAlignment.Top
-	PreviewStatsLabel.TextColor3 = GW2.TextPrimary
+	PreviewStatsLabel.TextColor3 = COLORS.TextBody
 	PreviewStatsLabel.Text = "Sélectionne un gène pour prévisualiser l'évolution."
 	PreviewStatsLabel.ZIndex = 24
 	PreviewStatsLabel.Parent = MachinePreviewContent
@@ -127,7 +128,7 @@ function MachineUIGenesFusionTabs.Build(deps: {
 	PreviewRarityLabel.TextSize = 11
 	PreviewRarityLabel.TextXAlignment = Enum.TextXAlignment.Left
 	PreviewRarityLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	PreviewRarityLabel.TextColor3 = GW2.CyanText
+	PreviewRarityLabel.TextColor3 = COLORS.CyanText
 	PreviewRarityLabel.Text = ""
 	PreviewRarityLabel.ZIndex = 24
 	PreviewRarityLabel.Parent = MachinePreviewContent
@@ -137,15 +138,20 @@ function MachineUIGenesFusionTabs.Build(deps: {
 	PreviewConfirmBtn.AnchorPoint = Vector2.new(1, 0.5)
 	PreviewConfirmBtn.Position = UDim2.fromScale(1, 0.5)
 	PreviewConfirmBtn.Size = UDim2.fromOffset(132, 42)
-	PreviewConfirmBtn.BackgroundColor3 = GW2.GreenBg
+	PreviewConfirmBtn.BackgroundColor3 = COLORS.GreenAccent
 	PreviewConfirmBtn.Font = Enum.Font.GothamBlack
 	PreviewConfirmBtn.TextScaled = true
-	PreviewConfirmBtn.TextColor3 = WHITE_TEXT
+	PreviewConfirmBtn.TextColor3 = COLORS.TextWhite
 	PreviewConfirmBtn.Text = "Confirmer"
 	PreviewConfirmBtn.ZIndex = 24
 	PreviewConfirmBtn.Parent = MachinePreviewContent
 	addTextSizeConstraint(PreviewConfirmBtn, 10, 13)
-	applyButtonVariant(PreviewConfirmBtn, "Green")
+	PetSimMenuTheme.ApplyChunkyButton(PreviewConfirmBtn, "Green", {
+		cornerRadius = 10,
+		strokeThickness = 2.4,
+		minTextSize = 10,
+		maxTextSize = 13,
+	})
 
 	local GenesAndBankScroll = Instance.new("ScrollingFrame")
 	GenesAndBankScroll.Name = "GenesAndBankScroll"
@@ -154,7 +160,7 @@ function MachineUIGenesFusionTabs.Build(deps: {
 	GenesAndBankScroll.BackgroundTransparency = 1
 	GenesAndBankScroll.BorderSizePixel = 0
 	GenesAndBankScroll.ScrollBarThickness = 4
-	GenesAndBankScroll.ScrollBarImageColor3 = GW2.SteelMid
+	GenesAndBankScroll.ScrollBarImageColor3 = COLORS.InsetBorder
 	GenesAndBankScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	GenesAndBankScroll.CanvasSize = UDim2.fromOffset(0, 0)
 	GenesAndBankScroll.ZIndex = 23
@@ -167,17 +173,17 @@ function MachineUIGenesFusionTabs.Build(deps: {
 	GenesBankLayout.Parent = GenesAndBankScroll
 
 	-- ========================================================================
-	-- 7. ONGLET 3 : FUSION & RECETTES SECRÈTES (`FusionTab` — SOMBRE GW2)
+	-- 7. ONGLET 3 : FUSION & RECETTES SECRÈTES (`FusionTab` — PET SIM 99)
 	-- ========================================================================
 
 	local FusionTab = Instance.new("Frame")
 	FusionTab.Name = "FusionTab"
 	FusionTab.Size = UDim2.fromScale(1, 1)
-	FusionTab.BackgroundColor3 = GW2.SlateDeep
+	FusionTab.BackgroundColor3 = COLORS.InsetBg
 	FusionTab.Visible = false
 	FusionTab.ZIndex = 22
 	FusionTab.Parent = RightStageHost
-	Skin.ApplyInsetSkin(FusionTab, { sliceScale = 0.45 })
+	PetSimMenuTheme.ApplyInsetTray(FusionTab, { cornerRadius = 14, strokeThickness = 2.0 })
 
 	local FusionContent, fusionPad = createPaddedContent(FusionTab, 10, 12, 10, 12)
 	FusionPadding = fusionPad
@@ -185,11 +191,11 @@ function MachineUIGenesFusionTabs.Build(deps: {
 	local FusionDescCard = Instance.new("Frame")
 	FusionDescCard.Name = "FusionDescCard"
 	FusionDescCard.Size = UDim2.new(1, 0, 0, 40)
-	FusionDescCard.BackgroundColor3 = GW2.SlateCard
+	FusionDescCard.BackgroundColor3 = COLORS.CardTop
 	FusionDescCard.ZIndex = 23
 	FusionDescCard.Parent = FusionContent
 	FusionDescCardRef = FusionDescCard
-	applySlotActive(FusionDescCard, false)
+	PetSimMenuTheme.ApplyCardStyle(FusionDescCard, { cornerRadius = 11, strokeThickness = 2.0 })
 	local FusionDescContent = createPaddedContent(FusionDescCard, 6, 10, 6, 10)
 
 	local FusionDescLabel = Instance.new("TextLabel")
@@ -199,7 +205,7 @@ function MachineUIGenesFusionTabs.Build(deps: {
 	FusionDescLabel.Font = Enum.Font.GothamBold
 	FusionDescLabel.TextScaled = true
 	FusionDescLabel.TextWrapped = true
-	FusionDescLabel.TextColor3 = GW2.TextSecondary
+	FusionDescLabel.TextColor3 = COLORS.TextBody
 	FusionDescLabel.Text =
 		"Combine deux espèces pour débloquer les Recettes Secrètes (???) et booster leurs stats génétiques."
 	FusionDescLabel.ZIndex = 24
@@ -222,12 +228,12 @@ function MachineUIGenesFusionTabs.Build(deps: {
 		btn.AnchorPoint = anchor
 		btn.Position = pos
 		btn.Size = UDim2.fromScale(0.455, 1)
-		btn.BackgroundColor3 = GW2.SlateCard
+		btn.BackgroundColor3 = COLORS.CardTop
 		btn.Text = ""
 		btn.AutoButtonColor = false
 		btn.ZIndex = 23
 		btn.Parent = FusionParentsRow
-		applySlotActive(btn, false)
+		PetSimMenuTheme.ApplyCardStyle(btn, { cornerRadius = 12, strokeThickness = 2.4 })
 		local btnContent = createPaddedContent(btn, 6, 8, 6, 8)
 
 		local portraitHost = Instance.new("Frame")
@@ -235,9 +241,13 @@ function MachineUIGenesFusionTabs.Build(deps: {
 		portraitHost.AnchorPoint = Vector2.new(0, 0.5)
 		portraitHost.Position = UDim2.fromScale(0, 0.5)
 		portraitHost.Size = UDim2.fromOffset(52, 52)
-		portraitHost.BackgroundTransparency = 1
+		portraitHost.BackgroundColor3 = Color3.fromRGB(218, 240, 255)
+		portraitHost.BackgroundTransparency = 0
+		portraitHost.BorderSizePixel = 0
 		portraitHost.ZIndex = 24
 		portraitHost.Parent = btnContent
+		UIHelpers.addCorner(portraitHost, 10)
+		UIHelpers.addStroke(portraitHost, Color3.fromRGB(142, 188, 232), 1.6, 0)
 
 		local roleLbl = Instance.new("TextLabel")
 		roleLbl.Name = "RoleLabel"
@@ -247,7 +257,7 @@ function MachineUIGenesFusionTabs.Build(deps: {
 		roleLbl.Font = Enum.Font.GothamBlack
 		roleLbl.TextSize = 10
 		roleLbl.TextXAlignment = Enum.TextXAlignment.Left
-		roleLbl.TextColor3 = GW2.CyanText
+		roleLbl.TextColor3 = COLORS.CyanText
 		roleLbl.Text = tagText
 		roleLbl.ZIndex = 25
 		roleLbl.Parent = btnContent
@@ -261,7 +271,7 @@ function MachineUIGenesFusionTabs.Build(deps: {
 		nameLbl.TextScaled = true
 		nameLbl.TextWrapped = true
 		nameLbl.TextXAlignment = Enum.TextXAlignment.Left
-		nameLbl.TextColor3 = GW2.TextPrimary
+		nameLbl.TextColor3 = COLORS.TextDark
 		nameLbl.Text = "-"
 		nameLbl.ZIndex = 25
 		nameLbl.Parent = btnContent
@@ -276,7 +286,7 @@ function MachineUIGenesFusionTabs.Build(deps: {
 		hintLbl.Font = Enum.Font.GothamBold
 		hintLbl.TextSize = 9
 		hintLbl.TextXAlignment = Enum.TextXAlignment.Left
-		hintLbl.TextColor3 = GW2.TextMuted
+		hintLbl.TextColor3 = COLORS.TextMuted
 		hintLbl.Text = "Clique pour changer"
 		hintLbl.ZIndex = 25
 		hintLbl.Parent = btnContent
@@ -286,15 +296,20 @@ function MachineUIGenesFusionTabs.Build(deps: {
 		useActiveBtn.AnchorPoint = Vector2.new(1, 0)
 		useActiveBtn.Position = UDim2.fromScale(1, 0)
 		useActiveBtn.Size = UDim2.fromOffset(52, 22)
-		useActiveBtn.BackgroundColor3 = GW2.SlatePanel
+		useActiveBtn.BackgroundColor3 = COLORS.CyanPillBg
 		useActiveBtn.Font = Enum.Font.GothamBlack
 		useActiveBtn.TextScaled = true
-		useActiveBtn.TextColor3 = GW2.TextPrimary
+		useActiveBtn.TextColor3 = COLORS.TextWhite
 		useActiveBtn.Text = "Active"
 		useActiveBtn.ZIndex = 26
 		useActiveBtn.Parent = btnContent
 		addTextSizeConstraint(useActiveBtn, 8, 10)
-		applyButtonVariant(useActiveBtn, "Slate", { sliceScale = 0.25 })
+		PetSimMenuTheme.ApplyChunkyButton(useActiveBtn, "Cyan", {
+			cornerRadius = 8,
+			strokeThickness = 1.8,
+			minTextSize = 8,
+			maxTextSize = 10,
+		})
 
 		table.insert(fusionParentCardRefs, {
 			portrait = portraitHost,
@@ -319,21 +334,21 @@ function MachineUIGenesFusionTabs.Build(deps: {
 	FusionCrossLabel.BackgroundTransparency = 1
 	FusionCrossLabel.Font = Enum.Font.GothamBlack
 	FusionCrossLabel.TextScaled = true
-	FusionCrossLabel.TextColor3 = GW2.GoldText
+	FusionCrossLabel.TextColor3 = COLORS.GoldAccent
 	FusionCrossLabel.Text = "×"
 	FusionCrossLabel.ZIndex = 25
 	FusionCrossLabel.Parent = FusionParentsRow
-	addTextOutline(FusionCrossLabel, 1.8, GW2.InkOutline)
+	PetSimMenuTheme.AddTextStroke(FusionCrossLabel, COLORS.InkBorder, 2.0, 0.05)
 
 	local HybridRecipeHintCard = Instance.new("Frame")
 	HybridRecipeHintCard.Name = "HybridRecipeHintCard"
 	HybridRecipeHintCard.Position = UDim2.fromOffset(0, 152)
 	HybridRecipeHintCard.Size = UDim2.new(1, 0, 0, 48)
-	HybridRecipeHintCard.BackgroundColor3 = GW2.SlateCard
+	HybridRecipeHintCard.BackgroundColor3 = COLORS.CardTop
 	HybridRecipeHintCard.ZIndex = 23
 	HybridRecipeHintCard.Parent = FusionContent
 	HybridRecipeHintCardRef = HybridRecipeHintCard
-	applySlotActive(HybridRecipeHintCard, false)
+	PetSimMenuTheme.ApplyCardStyle(HybridRecipeHintCard, { cornerRadius = 12, strokeThickness = 2.2 })
 	local HybridRecipeHintContent = createPaddedContent(HybridRecipeHintCard, 6, 10, 6, 10)
 
 	local HybridRecipeHintLabel = Instance.new("TextLabel")
@@ -343,7 +358,7 @@ function MachineUIGenesFusionTabs.Build(deps: {
 	HybridRecipeHintLabel.Font = Enum.Font.GothamBlack
 	HybridRecipeHintLabel.TextScaled = true
 	HybridRecipeHintLabel.TextWrapped = true
-	HybridRecipeHintLabel.TextColor3 = GW2.GoldText
+	HybridRecipeHintLabel.TextColor3 = COLORS.TextDark
 	HybridRecipeHintLabel.Text = "Choisis Parent A et Parent B."
 	HybridRecipeHintLabel.ZIndex = 24
 	HybridRecipeHintLabel.Parent = HybridRecipeHintContent
@@ -353,17 +368,22 @@ function MachineUIGenesFusionTabs.Build(deps: {
 	AbsorbToggleBtn.Name = "AbsorbToggleBtn"
 	AbsorbToggleBtn.Position = UDim2.fromOffset(0, 208)
 	AbsorbToggleBtn.Size = UDim2.new(1, 0, 0, 38)
-	AbsorbToggleBtn.BackgroundColor3 = GW2.SlateCard
+	AbsorbToggleBtn.BackgroundColor3 = COLORS.CardTop
 	AbsorbToggleBtn.Font = Enum.Font.GothamBlack
 	AbsorbToggleBtn.TextScaled = true
 	AbsorbToggleBtn.TextWrapped = true
-	AbsorbToggleBtn.TextColor3 = GW2.TextPrimary
+	AbsorbToggleBtn.TextColor3 = COLORS.TextDark
 	AbsorbToggleBtn.Text = "Absorber Parent B dans A (sur place)"
 	AbsorbToggleBtn.ZIndex = 23
 	AbsorbToggleBtn.Parent = FusionContent
 	AbsorbToggleBtnRef = AbsorbToggleBtn
 	addTextSizeConstraint(AbsorbToggleBtn, 9, 12)
-	applyButtonVariant(AbsorbToggleBtn, "Slate")
+	PetSimMenuTheme.ApplyChunkyButton(AbsorbToggleBtn, "InactiveTab", {
+		cornerRadius = 10,
+		strokeThickness = 2.2,
+		minTextSize = 9,
+		maxTextSize = 12,
+	})
 
 	-- Gros bouton vert `FUSIONNER` strictement à l'intérieur du pied de l'onglet
 	local HybridizeButton = Instance.new("TextButton")
@@ -371,16 +391,21 @@ function MachineUIGenesFusionTabs.Build(deps: {
 	HybridizeButton.AnchorPoint = Vector2.new(0.5, 1)
 	HybridizeButton.Position = UDim2.new(0.5, 0, 1, -2)
 	HybridizeButton.Size = UDim2.new(0.72, 0, 0, 42)
-	HybridizeButton.BackgroundColor3 = GW2.GreenBg
+	HybridizeButton.BackgroundColor3 = COLORS.GreenAccent
 	HybridizeButton.Font = Enum.Font.GothamBlack
 	HybridizeButton.TextScaled = true
-	HybridizeButton.TextColor3 = WHITE_TEXT
+	HybridizeButton.TextColor3 = COLORS.TextWhite
 	HybridizeButton.Text = string.format("FUSIONNER  (%d $)", UIHelpers.getHybridCost(ctx.GameConfig))
 	HybridizeButton.ZIndex = 28
 	HybridizeButton.Parent = FusionContent
 	HybridizeButtonRef = HybridizeButton
 	addTextSizeConstraint(HybridizeButton, 11, 17)
-	applyButtonVariant(HybridizeButton, "Green")
+	PetSimMenuTheme.ApplyChunkyButton(HybridizeButton, "Green", {
+		cornerRadius = 12,
+		strokeThickness = 2.8,
+		minTextSize = 11,
+		maxTextSize = 17,
+	})
 
 	local HybridBtnConstraint = Instance.new("UISizeConstraint")
 	HybridBtnConstraint.MinSize = Vector2.new(180, 36)

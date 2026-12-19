@@ -1,33 +1,32 @@
 --!strict
 --[[
 	============================================================================
-	ShopUI.luau — Panneau Boutique « PvZ Garden Warfare Moderne 2026 »
+	ShopUI.luau — Panneau Boutique « Pet Simulator 99 / TDAH-Friendly » (Temps 3A)
 	============================================================================
-	Rôle de ce module client (Mobile-first & Habillage Débranchable) :
-	1. Afficher la Boutique sur la charte sombre acier-menthe / ardoise mat GW2 :
-	   - Cadre principal `Panel_GW2_Steel` (`ApplyPanelSkin`, `sliceScale = 0.50`),
-	     borné dans l'écran (`0.84 × 0.80`, `Max 900×600`, `Min 320×300`) avec une
-	     touche discrète de feuilles PvZ (`AttachCornerLeaves`) en haut-gauche.
-	   - Ruban titre `Header_GW2_Slate` centré en haut (`Y = -6`) : `"BOUTIQUE"`.
-	   - Bouton fermer `38×38` encastré à l'intérieur du coin haut-droit
-	     (`UDim2.new(1, -14, 0, 12)`), `ApplyButtonSkin("RedClose")`, texte `"X"`.
-	   - Barre sous-en-tête unique (`40 px`, `Y = 46`, marges `X = 20`) alignant :
-	     * À gauche : plaques sombres `ApplyInsetSkin` (`BrainCash` & `OrganParts`,
-	       `TextTruncate.None`).
-	     * À droite sur le même axe Y : onglets `Stock Tournant` / `Permanent`
-	       (`"Gold"` actif avec `TextOnGold` sans stroke, `"Slate"` inactif).
-	2. Onglet 1 « Stock Tournant » dans une cuve `ApplyInsetSkin` (`Y = 94` à
-	   `Height - 16`, marges `X = 20`) :
-	   - Ligne d'info réassort (`GW2.GoldText`) + Engrais (`GW2.TextSecondary`).
-	   - Grille `UIGridLayout` (3 colonnes sur PC, 2 colonnes sur mobile `< 680 px`)
-	     de cartes sombres `ApplySlotSkin(card, isMythic)` (`Slot_GW2_Slate` normal,
-	     `Slot_GW2_Gold` vitrine Mythique) avec fenêtre portrait `SlateDeep` (`68×68`),
-	     mini-bannière Thème Lot 4, badges élément/rareté et bouton prix aligné
-	     (`"Green"` / `"Muted"`). Vérification dynamique du solde au clic préservée.
-	3. Onglet 2 « Permanent » : même esthétique ardoise/acier/vert/or (Extension
-	   Parcelle, Outils Arrosoir/Engrais, grille des 6 Plantes Permanentes).
-	4. Cycle de vie 100 % nettoyé par `Trove` et strictement sans layout/padding
-	   direct sur les conteneurs habillés par `UISkinHelper` (`Content` interne).
+	Direction artistique validée (Mix A + touches B & C via `PetSimMenuTheme`) :
+	  1. Découplage strict des 9-slices sombres GW2 et du HUD flottant v298 :
+	     - Cadre principal lumineux crème-chaud vers ciel doux (`ApplyPanelFrame`),
+	       contour épais cartoon bleu marine, néon/ombre douce, borné à l'écran.
+	     - Ruban titre bombé `"OrangeGold"` (« BOUTIQUE ») avec petites feuilles
+	       cartoon B au coin (`attachLeaves = true`) et icône `Hud.Boutique`.
+	     - Bouton fermer `X` rouge dodu (`ApplyCloseButton`), strictement encastré
+	       à l'intérieur du panneau (`>= 10-12 px` des bords).
+	     - Barre sous-en-tête alignée : pilules `BrainCash` (or) et `OrganParts`
+	       (cyan) à gauche sans troncature ; onglets `Stock Tournant` & `Permanent`
+	       en boutons 3D dodus (`"Gold"` actif / `"InactiveTab"` inactif) à droite.
+	  2. Onglet 1 « Stock Tournant » dans une cuve pastel (`ApplyInsetTray`) :
+	     - En-tête lisible (touche B) : pilule minuteur `"Réassort MM:SS"` +
+	       pilule compteur d'Engrais.
+	     - Grille responsive (`3` colonnes PC, `2` colonnes mobile) de cartes
+	       lumineuses `ApplyCardStyle` (bordure couleur de rareté, vitrine dorée
+	       étoilée pour `Mythique`, losange rareté C, badge élément, portrait sur
+	       fond ciel pastel `#E9F4FF` bordé `#8AB8E6`) et bouton prix 3D dodu
+	       (`"Green"` achetable / `"Slate"` manque de cash / `"Muted"` épuisé).
+	  3. Onglet 2 « Permanent » : Extension de Parcelle, Outils (Arrosoir/Engrais),
+	     barre de recherche claire, pilules filtres, tri et grille des 21 plantes.
+	  4. Contrats publics, noms d'instances, `Remotes` et cycle de vie `Trove`
+	     100 % préservés.
+	============================================================================
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -37,7 +36,7 @@ local SharedFolder = ReplicatedStorage:WaitForChild("Shared")
 local UIThemeAssets: any = (require :: any)(SharedFolder:WaitForChild("UIThemeAssets"))
 local Trove: any = (require :: any)(SharedFolder:WaitForChild("Trove"))
 local DefaultSkinHelper: any = (require :: any)(script.Parent:WaitForChild("UISkinHelper"))
-local GW2Components = (require :: any)(script.Parent:WaitForChild("GW2Components"))
+local PetSimMenuTheme = (require :: any)(script.Parent:WaitForChild("PetSimMenuTheme"))
 local AudioManager: any = (require :: any)(script.Parent:WaitForChild("AudioManager"))
 
 export type ShopUIContext = {
@@ -53,17 +52,16 @@ export type ShopUIContext = {
 	ShowToast: (message: string, accentColor: Color3?, duration: number?) -> (),
 }
 
-type GW2ButtonVariant = "Green" | "Slate" | "Gold" | "Danger" | "Muted"
-
-type GW2ButtonHandle = {
-	button: TextButton,
-	label: TextLabel,
-	stroke: UIStroke,
-	coinIcon: Frame?,
-	setStyle: (variant: GW2ButtonVariant, text: string, showCoin: boolean?, textColorOverride: Color3?) -> (),
-}
+type ButtonVariant = PetSimMenuTheme.ButtonVariant
+type ChunkyButtonHandle = PetSimMenuTheme.ChunkyButtonHandle
 
 local ShopUI = {}
+
+-- Couleurs locales pastel pour les vignettes portraits (Mix A)
+local PORTRAIT_SKY_BG = Color3.fromRGB(233, 244, 255) -- #E9F4FF
+local PORTRAIT_SKY_BORDER = Color3.fromRGB(138, 184, 230) -- #8AB8E6
+local FERT_PILL_BG = Color3.fromRGB(224, 249, 224)
+local FERT_PILL_BORDER = Color3.fromRGB(72, 186, 86)
 
 -- Ordre canonique des raretés pour le tri du catalogue Permanent (21 plantes)
 local RARITY_SORT_RANK: { [string]: number } = {
@@ -149,12 +147,7 @@ local function stripLeadingEmojiPrefix(rawText: string): string
 	return text
 end
 
--- Ajoute un contour net sur un texte blanc posé sur ruban ou bouton coloré
-local function addTextOutline(label: TextLabel, color: Color3, thickness: number?, transparency: number?): UIStroke
-	return GW2Components.AddTextStroke(label, color, thickness or 1.6, transparency or 0.18)
-end
-
--- Crée un losange de rareté avec garde douce
+-- Crée un losange de rareté (touche C) via `UISkinHelper.CreateRarityDiamond` ou repli natif propre
 local function createRarityDiamondSafe(
 	skinHelper: any,
 	rarity: string,
@@ -167,10 +160,51 @@ local function createRarityDiamondSafe(
 		parent: Instance?,
 	}
 ): Frame
-	return GW2Components.CreateRarityDiamond(skinHelper, rarity, opts)
+	if type(skinHelper.CreateRarityDiamond) == "function" then
+		return skinHelper.CreateRarityDiamond(rarity, opts)
+	end
+
+	local rarityColor = PetSimMenuTheme.RarityColors[rarity] or PetSimMenuTheme.RarityColors.Commun
+	local container = Instance.new("Frame")
+	container.Name = opts.name or ("RarityDiamond_" .. rarity)
+	container.BackgroundTransparency = 1
+	container.BorderSizePixel = 0
+	container.Size = opts.size or UDim2.fromOffset(16, 16)
+	container.Position = opts.position or UDim2.fromScale(0.5, 0.5)
+	container.AnchorPoint = opts.anchorPoint or Vector2.new(0.5, 0.5)
+	container.ZIndex = opts.zIndex or 29
+
+	local ratio = Instance.new("UIAspectRatioConstraint")
+	ratio.AspectRatio = 1
+	ratio.Parent = container
+
+	local diamond = Instance.new("Frame")
+	diamond.Name = "Diamond"
+	diamond.AnchorPoint = Vector2.new(0.5, 0.5)
+	diamond.Position = UDim2.fromScale(0.5, 0.5)
+	diamond.Size = UDim2.fromScale(0.7, 0.7)
+	diamond.Rotation = 45
+	diamond.BackgroundColor3 = rarityColor
+	diamond.BorderSizePixel = 0
+	diamond.ZIndex = container.ZIndex + 1
+	diamond.Parent = container
+
+	local dCorner = Instance.new("UICorner")
+	dCorner.CornerRadius = UDim.new(0, 3)
+	dCorner.Parent = diamond
+
+	local dStroke = Instance.new("UIStroke")
+	dStroke.Color = Color3.fromRGB(255, 255, 255)
+	dStroke.Thickness = 1.6
+	dStroke.Parent = diamond
+
+	if opts.parent then
+		container.Parent = opts.parent
+	end
+	return container
 end
 
--- Crée un badge rond d'élément avec garde douce
+-- Crée un badge rond d'élément via `UISkinHelper.CreateElementCircle` ou repli natif
 local function createElementCircleSafe(
 	skinHelper: any,
 	themeAssets: any,
@@ -202,8 +236,8 @@ local function createElementCircleSafe(
 	circle.Size = opts.size or UDim2.fromOffset(22, 22)
 	circle.Position = opts.position or UDim2.fromScale(0.5, 0.5)
 	circle.AnchorPoint = opts.anchorPoint or Vector2.new(0.5, 0.5)
-	circle.BackgroundColor3 = Color3.fromRGB(24, 37, 51)
-	circle.BackgroundTransparency = 0.08
+	circle.BackgroundColor3 = Color3.fromRGB(255, 252, 240)
+	circle.BackgroundTransparency = 0.04
 	circle.BorderSizePixel = 0
 	circle.ZIndex = opts.zIndex or 28
 
@@ -216,7 +250,7 @@ local function createElementCircleSafe(
 	corner.Parent = circle
 
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = spec.fallbackColor or Color3.fromRGB(244, 249, 255)
+	stroke.Color = spec.fallbackColor or PetSimMenuTheme.Colors.InkBorder
 	stroke.Thickness = 1.6
 	stroke.Parent = circle
 
@@ -245,54 +279,6 @@ local function isValidThemeCategory(themeAssets: any, categoryId: string?): bool
 	return false
 end
 
--- Crée une plaque ressource sombre `ApplyInsetSkin` (jamais de troncature sur les chiffres)
-local function createGW2ResourcePlaque(
-	skinHelper: any,
-	UIHelpers: any,
-	parent: Instance,
-	name: string,
-	order: number,
-	iconCategory: string,
-	iconKey: string,
-	initialText: string,
-	textColor: Color3,
-	baseZIndex: number
-): TextLabel
-	local valueLbl = GW2Components.CreateResourcePlaque(
-		skinHelper,
-		UIHelpers,
-		parent,
-		name,
-		order,
-		iconCategory,
-		iconKey,
-		initialText,
-		textColor,
-		baseZIndex,
-		{ minWidth = 68, iconSize = 20, padRight = 10, padLeft = 8 }
-	)
-	return valueLbl
-end
-
--- Crée un bouton GW2 avec `Content` interne (respecte strictement les rôles Green / Gold / Slate / Muted)
-local function createGW2Button(
-	skinHelper: any,
-	GW2: any,
-	opts: {
-		name: string,
-		parent: Instance,
-		size: UDim2,
-		position: UDim2?,
-		anchorPoint: Vector2?,
-		layoutOrder: number?,
-		zIndex: number,
-		textSize: number?,
-		withCoinIcon: boolean?,
-	}
-): GW2ButtonHandle
-	return GW2Components.CreateVariantButton(skinHelper, GW2, opts) :: any
-end
-
 -- Ajuste dynamiquement la grille (3 colonnes sur PC, 2 colonnes sur mobile < 680 px)
 local function bindResponsiveGridColumns(
 	trove: any,
@@ -318,6 +304,15 @@ local function bindResponsiveGridColumns(
 	trove:Connect(host:GetPropertyChangedSignal("AbsoluteSize"), updateColumns)
 end
 
+-- Met à jour la taille max d'un UITextSizeConstraint existant sur un bouton
+local function setMaxTextSizeConstraint(label: GuiObject, minPx: number, maxPx: number): ()
+	local constraint = label:FindFirstChild("__PetSimTextConstraint")
+	if constraint and constraint:IsA("UITextSizeConstraint") then
+		constraint.MinTextSize = minPx
+		constraint.MaxTextSize = maxPx
+	end
+end
+
 function ShopUI.Init(ctx: ShopUIContext)
 	local ScreenGui = ctx.ScreenGui
 	local GameConfig = ctx.GameConfig
@@ -326,7 +321,7 @@ function ShopUI.Init(ctx: ShopUIContext)
 	local UISkinHelper: any = ctx.UISkinHelper or DefaultSkinHelper
 	local ThemeAssets: any = ctx.UIThemeAssets or UIThemeAssets
 	local COLORS = UIHelpers.COLORS
-	local GW2: { [string]: Color3 } = GW2Components.GetPalette(ThemeAssets) :: any
+	local Palette = PetSimMenuTheme.GetPalette()
 	local Remotes = ctx.Remotes or {}
 
 	local BuyParcelTierRemote = Remotes.BuyParcelTier
@@ -337,7 +332,7 @@ function ShopUI.Init(ctx: ShopUIContext)
 	local trove = Trove.new()
 
 	-- ============================================================================
-	-- PANNEAU PRINCIPAL BOUTIQUE (`Panel_GW2_Steel`, borné dans l'écran)
+	-- PANNEAU PRINCIPAL BOUTIQUE (Crème -> Ciel doux, contour cartoon épais)
 	-- ============================================================================
 
 	local ShopPanel = Instance.new("Frame")
@@ -345,7 +340,7 @@ function ShopUI.Init(ctx: ShopUIContext)
 	ShopPanel.AnchorPoint = Vector2.new(0.5, 0.5)
 	ShopPanel.Position = UDim2.fromScale(0.5, 0.52)
 	ShopPanel.Size = UDim2.fromScale(0.84, 0.80)
-	ShopPanel.BackgroundColor3 = GW2.SlatePanel
+	ShopPanel.BackgroundColor3 = Palette.WindowTop
 	ShopPanel.BackgroundTransparency = 0
 	ShopPanel.BorderSizePixel = 0
 	ShopPanel.ClipsDescendants = false
@@ -354,21 +349,7 @@ function ShopUI.Init(ctx: ShopUIContext)
 	ShopPanel.Parent = ScreenGui
 
 	trove:AttachToInstance(ShopPanel)
-
-	UISkinHelper.ApplyPanelSkin(ShopPanel, {
-		sliceScale = 0.50,
-	})
-
-	-- Touche organique discrète de feuilles PvZ en haut-gauche du cadre métallique
-	if type(UISkinHelper.AttachCornerLeaves) == "function" then
-		UISkinHelper.AttachCornerLeaves(ShopPanel, {
-			name = "ShopCornerLeaves",
-			position = UDim2.fromOffset(10, -4),
-			size = UDim2.fromOffset(42, 42),
-			rotation = -14,
-			zIndex = 19,
-		})
-	end
+	PetSimMenuTheme.ApplyPanelFrame(ShopPanel, { isCompact = false })
 
 	local ShopSizeConstraint = Instance.new("UISizeConstraint")
 	ShopSizeConstraint.MaxSize = Vector2.new(900, 600)
@@ -376,7 +357,7 @@ function ShopUI.Init(ctx: ShopUIContext)
 	ShopSizeConstraint.Parent = ShopPanel
 
 	-- ============================================================================
-	-- RUBAN TITRE ARDOISE RIVETÉ (`Header_GW2_Slate`) CENTRÉ EN HAUT (Y = -6)
+	-- RUBAN TITRE BOMBÉ ORANGE-OR (« BOUTIQUE ») + FEUILLES B EN COIN
 	-- ============================================================================
 
 	local ShopHeaderRibbon = Instance.new("Frame")
@@ -384,7 +365,7 @@ function ShopUI.Init(ctx: ShopUIContext)
 	ShopHeaderRibbon.AnchorPoint = Vector2.new(0.5, 0.5)
 	ShopHeaderRibbon.Position = UDim2.new(0.5, 0, 0, -6)
 	ShopHeaderRibbon.Size = UDim2.new(0.40, 0, 0, 48)
-	ShopHeaderRibbon.BackgroundTransparency = 1
+	ShopHeaderRibbon.BackgroundTransparency = 0
 	ShopHeaderRibbon.BorderSizePixel = 0
 	ShopHeaderRibbon.ZIndex = 29
 	ShopHeaderRibbon.Parent = ShopPanel
@@ -394,15 +375,11 @@ function ShopUI.Init(ctx: ShopUIContext)
 	RibbonConstraint.MaxSize = Vector2.new(310, 50)
 	RibbonConstraint.Parent = ShopHeaderRibbon
 
-	UISkinHelper.ApplyHeaderSkin(ShopHeaderRibbon, {
-		sliceScale = 0.45,
-	})
-
 	local RibbonContent = Instance.new("Frame")
 	RibbonContent.Name = "Content"
 	RibbonContent.Size = UDim2.fromScale(1, 1)
 	RibbonContent.BackgroundTransparency = 1
-	RibbonContent.ZIndex = 30
+	RibbonContent.ZIndex = 32
 	RibbonContent.Parent = ShopHeaderRibbon
 
 	local RibbonLayout = Instance.new("UIListLayout")
@@ -413,11 +390,11 @@ function ShopUI.Init(ctx: ShopUIContext)
 	RibbonLayout.Padding = UDim.new(0, 8)
 	RibbonLayout.Parent = RibbonContent
 
-	UISkinHelper.CreateIcon("Hud", "Boutique", {
+	local ShopHeaderIcon = UISkinHelper.CreateIcon("Hud", "Boutique", {
 		name = "ShopHeaderIcon",
-		size = UDim2.fromOffset(24, 24),
+		size = UDim2.fromOffset(26, 26),
 		layoutOrder = 1,
-		zIndex = 31,
+		zIndex = 33,
 		parent = RibbonContent,
 	})
 
@@ -425,18 +402,31 @@ function ShopUI.Init(ctx: ShopUIContext)
 	ShopTitle.Name = "ShopTitle"
 	ShopTitle.LayoutOrder = 2
 	ShopTitle.BackgroundTransparency = 1
-	ShopTitle.AutomaticSize = Enum.AutomaticSize.X
-	ShopTitle.Size = UDim2.fromScale(0, 0.85)
+	ShopTitle.Size = UDim2.fromOffset(146, 34)
 	ShopTitle.Font = Enum.Font.GothamBlack
-	ShopTitle.TextSize = 20
-	ShopTitle.TextColor3 = GW2.TextPrimary
+	ShopTitle.TextSize = 22
+	ShopTitle.TextXAlignment = Enum.TextXAlignment.Left
+	ShopTitle.TextTruncate = Enum.TextTruncate.None
+	ShopTitle.TextColor3 = Palette.TextWhite
 	ShopTitle.Text = "BOUTIQUE"
-	ShopTitle.ZIndex = 31
+	ShopTitle.ZIndex = 33
 	ShopTitle.Parent = RibbonContent
-	addTextOutline(ShopTitle, GW2.InkOutline, 1.8, 0.15)
+
+	PetSimMenuTheme.ApplyHeaderRibbon(ShopHeaderRibbon, ShopTitle, "OrangeGold", {
+		attachLeaves = true,
+		isCompact = false,
+		minTextSize = 15,
+		maxTextSize = 24,
+		leafOpts = {
+			position = UDim2.fromOffset(4, 0),
+			size = UDim2.fromOffset(34, 34),
+			rotation = -16,
+			zIndex = 34,
+		},
+	})
 
 	-- ============================================================================
-	-- BOUTON FERMER (`38×38`) ENCASTRÉ À L'INTÉRIEUR DU COIN HAUT-DROIT
+	-- BOUTON FERMER (`38×38` PC / `28×28` MOBILE) STRICTEMENT ENCASTRÉ
 	-- ============================================================================
 
 	local ShopCloseBtn = Instance.new("TextButton")
@@ -444,24 +434,19 @@ function ShopUI.Init(ctx: ShopUIContext)
 	ShopCloseBtn.AnchorPoint = Vector2.new(1, 0)
 	ShopCloseBtn.Position = UDim2.new(1, -14, 0, 12)
 	ShopCloseBtn.Size = UDim2.fromOffset(38, 38)
-	ShopCloseBtn.BackgroundColor3 = GW2.RedBg
 	ShopCloseBtn.BorderSizePixel = 0
-	ShopCloseBtn.Font = Enum.Font.GothamBlack
-	ShopCloseBtn.TextSize = 18
-	ShopCloseBtn.TextColor3 = GW2.TextPrimary
 	ShopCloseBtn.Text = "X"
-	ShopCloseBtn.ZIndex = 31
+	ShopCloseBtn.ZIndex = 32
 	ShopCloseBtn.Parent = ShopPanel
-	UISkinHelper.ApplyButtonSkin(ShopCloseBtn, "RedClose")
+	PetSimMenuTheme.ApplyCloseButton(ShopCloseBtn, false)
 
 	-- ============================================================================
-	-- BARRE SOUS-EN-TÊTE UNIQUE ALIGNÉE (`40 px`, `Y = 46`, marges `X = 20`)
-	-- Gauche : plaques sombres BrainCash & OrganParts | Droite : onglets alignés
+	-- BARRE SOUS-EN-TÊTE ALIGNÉE (Ressources à gauche | Onglets 3D dodus à droite)
 	-- ============================================================================
 
 	local SubHeaderBar = Instance.new("Frame")
 	SubHeaderBar.Name = "SubHeaderBar"
-	SubHeaderBar.Position = UDim2.fromOffset(20, 46)
+	SubHeaderBar.Position = UDim2.fromOffset(20, 52)
 	SubHeaderBar.Size = UDim2.new(1, -40, 0, 40)
 	SubHeaderBar.BackgroundTransparency = 1
 	SubHeaderBar.ZIndex = 22
@@ -485,31 +470,35 @@ function ShopUI.Init(ctx: ShopUIContext)
 	HeaderResLayout.Padding = UDim.new(0, 8)
 	HeaderResLayout.Parent = HeaderResourcesRow
 
-	local ShopCashValue = createGW2ResourcePlaque(
-		UISkinHelper,
-		UIHelpers,
-		HeaderResourcesRow,
-		"CashPlaque",
-		1,
-		"Hud",
-		"BrainCash",
-		"80 $",
-		GW2.GoldText,
-		23
-	)
+	local CashPill = PetSimMenuTheme.CreateResourcePill({
+		name = "CashPlaque",
+		parent = HeaderResourcesRow,
+		kind = "BrainCash",
+		initialText = "80 $",
+		layoutOrder = 1,
+		zIndex = 23,
+		minWidth = 68,
+		height = 34,
+		iconSize = 20,
+		textSize = 13,
+	})
+	CashPill.valueLabel.TextTruncate = Enum.TextTruncate.None
+	local ShopCashValue = CashPill.valueLabel
 
-	local ShopPartsValue = createGW2ResourcePlaque(
-		UISkinHelper,
-		UIHelpers,
-		HeaderResourcesRow,
-		"OrganPartsPlaque",
-		2,
-		"Hud",
-		"OrganParts",
-		"0",
-		GW2.TextPrimary,
-		23
-	)
+	local PartsPill = PetSimMenuTheme.CreateResourcePill({
+		name = "OrganPartsPlaque",
+		parent = HeaderResourcesRow,
+		kind = "OrganParts",
+		initialText = "0",
+		layoutOrder = 2,
+		zIndex = 23,
+		minWidth = 56,
+		height = 34,
+		iconSize = 20,
+		textSize = 13,
+	})
+	PartsPill.valueLabel.TextTruncate = Enum.TextTruncate.None
+	local ShopPartsValue = PartsPill.valueLabel
 
 	local activeShopTab: "Rotating" | "Permanent" = "Rotating"
 	local dirtyTabs: { Rotating: boolean, Permanent: boolean } = {
@@ -541,110 +530,50 @@ function ShopUI.Init(ctx: ShopUIContext)
 	ShopTabLayout.Padding = UDim.new(0, 8)
 	ShopTabLayout.Parent = ShopTabBar
 
-	local TabShopRotatingHandle = createGW2Button(UISkinHelper, GW2, {
+	local TabShopRotatingHandle: ChunkyButtonHandle = PetSimMenuTheme.CreateChunkyButton({
 		name = "TabShopRotatingBtn",
 		parent = ShopTabBar,
-		size = UDim2.fromOffset(146, 36),
+		size = UDim2.fromOffset(148, 36),
 		layoutOrder = 1,
 		zIndex = 24,
-		textSize = 13,
+		variant = "Gold",
+		text = "Stock Tournant",
+		minTextSize = 10,
+		maxTextSize = 13,
+		cornerRadius = 11,
+		strokeThickness = 2.4,
 	})
+	TabShopRotatingHandle.label.TextTruncate = Enum.TextTruncate.None
 
-	local TabShopPermanentHandle = createGW2Button(UISkinHelper, GW2, {
+	local TabShopPermanentHandle: ChunkyButtonHandle = PetSimMenuTheme.CreateChunkyButton({
 		name = "TabShopPermanentBtn",
 		parent = ShopTabBar,
 		size = UDim2.fromOffset(132, 36),
 		layoutOrder = 2,
 		zIndex = 24,
-		textSize = 13,
+		variant = "InactiveTab",
+		text = "Permanent",
+		minTextSize = 10,
+		maxTextSize = 13,
+		cornerRadius = 11,
+		strokeThickness = 2.4,
 	})
+	TabShopPermanentHandle.label.TextTruncate = Enum.TextTruncate.None
 
 	-- ============================================================================
-	-- CUVE CONTENU SOMBRE (`ApplyInsetSkin`, `Y = 94` à `Height - 16`, marges `X = 20`)
+	-- CUVE CONTENU PASTEL (`ApplyInsetTray`, `Y = 98` PC / `Y = 78` mobile)
 	-- ============================================================================
 
 	local ContentTub = Instance.new("Frame")
 	ContentTub.Name = "ContentTub"
-	ContentTub.Position = UDim2.fromOffset(20, 94)
-	ContentTub.Size = UDim2.new(1, -40, 1, -110)
-	ContentTub.BackgroundColor3 = GW2.SlateDeep
+	ContentTub.Position = UDim2.fromOffset(20, 98)
+	ContentTub.Size = UDim2.new(1, -40, 1, -114)
 	ContentTub.BorderSizePixel = 0
 	ContentTub.ZIndex = 21
 	ContentTub.Parent = ShopPanel
-	UISkinHelper.ApplyInsetSkin(ContentTub, {
-		sliceScale = 0.45,
-	})
+	PetSimMenuTheme.ApplyInsetTray(ContentTub, { cornerRadius = 14 })
 
-	-- Adapte proprement la largeur des onglets sur écrans compacts et compacte la fenêtre sur `800×360`
-	local function updateShopResponsiveLayout()
-		local cam = Workspace.CurrentCamera
-		local vpY = if cam and cam.ViewportSize.Y > 0 then cam.ViewportSize.Y else ScreenGui.AbsoluteSize.Y
-		local guiH = ScreenGui.AbsoluteSize.Y
-		local isCompactViewport = (vpY > 0 and vpY < 450) or (guiH > 0 and guiH <= 320)
-
-		if isCompactViewport then
-			ShopPanel.Position = UDim2.fromScale(0.5, 0.5)
-			ShopPanel.Size = UDim2.fromScale(0.95, 0.96)
-			ShopSizeConstraint.MinSize = Vector2.new(300, 268)
-			ShopHeaderRibbon.AnchorPoint = Vector2.new(0.5, 0)
-			ShopHeaderRibbon.Position = UDim2.new(0.5, 0, 0, 2)
-			ShopHeaderRibbon.Size = UDim2.new(0.40, 0, 0, 28)
-			RibbonConstraint.MinSize = Vector2.new(140, 26)
-			ShopCloseBtn.Size = UDim2.fromOffset(26, 26)
-			ShopCloseBtn.Position = UDim2.new(1, -12, 0, 6)
-			SubHeaderBar.Position = UDim2.fromOffset(12, 32)
-			SubHeaderBar.Size = UDim2.new(1, -24, 0, 28)
-			ContentTub.Position = UDim2.fromOffset(12, 64)
-			ContentTub.Size = UDim2.new(1, -24, 1, -72)
-		else
-			ShopPanel.Position = UDim2.fromScale(0.5, 0.52)
-			ShopPanel.Size = UDim2.fromScale(0.84, 0.80)
-			ShopSizeConstraint.MinSize = Vector2.new(320, 300)
-			ShopHeaderRibbon.AnchorPoint = Vector2.new(0.5, 0.5)
-			ShopHeaderRibbon.Position = UDim2.new(0.5, 0, 0, -6)
-			ShopHeaderRibbon.Size = UDim2.new(0.40, 0, 0, 48)
-			RibbonConstraint.MinSize = Vector2.new(186, 42)
-			ShopCloseBtn.Size = UDim2.fromOffset(38, 38)
-			ShopCloseBtn.Position = UDim2.new(1, -14, 0, 12)
-			SubHeaderBar.Position = UDim2.fromOffset(20, 46)
-			SubHeaderBar.Size = UDim2.new(1, -40, 0, 40)
-			ContentTub.Position = UDim2.fromOffset(20, 94)
-			ContentTub.Size = UDim2.new(1, -40, 1, -110)
-		end
-
-		local barWidth = SubHeaderBar.AbsoluteSize.X
-		if barWidth > 0 and barWidth < 460 then
-			TabShopRotatingHandle.button.Size = UDim2.fromOffset(102, if isCompactViewport then 26 else 34)
-			TabShopPermanentHandle.button.Size = UDim2.fromOffset(88, if isCompactViewport then 26 else 34)
-			TabShopRotatingHandle.label.TextSize = 11
-			TabShopPermanentHandle.label.TextSize = 11
-			ShopTabLayout.Padding = UDim.new(0, 5)
-			HeaderResLayout.Padding = UDim.new(0, 5)
-		elseif barWidth > 0 and barWidth < 600 then
-			TabShopRotatingHandle.button.Size = UDim2.fromOffset(128, if isCompactViewport then 26 else 36)
-			TabShopPermanentHandle.button.Size = UDim2.fromOffset(112, if isCompactViewport then 26 else 36)
-			TabShopRotatingHandle.label.TextSize = 12
-			TabShopPermanentHandle.label.TextSize = 12
-			ShopTabLayout.Padding = UDim.new(0, 6)
-			HeaderResLayout.Padding = UDim.new(0, 6)
-		else
-			TabShopRotatingHandle.button.Size = UDim2.fromOffset(152, if isCompactViewport then 26 else 36)
-			TabShopPermanentHandle.button.Size = UDim2.fromOffset(136, if isCompactViewport then 26 else 36)
-			TabShopRotatingHandle.label.TextSize = 13
-			TabShopPermanentHandle.label.TextSize = 13
-			ShopTabLayout.Padding = UDim.new(0, 8)
-			HeaderResLayout.Padding = UDim.new(0, 8)
-		end
-	end
-	updateShopResponsiveLayout()
-	trove:Connect(SubHeaderBar:GetPropertyChangedSignal("AbsoluteSize"), updateShopResponsiveLayout)
-	trove:Connect(ScreenGui:GetPropertyChangedSignal("AbsoluteSize"), updateShopResponsiveLayout)
-	local camInit = Workspace.CurrentCamera
-	if camInit then
-		trove:Connect(camInit:GetPropertyChangedSignal("ViewportSize"), updateShopResponsiveLayout)
-	end
-
-	-- Conteneur interne paddé (jamais de UIPadding direct sur `ContentTub` habillé)
+	-- Conteneur interne paddé (aucun UIPadding direct sur `ContentTub`)
 	local TubContent = Instance.new("Frame")
 	TubContent.Name = "Content"
 	TubContent.Size = UDim2.fromScale(1, 1)
@@ -652,10 +581,10 @@ function ShopUI.Init(ctx: ShopUIContext)
 	TubContent.ClipsDescendants = true
 	TubContent.ZIndex = 22
 	TubContent.Parent = ContentTub
-	UIHelpers.addPadding(TubContent, 10, 12, 10, 12)
+	local tubPadding = UIHelpers.addPadding(TubContent, 10, 12, 10, 12)
 
 	-- ============================================================================
-	-- ONGLET 1 : STOCK TOURNANT (GRILLE VISUELLE SOMBRE ARDOISE ALIGNÉE)
+	-- ONGLET 1 : STOCK TOURNANT (EN-TÊTE TOUCHE B + GRILLE PASTEL LUMINEUSE)
 	-- ============================================================================
 
 	local RotatingShopContainer = Instance.new("Frame")
@@ -668,74 +597,69 @@ function ShopUI.Init(ctx: ShopUIContext)
 
 	local RotatingHeader = Instance.new("Frame")
 	RotatingHeader.Name = "RotatingHeader"
-	RotatingHeader.Size = UDim2.new(1, 0, 0, 26)
+	RotatingHeader.Size = UDim2.new(1, 0, 0, 30)
 	RotatingHeader.BackgroundTransparency = 1
 	RotatingHeader.ZIndex = 23
 	RotatingHeader.Parent = RotatingShopContainer
 
-	local ShopRestockTimerLabel = Instance.new("TextLabel")
+	-- Pilule minuteur de réassort lisible (Touche B) contenant `ShopRestockTimerLabel`
+	local TimerPill = PetSimMenuTheme.CreateResourcePill({
+		name = "ShopRestockTimerPill",
+		parent = RotatingHeader,
+		kind = "Timer",
+		initialText = "Réassort 03:00",
+		zIndex = 24,
+		minWidth = 112,
+		height = 28,
+		iconSize = 16,
+		textSize = 12,
+		padLeft = 8,
+		padRight = 10,
+	})
+	TimerPill.frame.AnchorPoint = Vector2.new(0, 0.5)
+	TimerPill.frame.Position = UDim2.fromScale(0, 0.5)
+	local ShopRestockTimerLabel = TimerPill.valueLabel
 	ShopRestockTimerLabel.Name = "ShopRestockTimerLabel"
-	ShopRestockTimerLabel.BackgroundTransparency = 1
-	ShopRestockTimerLabel.Size = UDim2.fromScale(0.58, 1)
-	ShopRestockTimerLabel.Font = Enum.Font.GothamBlack
-	ShopRestockTimerLabel.TextSize = 13
-	ShopRestockTimerLabel.TextXAlignment = Enum.TextXAlignment.Left
-	ShopRestockTimerLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	ShopRestockTimerLabel.TextColor3 = GW2.GoldText
-	ShopRestockTimerLabel.Text = "Réassort dans 03:00"
-	ShopRestockTimerLabel.ZIndex = 24
-	ShopRestockTimerLabel.Parent = RotatingHeader
+	ShopRestockTimerLabel.TextTruncate = Enum.TextTruncate.None
 
-	-- Compteur Engrais à droite avec icône PNG `Icon_Tool_Engrais`
-	local ShopFertRow = Instance.new("Frame")
-	ShopFertRow.Name = "ShopFertRow"
-	ShopFertRow.BackgroundTransparency = 1
+	-- Pilule compteur Engrais à droite (`ShopFertRow` + `FertHeaderIcon` + `ShopFertilizerLabel`)
+	local FertPill = PetSimMenuTheme.CreateResourcePill({
+		name = "ShopFertRow",
+		parent = RotatingHeader,
+		kind = "BrainCash",
+		iconCategory = "Tools",
+		iconKey = "Engrais",
+		initialText = "Engrais : 0",
+		zIndex = 24,
+		minWidth = 96,
+		height = 28,
+		iconSize = 16,
+		textSize = 12,
+		padLeft = 8,
+		padRight = 10,
+	})
+	local ShopFertRow = FertPill.frame
 	ShopFertRow.AnchorPoint = Vector2.new(1, 0.5)
 	ShopFertRow.Position = UDim2.fromScale(1, 0.5)
-	ShopFertRow.AutomaticSize = Enum.AutomaticSize.X
-	ShopFertRow.Size = UDim2.fromScale(0, 1)
-	ShopFertRow.ZIndex = 23
-	ShopFertRow.Parent = RotatingHeader
-
-	local ShopFertLayout = Instance.new("UIListLayout")
-	ShopFertLayout.FillDirection = Enum.FillDirection.Horizontal
-	ShopFertLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	ShopFertLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
-	ShopFertLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-	ShopFertLayout.Padding = UDim.new(0, 5)
-	ShopFertLayout.Parent = ShopFertRow
-
-	UISkinHelper.CreateIcon("Tools", "Engrais", {
-		name = "FertHeaderIcon",
-		size = UDim2.fromOffset(18, 18),
-		layoutOrder = 1,
-		zIndex = 24,
-		parent = ShopFertRow,
-	})
-
-	local ShopFertilizerLabel = Instance.new("TextLabel")
+	ShopFertRow.BackgroundColor3 = FERT_PILL_BG
+	local fertPillStroke = ShopFertRow:FindFirstChild("__PetSimBorderStroke")
+	if fertPillStroke and fertPillStroke:IsA("UIStroke") then
+		fertPillStroke.Color = FERT_PILL_BORDER
+	end
+	FertPill.icon.Name = "FertHeaderIcon"
+	local ShopFertilizerLabel = FertPill.valueLabel
 	ShopFertilizerLabel.Name = "ShopFertilizerLabel"
-	ShopFertilizerLabel.LayoutOrder = 2
-	ShopFertilizerLabel.BackgroundTransparency = 1
-	ShopFertilizerLabel.AutomaticSize = Enum.AutomaticSize.X
-	ShopFertilizerLabel.Size = UDim2.fromScale(0, 1)
-	ShopFertilizerLabel.Font = Enum.Font.GothamBold
-	ShopFertilizerLabel.TextSize = 13
-	ShopFertilizerLabel.TextXAlignment = Enum.TextXAlignment.Right
+	ShopFertilizerLabel.TextColor3 = Palette.GreenText
 	ShopFertilizerLabel.TextTruncate = Enum.TextTruncate.None
-	ShopFertilizerLabel.TextColor3 = GW2.TextSecondary
-	ShopFertilizerLabel.Text = "Engrais : 0"
-	ShopFertilizerLabel.ZIndex = 24
-	ShopFertilizerLabel.Parent = ShopFertRow
 
 	local RotatingEmptyLabel = Instance.new("TextLabel")
 	RotatingEmptyLabel.Name = "RotatingEmptyLabel"
 	RotatingEmptyLabel.BackgroundTransparency = 1
-	RotatingEmptyLabel.Position = UDim2.fromOffset(0, 32)
-	RotatingEmptyLabel.Size = UDim2.new(1, 0, 1, -32)
+	RotatingEmptyLabel.Position = UDim2.fromOffset(0, 36)
+	RotatingEmptyLabel.Size = UDim2.new(1, 0, 1, -36)
 	RotatingEmptyLabel.Font = Enum.Font.GothamBold
 	RotatingEmptyLabel.TextSize = 14
-	RotatingEmptyLabel.TextColor3 = GW2.TextMuted
+	RotatingEmptyLabel.TextColor3 = Palette.TextBody
 	RotatingEmptyLabel.Text = "En attente du prochain stock du serveur..."
 	RotatingEmptyLabel.Visible = false
 	RotatingEmptyLabel.ZIndex = 24
@@ -743,28 +667,28 @@ function ShopUI.Init(ctx: ShopUIContext)
 
 	local RotatingShopScroll = Instance.new("ScrollingFrame")
 	RotatingShopScroll.Name = "RotatingShopScroll"
-	RotatingShopScroll.Position = UDim2.fromOffset(0, 32)
-	RotatingShopScroll.Size = UDim2.new(1, 0, 1, -32)
+	RotatingShopScroll.Position = UDim2.fromOffset(0, 36)
+	RotatingShopScroll.Size = UDim2.new(1, 0, 1, -36)
 	RotatingShopScroll.BackgroundTransparency = 1
 	RotatingShopScroll.BorderSizePixel = 0
 	RotatingShopScroll.ScrollBarThickness = 5
-	RotatingShopScroll.ScrollBarImageColor3 = GW2.SteelMid
+	RotatingShopScroll.ScrollBarImageColor3 = Palette.InsetBorder
 	RotatingShopScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	RotatingShopScroll.CanvasSize = UDim2.fromOffset(0, 0)
 	RotatingShopScroll.ZIndex = 23
 	RotatingShopScroll.Parent = RotatingShopContainer
-	UIHelpers.addPadding(RotatingShopScroll, 2, 8, 4, 2)
+	UIHelpers.addPadding(RotatingShopScroll, 3, 8, 6, 3)
 
 	local RotatingShopGrid = Instance.new("UIGridLayout")
 	RotatingShopGrid.Name = "RotatingShopGrid"
 	RotatingShopGrid.SortOrder = Enum.SortOrder.LayoutOrder
 	RotatingShopGrid.CellPadding = UDim2.fromOffset(8, 8)
-	RotatingShopGrid.CellSize = UDim2.new(0.333, -7, 0, 198)
+	RotatingShopGrid.CellSize = UDim2.new(0.333, -7, 0, 202)
 	RotatingShopGrid.Parent = RotatingShopScroll
-	bindResponsiveGridColumns(trove, ScreenGui, RotatingShopScroll, RotatingShopGrid, 198, 194)
+	bindResponsiveGridColumns(trove, ScreenGui, RotatingShopScroll, RotatingShopGrid, 202, 192)
 
 	-- ============================================================================
-	-- ONGLET 2 : PERMANENT (EXTENSION PARCELLE + OUTILS + 6 PLANTES)
+	-- ONGLET 2 : PERMANENT (EXTENSION PARCELLE + OUTILS + 21 PLANTES)
 	-- ============================================================================
 
 	local PermanentShopContainer = Instance.new("Frame")
@@ -781,12 +705,12 @@ function ShopUI.Init(ctx: ShopUIContext)
 	PermanentShopScroll.BackgroundTransparency = 1
 	PermanentShopScroll.BorderSizePixel = 0
 	PermanentShopScroll.ScrollBarThickness = 5
-	PermanentShopScroll.ScrollBarImageColor3 = GW2.SteelMid
+	PermanentShopScroll.ScrollBarImageColor3 = Palette.InsetBorder
 	PermanentShopScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	PermanentShopScroll.CanvasSize = UDim2.fromOffset(0, 0)
 	PermanentShopScroll.ZIndex = 23
 	PermanentShopScroll.Parent = PermanentShopContainer
-	UIHelpers.addPadding(PermanentShopScroll, 2, 6, 4, 2)
+	UIHelpers.addPadding(PermanentShopScroll, 3, 8, 6, 3)
 
 	local PermanentShopLayout = Instance.new("UIListLayout")
 	PermanentShopLayout.Name = "PermanentShopLayout"
@@ -794,17 +718,18 @@ function ShopUI.Init(ctx: ShopUIContext)
 	PermanentShopLayout.Padding = UDim.new(0, 10)
 	PermanentShopLayout.Parent = PermanentShopScroll
 
-	-- Section 1 : Extension de Parcelle (carte sombre ardoise `Slot_GW2_Slate`)
+	-- Section 1 : Extension de Parcelle (carte lumineuse crème)
 	local ParcelSection = Instance.new("Frame")
 	ParcelSection.Name = "ParcelSection"
 	ParcelSection.LayoutOrder = 1
-	ParcelSection.Size = UDim2.new(1, -6, 0, 94)
-	ParcelSection.BackgroundColor3 = GW2.SlateCard
+	ParcelSection.Size = UDim2.new(1, -6, 0, 96)
 	ParcelSection.BorderSizePixel = 0
 	ParcelSection.ZIndex = 23
 	ParcelSection.Parent = PermanentShopScroll
-	UISkinHelper.ApplySlotSkin(ParcelSection, false, {
-		sliceScale = 0.36,
+	PetSimMenuTheme.ApplyCardStyle(ParcelSection, {
+		accentColor = Palette.SkyPillBorder,
+		cornerRadius = 12,
+		strokeThickness = 2.4,
 	})
 
 	local ParcelContent = Instance.new("Frame")
@@ -822,7 +747,7 @@ function ShopUI.Init(ctx: ShopUIContext)
 	ParcelSectionTitle.Font = Enum.Font.GothamBlack
 	ParcelSectionTitle.TextSize = 14
 	ParcelSectionTitle.TextXAlignment = Enum.TextXAlignment.Left
-	ParcelSectionTitle.TextColor3 = GW2.TextPrimary
+	ParcelSectionTitle.TextColor3 = Palette.TextDark
 	ParcelSectionTitle.Text = "Extensions de Parcelle"
 	ParcelSectionTitle.ZIndex = 25
 	ParcelSectionTitle.Parent = ParcelContent
@@ -831,32 +756,37 @@ function ShopUI.Init(ctx: ShopUIContext)
 	ParcelInfoLabel.Name = "ParcelInfoLabel"
 	ParcelInfoLabel.BackgroundTransparency = 1
 	ParcelInfoLabel.Position = UDim2.fromOffset(0, 24)
-	ParcelInfoLabel.Size = UDim2.new(0.60, -8, 0, 46)
-	ParcelInfoLabel.Font = Enum.Font.GothamMedium
+	ParcelInfoLabel.Size = UDim2.new(0.60, -8, 0, 48)
+	ParcelInfoLabel.Font = Enum.Font.GothamBold
 	ParcelInfoLabel.TextSize = 12
 	ParcelInfoLabel.TextWrapped = true
 	ParcelInfoLabel.TextXAlignment = Enum.TextXAlignment.Left
-	ParcelInfoLabel.TextColor3 = GW2.TextSecondary
+	ParcelInfoLabel.TextColor3 = Palette.TextBody
 	ParcelInfoLabel.Text = "Palier actuel : 1"
 	ParcelInfoLabel.ZIndex = 25
 	ParcelInfoLabel.Parent = ParcelContent
 
-	local BuyParcelHandle = createGW2Button(UISkinHelper, GW2, {
+	local BuyParcelHandle: ChunkyButtonHandle = PetSimMenuTheme.CreateChunkyButton({
 		name = "BuyParcelButton",
 		parent = ParcelContent,
 		anchorPoint = Vector2.new(1, 0.5),
 		position = UDim2.fromScale(1, 0.5),
-		size = UDim2.new(0.36, 0, 0, 40),
+		size = UDim2.new(0.36, 0, 0, 38),
 		zIndex = 26,
+		variant = "Green",
+		text = "0 $",
 		textSize = 13,
 		withCoinIcon = true,
+		showCoin = true,
+		cornerRadius = 11,
+		strokeThickness = 2.4,
 	})
 
-	-- Section 2 : Outils & Engrais en 2 cartes sombres côte à côte
+	-- Section 2 : Outils & Engrais en 2 cartes lumineuses côte à côte
 	local ToolsShopSection = Instance.new("Frame")
 	ToolsShopSection.Name = "ToolsShopSection"
 	ToolsShopSection.LayoutOrder = 2
-	ToolsShopSection.Size = UDim2.new(1, -6, 0, 206)
+	ToolsShopSection.Size = UDim2.new(1, -6, 0, 210)
 	ToolsShopSection.BackgroundTransparency = 1
 	ToolsShopSection.ZIndex = 23
 	ToolsShopSection.Parent = PermanentShopScroll
@@ -868,7 +798,7 @@ function ShopUI.Init(ctx: ShopUIContext)
 	ToolsShopTitle.Font = Enum.Font.GothamBlack
 	ToolsShopTitle.TextSize = 14
 	ToolsShopTitle.TextXAlignment = Enum.TextXAlignment.Left
-	ToolsShopTitle.TextColor3 = GW2.TextPrimary
+	ToolsShopTitle.TextColor3 = Palette.TextDark
 	ToolsShopTitle.Text = "Outils & Engrais"
 	ToolsShopTitle.ZIndex = 24
 	ToolsShopTitle.Parent = ToolsShopSection
@@ -876,7 +806,7 @@ function ShopUI.Init(ctx: ShopUIContext)
 	local ToolsGridHost = Instance.new("Frame")
 	ToolsGridHost.Name = "ToolsGridHost"
 	ToolsGridHost.Position = UDim2.fromOffset(0, 26)
-	ToolsGridHost.Size = UDim2.new(1, 0, 0, 178)
+	ToolsGridHost.Size = UDim2.new(1, 0, 0, 182)
 	ToolsGridHost.BackgroundTransparency = 1
 	ToolsGridHost.ZIndex = 24
 	ToolsGridHost.Parent = ToolsShopSection
@@ -887,16 +817,17 @@ function ShopUI.Init(ctx: ShopUIContext)
 	ToolsGrid.CellSize = UDim2.new(0.5, -5, 1, 0)
 	ToolsGrid.Parent = ToolsGridHost
 
-	-- Carte Arrosoir Brainrot (`Slot_GW2_Slate`)
+	-- Carte Arrosoir Brainrot
 	local ToolCardWatering = Instance.new("Frame")
 	ToolCardWatering.Name = "ToolCard_WateringCan"
 	ToolCardWatering.LayoutOrder = 1
-	ToolCardWatering.BackgroundColor3 = GW2.SlateCard
 	ToolCardWatering.BorderSizePixel = 0
 	ToolCardWatering.ZIndex = 24
 	ToolCardWatering.Parent = ToolsGridHost
-	UISkinHelper.ApplySlotSkin(ToolCardWatering, false, {
-		sliceScale = 0.36,
+	PetSimMenuTheme.ApplyCardStyle(ToolCardWatering, {
+		rarity = "Rare",
+		cornerRadius = 12,
+		strokeThickness = 2.4,
 	})
 
 	local WateringContent = Instance.new("Frame")
@@ -910,9 +841,9 @@ function ShopUI.Init(ctx: ShopUIContext)
 	local WateringTag = Instance.new("TextLabel")
 	WateringTag.BackgroundTransparency = 1
 	WateringTag.Size = UDim2.new(1, 0, 0, 16)
-	WateringTag.Font = Enum.Font.GothamBold
+	WateringTag.Font = Enum.Font.GothamBlack
 	WateringTag.TextSize = 10
-	WateringTag.TextColor3 = GW2.CyanText
+	WateringTag.TextColor3 = Palette.CyanText
 	WateringTag.Text = "OUTIL PERMANENT • -35 % RÉCOLTE"
 	WateringTag.TextTruncate = Enum.TextTruncate.AtEnd
 	WateringTag.ZIndex = 26
@@ -921,17 +852,17 @@ function ShopUI.Init(ctx: ShopUIContext)
 	local WateringIconBox = Instance.new("Frame")
 	WateringIconBox.AnchorPoint = Vector2.new(0.5, 0)
 	WateringIconBox.Position = UDim2.new(0.5, 0, 0, 20)
-	WateringIconBox.Size = UDim2.fromOffset(74, 74)
-	WateringIconBox.BackgroundColor3 = GW2.SlateDeep
+	WateringIconBox.Size = UDim2.fromOffset(72, 72)
+	WateringIconBox.BackgroundColor3 = PORTRAIT_SKY_BG
 	WateringIconBox.BorderSizePixel = 0
 	WateringIconBox.ZIndex = 26
 	WateringIconBox.Parent = WateringContent
-	UIHelpers.addCorner(WateringIconBox, 8)
-	UIHelpers.addStroke(WateringIconBox, GW2.SteelDark, 1.4)
+	UIHelpers.addCorner(WateringIconBox, 10)
+	UIHelpers.addStroke(WateringIconBox, PORTRAIT_SKY_BORDER, 1.6)
 
 	UISkinHelper.CreateIcon("Tools", "Arrosoir", {
 		name = "ToolIcon",
-		size = UDim2.fromOffset(64, 64),
+		size = UDim2.fromOffset(62, 62),
 		position = UDim2.fromScale(0.5, 0.5),
 		anchorPoint = Vector2.new(0.5, 0.5),
 		zIndex = 27,
@@ -940,37 +871,43 @@ function ShopUI.Init(ctx: ShopUIContext)
 
 	local WateringTitle = Instance.new("TextLabel")
 	WateringTitle.BackgroundTransparency = 1
-	WateringTitle.Position = UDim2.fromOffset(0, 98)
-	WateringTitle.Size = UDim2.new(1, 0, 0, 20)
+	WateringTitle.Position = UDim2.fromOffset(0, 96)
+	WateringTitle.Size = UDim2.new(1, 0, 0, 22)
 	WateringTitle.Font = Enum.Font.GothamBlack
 	WateringTitle.TextSize = 13
 	WateringTitle.TextTruncate = Enum.TextTruncate.AtEnd
-	WateringTitle.TextColor3 = GW2.TextPrimary
+	WateringTitle.TextColor3 = Palette.TextDark
 	WateringTitle.Text = "Arrosoir Brainrot"
 	WateringTitle.ZIndex = 26
 	WateringTitle.Parent = WateringContent
 
-	local BuyWateringCanHandle = createGW2Button(UISkinHelper, GW2, {
+	local BuyWateringCanHandle: ChunkyButtonHandle = PetSimMenuTheme.CreateChunkyButton({
 		name = "BuyWateringCanBtn",
 		parent = WateringContent,
 		anchorPoint = Vector2.new(0.5, 1),
 		position = UDim2.fromScale(0.5, 1),
 		size = UDim2.new(1, 0, 0, 36),
 		zIndex = 27,
+		variant = "Green",
+		text = "120 $",
 		textSize = 13,
 		withCoinIcon = true,
+		showCoin = true,
+		cornerRadius = 10,
+		strokeThickness = 2.4,
 	})
 
-	-- Carte Engrais Brainrot (`Slot_GW2_Slate`)
+	-- Carte Engrais Brainrot
 	local ToolCardFertilizer = Instance.new("Frame")
 	ToolCardFertilizer.Name = "ToolCard_Fertilizer"
 	ToolCardFertilizer.LayoutOrder = 2
-	ToolCardFertilizer.BackgroundColor3 = GW2.SlateCard
 	ToolCardFertilizer.BorderSizePixel = 0
 	ToolCardFertilizer.ZIndex = 24
 	ToolCardFertilizer.Parent = ToolsGridHost
-	UISkinHelper.ApplySlotSkin(ToolCardFertilizer, false, {
-		sliceScale = 0.36,
+	PetSimMenuTheme.ApplyCardStyle(ToolCardFertilizer, {
+		accentColor = Palette.GreenAccent,
+		cornerRadius = 12,
+		strokeThickness = 2.4,
 	})
 
 	local FertContent = Instance.new("Frame")
@@ -985,9 +922,9 @@ function ShopUI.Init(ctx: ShopUIContext)
 	FertilizerStockLbl.Name = "FertilizerStockLabel"
 	FertilizerStockLbl.BackgroundTransparency = 1
 	FertilizerStockLbl.Size = UDim2.new(1, 0, 0, 16)
-	FertilizerStockLbl.Font = Enum.Font.GothamBold
+	FertilizerStockLbl.Font = Enum.Font.GothamBlack
 	FertilizerStockLbl.TextSize = 10
-	FertilizerStockLbl.TextColor3 = GW2.GreenText
+	FertilizerStockLbl.TextColor3 = Palette.GreenText
 	FertilizerStockLbl.Text = "En stock : 0 • +25 % DORÉE"
 	FertilizerStockLbl.TextTruncate = Enum.TextTruncate.AtEnd
 	FertilizerStockLbl.ZIndex = 26
@@ -996,17 +933,17 @@ function ShopUI.Init(ctx: ShopUIContext)
 	local FertIconBox = Instance.new("Frame")
 	FertIconBox.AnchorPoint = Vector2.new(0.5, 0)
 	FertIconBox.Position = UDim2.new(0.5, 0, 0, 20)
-	FertIconBox.Size = UDim2.fromOffset(74, 74)
-	FertIconBox.BackgroundColor3 = GW2.SlateDeep
+	FertIconBox.Size = UDim2.fromOffset(72, 72)
+	FertIconBox.BackgroundColor3 = PORTRAIT_SKY_BG
 	FertIconBox.BorderSizePixel = 0
 	FertIconBox.ZIndex = 26
 	FertIconBox.Parent = FertContent
-	UIHelpers.addCorner(FertIconBox, 8)
-	UIHelpers.addStroke(FertIconBox, GW2.SteelDark, 1.4)
+	UIHelpers.addCorner(FertIconBox, 10)
+	UIHelpers.addStroke(FertIconBox, PORTRAIT_SKY_BORDER, 1.6)
 
 	UISkinHelper.CreateIcon("Tools", "Engrais", {
 		name = "ToolIcon",
-		size = UDim2.fromOffset(64, 64),
+		size = UDim2.fromOffset(62, 62),
 		position = UDim2.fromScale(0.5, 0.5),
 		anchorPoint = Vector2.new(0.5, 0.5),
 		zIndex = 27,
@@ -1015,28 +952,33 @@ function ShopUI.Init(ctx: ShopUIContext)
 
 	local FertTitle = Instance.new("TextLabel")
 	FertTitle.BackgroundTransparency = 1
-	FertTitle.Position = UDim2.fromOffset(0, 98)
-	FertTitle.Size = UDim2.new(1, 0, 0, 20)
+	FertTitle.Position = UDim2.fromOffset(0, 96)
+	FertTitle.Size = UDim2.new(1, 0, 0, 22)
 	FertTitle.Font = Enum.Font.GothamBlack
 	FertTitle.TextSize = 13
 	FertTitle.TextTruncate = Enum.TextTruncate.AtEnd
-	FertTitle.TextColor3 = GW2.TextPrimary
+	FertTitle.TextColor3 = Palette.TextDark
 	FertTitle.Text = "Engrais Brainrot"
 	FertTitle.ZIndex = 26
 	FertTitle.Parent = FertContent
 
-	local BuyFertilizerHandle = createGW2Button(UISkinHelper, GW2, {
+	local BuyFertilizerHandle: ChunkyButtonHandle = PetSimMenuTheme.CreateChunkyButton({
 		name = "BuyFertilizerBtn",
 		parent = FertContent,
 		anchorPoint = Vector2.new(0.5, 1),
 		position = UDim2.fromScale(0.5, 1),
 		size = UDim2.new(1, 0, 0, 36),
 		zIndex = 27,
+		variant = "Green",
+		text = "60 $",
 		textSize = 13,
 		withCoinIcon = true,
+		showCoin = true,
+		cornerRadius = 10,
+		strokeThickness = 2.4,
 	})
 
-	-- Section 3 : Plantes Permanentes (21 espèces) avec Recherche, Filtres & Tri GW2
+	-- Section 3 : Plantes Permanentes (21 espèces) avec Recherche, Filtres & Tri
 	type ShopFilterKind = "All" | "Role" | "Element" | "Rarity" | "Theme"
 	type ShopFilterDef = {
 		id: string,
@@ -1091,7 +1033,7 @@ function ShopUI.Init(ctx: ShopUIContext)
 
 	local SeedsHeaderRow = Instance.new("Frame")
 	SeedsHeaderRow.Name = "SeedsHeaderRow"
-	SeedsHeaderRow.Size = UDim2.new(1, 0, 0, 28)
+	SeedsHeaderRow.Size = UDim2.new(1, 0, 0, 30)
 	SeedsHeaderRow.BackgroundTransparency = 1
 	SeedsHeaderRow.ZIndex = 24
 	SeedsHeaderRow.Parent = SeedsShopSection
@@ -1099,38 +1041,42 @@ function ShopUI.Init(ctx: ShopUIContext)
 	local SeedsShopTitle = Instance.new("TextLabel")
 	SeedsShopTitle.Name = "SeedsShopTitle"
 	SeedsShopTitle.BackgroundTransparency = 1
-	SeedsShopTitle.Size = UDim2.new(1, -138, 1, 0)
+	SeedsShopTitle.Size = UDim2.new(1, -142, 1, 0)
 	SeedsShopTitle.Font = Enum.Font.GothamBlack
 	SeedsShopTitle.TextSize = 14
 	SeedsShopTitle.TextXAlignment = Enum.TextXAlignment.Left
 	SeedsShopTitle.TextTruncate = Enum.TextTruncate.AtEnd
-	SeedsShopTitle.TextColor3 = GW2.TextPrimary
+	SeedsShopTitle.TextColor3 = Palette.TextDark
 	SeedsShopTitle.Text = "Plantes Permanentes (21)"
 	SeedsShopTitle.ZIndex = 24
 	SeedsShopTitle.Parent = SeedsHeaderRow
 
-	local SortToggleHandle = createGW2Button(UISkinHelper, GW2, {
+	local SortToggleHandle: ChunkyButtonHandle = PetSimMenuTheme.CreateChunkyButton({
 		name = "ShopSortToggleBtn",
 		parent = SeedsHeaderRow,
 		anchorPoint = Vector2.new(1, 0.5),
 		position = UDim2.fromScale(1, 0.5),
-		size = UDim2.fromOffset(130, 28),
+		size = UDim2.fromOffset(134, 30),
 		zIndex = 25,
-		textSize = 11,
+		variant = "InactiveTab",
+		text = SORT_CYCLE[1].label,
+		minTextSize = 10,
+		maxTextSize = 12,
+		cornerRadius = 9,
+		strokeThickness = 2.0,
 	})
-	SortToggleHandle.setStyle("Slate", SORT_CYCLE[1].label, false)
 
-	-- Barre de recherche sombre GW2 (#1C2B3A — zéro panneau #FFFFFF)
+	-- Barre de recherche crème lumineuse avec texte foncé
 	local SearchBarFrame = Instance.new("Frame")
 	SearchBarFrame.Name = "ShopSearchBar"
-	SearchBarFrame.Position = UDim2.fromOffset(0, 32)
-	SearchBarFrame.Size = UDim2.new(1, 0, 0, 30)
-	SearchBarFrame.BackgroundColor3 = Color3.fromRGB(28, 43, 58) -- #1C2B3A
+	SearchBarFrame.Position = UDim2.fromOffset(0, 35)
+	SearchBarFrame.Size = UDim2.new(1, 0, 0, 32)
+	SearchBarFrame.BackgroundColor3 = Palette.CardTop
 	SearchBarFrame.BorderSizePixel = 0
 	SearchBarFrame.ZIndex = 24
 	SearchBarFrame.Parent = SeedsShopSection
-	UIHelpers.addCorner(SearchBarFrame, 8)
-	UIHelpers.addStroke(SearchBarFrame, GW2.SteelDark, 1.4)
+	UIHelpers.addCorner(SearchBarFrame, 10)
+	UIHelpers.addStroke(SearchBarFrame, PORTRAIT_SKY_BORDER, 1.8)
 
 	local SearchBox = Instance.new("TextBox")
 	SearchBox.Name = "SearchInput"
@@ -1138,11 +1084,11 @@ function ShopUI.Init(ctx: ShopUIContext)
 	SearchBox.Position = UDim2.fromOffset(10, 0)
 	SearchBox.Size = UDim2.new(1, -44, 1, 0)
 	SearchBox.ClearTextOnFocus = false
-	SearchBox.Font = Enum.Font.GothamMedium
+	SearchBox.Font = Enum.Font.GothamBold
 	SearchBox.TextSize = 12
 	SearchBox.TextXAlignment = Enum.TextXAlignment.Left
-	SearchBox.TextColor3 = GW2.TextPrimary
-	SearchBox.PlaceholderColor3 = GW2.TextMuted
+	SearchBox.TextColor3 = Palette.TextDark
+	SearchBox.PlaceholderColor3 = Palette.TextMuted
 	SearchBox.PlaceholderText = "🔍 Rechercher une plante, élément ou rôle..."
 	SearchBox.Text = ""
 	SearchBox.ZIndex = 25
@@ -1153,29 +1099,30 @@ function ShopUI.Init(ctx: ShopUIContext)
 	ClearSearchBtn.AnchorPoint = Vector2.new(1, 0.5)
 	ClearSearchBtn.Position = UDim2.new(1, -6, 0.5, 0)
 	ClearSearchBtn.Size = UDim2.fromOffset(22, 22)
-	ClearSearchBtn.BackgroundColor3 = GW2.SlateCard
+	ClearSearchBtn.BackgroundColor3 = Palette.InsetBg
 	ClearSearchBtn.BorderSizePixel = 0
 	ClearSearchBtn.Font = Enum.Font.GothamBlack
-	ClearSearchBtn.TextSize = 12
-	ClearSearchBtn.TextColor3 = GW2.TextPrimary
+	ClearSearchBtn.TextSize = 13
+	ClearSearchBtn.TextColor3 = Palette.TextDark
 	ClearSearchBtn.Text = "×"
 	ClearSearchBtn.Visible = false
 	ClearSearchBtn.ZIndex = 26
 	ClearSearchBtn.Parent = SearchBarFrame
-	UIHelpers.addCorner(ClearSearchBtn, 6)
+	UIHelpers.addCorner(ClearSearchBtn, 7)
+	UIHelpers.addStroke(ClearSearchBtn, Palette.InsetBorder, 1.2)
 
-	-- Ruban scrollable horizontal de pilules de filtres (Catégorie / Rareté / Élément / Rôle)
+	-- Ruban scrollable horizontal de pilules de filtres
 	local FilterScroll = Instance.new("ScrollingFrame")
 	FilterScroll.Name = "ShopFilterScroll"
-	FilterScroll.Position = UDim2.fromOffset(0, 66)
-	FilterScroll.Size = UDim2.new(1, 0, 0, 28)
+	FilterScroll.Position = UDim2.fromOffset(0, 72)
+	FilterScroll.Size = UDim2.new(1, 0, 0, 32)
 	FilterScroll.BackgroundTransparency = 1
 	FilterScroll.BorderSizePixel = 0
 	FilterScroll.ScrollingDirection = Enum.ScrollingDirection.X
 	FilterScroll.AutomaticCanvasSize = Enum.AutomaticSize.X
 	FilterScroll.CanvasSize = UDim2.fromOffset(0, 0)
 	FilterScroll.ScrollBarThickness = 2
-	FilterScroll.ScrollBarImageColor3 = GW2.SteelMid
+	FilterScroll.ScrollBarImageColor3 = Palette.InsetBorder
 	FilterScroll.ZIndex = 24
 	FilterScroll.Parent = SeedsShopSection
 
@@ -1189,24 +1136,22 @@ function ShopUI.Init(ctx: ShopUIContext)
 	local function refreshFilterPillStyles()
 		for id, entry in pairs(filterPillButtons) do
 			local isActive = (activeFilterId == id)
-			local btn = entry.button
-			btn.BackgroundColor3 = if isActive then GW2.GoldBg else GW2.SlateCard
-			btn.TextColor3 = if isActive then GW2.TextOnGold else GW2.TextPrimary
-			local stroke = btn:FindFirstChildOfClass("UIStroke")
-			if stroke then
-				stroke.Color = if isActive then GW2.GoldStroke else GW2.SteelDark
-			end
+			PetSimMenuTheme.ApplyChunkyButton(entry.button, if isActive then "Gold" else "InactiveTab", {
+				cornerRadius = 9,
+				strokeThickness = 1.8,
+				enableBounce = true,
+			})
 		end
 	end
 
 	local SeedsEmptyLabel = Instance.new("TextLabel")
 	SeedsEmptyLabel.Name = "SeedsEmptyLabel"
 	SeedsEmptyLabel.BackgroundTransparency = 1
-	SeedsEmptyLabel.Position = UDim2.fromOffset(0, 102)
+	SeedsEmptyLabel.Position = UDim2.fromOffset(0, 110)
 	SeedsEmptyLabel.Size = UDim2.new(1, 0, 0, 44)
 	SeedsEmptyLabel.Font = Enum.Font.GothamBold
 	SeedsEmptyLabel.TextSize = 13
-	SeedsEmptyLabel.TextColor3 = GW2.TextMuted
+	SeedsEmptyLabel.TextColor3 = Palette.TextBody
 	SeedsEmptyLabel.Text = "Aucune plante ne correspond à ta recherche."
 	SeedsEmptyLabel.Visible = false
 	SeedsEmptyLabel.ZIndex = 24
@@ -1214,7 +1159,7 @@ function ShopUI.Init(ctx: ShopUIContext)
 
 	local SeedsShopScroll = Instance.new("Frame")
 	SeedsShopScroll.Name = "SeedsShopScroll"
-	SeedsShopScroll.Position = UDim2.fromOffset(0, 100)
+	SeedsShopScroll.Position = UDim2.fromOffset(0, 108)
 	SeedsShopScroll.Size = UDim2.fromScale(1, 0)
 	SeedsShopScroll.AutomaticSize = Enum.AutomaticSize.Y
 	SeedsShopScroll.BackgroundTransparency = 1
@@ -1225,9 +1170,157 @@ function ShopUI.Init(ctx: ShopUIContext)
 	SeedsShopGrid.Name = "SeedsShopGrid"
 	SeedsShopGrid.SortOrder = Enum.SortOrder.LayoutOrder
 	SeedsShopGrid.CellPadding = UDim2.fromOffset(8, 8)
-	SeedsShopGrid.CellSize = UDim2.new(0.333, -7, 0, 202)
+	SeedsShopGrid.CellSize = UDim2.new(0.333, -7, 0, 206)
 	SeedsShopGrid.Parent = SeedsShopScroll
-	bindResponsiveGridColumns(trove, ScreenGui, SeedsShopScroll, SeedsShopGrid, 202, 198)
+	bindResponsiveGridColumns(trove, ScreenGui, SeedsShopScroll, SeedsShopGrid, 206, 194)
+
+	-- ============================================================================
+	-- MISE EN PAGE RESPONSIVE (`800×360` MOBILE & `1920×1080` PC)
+	-- ============================================================================
+
+	local lastCompactState: boolean? = nil
+	local function updateShopResponsiveLayout()
+		local cam = Workspace.CurrentCamera
+		local vpY = if cam and cam.ViewportSize.Y > 0 then cam.ViewportSize.Y else ScreenGui.AbsoluteSize.Y
+		local guiH = ScreenGui.AbsoluteSize.Y
+		local isCompactViewport = (vpY > 0 and vpY < 450) or (guiH > 0 and guiH <= 320)
+
+		if isCompactViewport then
+			ShopPanel.Position = UDim2.fromScale(0.5, 0.5)
+			ShopPanel.Size = UDim2.fromScale(0.95, 0.96)
+			ShopSizeConstraint.MinSize = Vector2.new(300, 268)
+
+			ShopHeaderRibbon.AnchorPoint = Vector2.new(0.5, 0)
+			ShopHeaderRibbon.Position = UDim2.new(0.5, 0, 0, 4)
+			ShopHeaderRibbon.Size = UDim2.new(0.38, 0, 0, 30)
+			RibbonConstraint.MinSize = Vector2.new(142, 28)
+			ShopHeaderIcon.Size = UDim2.fromOffset(20, 20)
+			ShopTitle.Size = UDim2.fromOffset(102, 24)
+			RibbonLayout.Padding = UDim.new(0, 6)
+
+			ShopCloseBtn.Size = UDim2.fromOffset(28, 28)
+			ShopCloseBtn.Position = UDim2.new(1, -12, 0, 10)
+
+			SubHeaderBar.Position = UDim2.fromOffset(12, 42)
+			SubHeaderBar.Size = UDim2.new(1, -24, 0, 30)
+			HeaderResourcesRow.Size = UDim2.fromOffset(0, 28)
+			ShopTabBar.Size = UDim2.fromOffset(0, 28)
+
+			CashPill.frame.Size = UDim2.fromOffset(0, 28)
+			PartsPill.frame.Size = UDim2.fromOffset(0, 28)
+			CashPill.valueLabel.TextSize = 11
+			PartsPill.valueLabel.TextSize = 11
+
+			ContentTub.Position = UDim2.fromOffset(12, 76)
+			ContentTub.Size = UDim2.new(1, -24, 1, -86)
+			tubPadding.PaddingTop = UDim.new(0, 8)
+			tubPadding.PaddingBottom = UDim.new(0, 8)
+			tubPadding.PaddingLeft = UDim.new(0, 10)
+			tubPadding.PaddingRight = UDim.new(0, 10)
+
+			RotatingHeader.Size = UDim2.new(1, 0, 0, 26)
+			TimerPill.frame.Size = UDim2.fromOffset(0, 24)
+			ShopFertRow.Size = UDim2.fromOffset(0, 24)
+			ShopRestockTimerLabel.TextSize = 11
+			ShopFertilizerLabel.TextSize = 11
+			RotatingEmptyLabel.Position = UDim2.fromOffset(0, 30)
+			RotatingEmptyLabel.Size = UDim2.new(1, 0, 1, -30)
+			RotatingShopScroll.Position = UDim2.fromOffset(0, 30)
+			RotatingShopScroll.Size = UDim2.new(1, 0, 1, -30)
+		else
+			ShopPanel.Position = UDim2.fromScale(0.5, 0.52)
+			ShopPanel.Size = UDim2.fromScale(0.84, 0.80)
+			ShopSizeConstraint.MinSize = Vector2.new(320, 300)
+
+			ShopHeaderRibbon.AnchorPoint = Vector2.new(0.5, 0.5)
+			ShopHeaderRibbon.Position = UDim2.new(0.5, 0, 0, -6)
+			ShopHeaderRibbon.Size = UDim2.new(0.40, 0, 0, 48)
+			RibbonConstraint.MinSize = Vector2.new(186, 42)
+			ShopHeaderIcon.Size = UDim2.fromOffset(26, 26)
+			ShopTitle.Size = UDim2.fromOffset(146, 34)
+			RibbonLayout.Padding = UDim.new(0, 8)
+
+			ShopCloseBtn.Size = UDim2.fromOffset(38, 38)
+			ShopCloseBtn.Position = UDim2.new(1, -14, 0, 12)
+
+			SubHeaderBar.Position = UDim2.fromOffset(20, 52)
+			SubHeaderBar.Size = UDim2.new(1, -40, 0, 40)
+			HeaderResourcesRow.Size = UDim2.fromOffset(0, 36)
+			ShopTabBar.Size = UDim2.fromOffset(0, 36)
+
+			CashPill.frame.Size = UDim2.fromOffset(0, 34)
+			PartsPill.frame.Size = UDim2.fromOffset(0, 34)
+			CashPill.valueLabel.TextSize = 13
+			PartsPill.valueLabel.TextSize = 13
+
+			ContentTub.Position = UDim2.fromOffset(20, 98)
+			ContentTub.Size = UDim2.new(1, -40, 1, -114)
+			tubPadding.PaddingTop = UDim.new(0, 10)
+			tubPadding.PaddingBottom = UDim.new(0, 10)
+			tubPadding.PaddingLeft = UDim.new(0, 12)
+			tubPadding.PaddingRight = UDim.new(0, 12)
+
+			RotatingHeader.Size = UDim2.new(1, 0, 0, 30)
+			TimerPill.frame.Size = UDim2.fromOffset(0, 28)
+			ShopFertRow.Size = UDim2.fromOffset(0, 28)
+			ShopRestockTimerLabel.TextSize = 12
+			ShopFertilizerLabel.TextSize = 12
+			RotatingEmptyLabel.Position = UDim2.fromOffset(0, 36)
+			RotatingEmptyLabel.Size = UDim2.new(1, 0, 1, -36)
+			RotatingShopScroll.Position = UDim2.fromOffset(0, 36)
+			RotatingShopScroll.Size = UDim2.new(1, 0, 1, -36)
+		end
+
+		if lastCompactState ~= isCompactViewport then
+			lastCompactState = isCompactViewport
+			PetSimMenuTheme.ApplyPanelFrame(ShopPanel, { isCompact = isCompactViewport })
+			PetSimMenuTheme.ApplyHeaderRibbon(ShopHeaderRibbon, ShopTitle, "OrangeGold", {
+				attachLeaves = true,
+				isCompact = isCompactViewport,
+				minTextSize = if isCompactViewport then 13 else 15,
+				maxTextSize = if isCompactViewport then 18 else 24,
+				leafOpts = {
+					position = if isCompactViewport then UDim2.fromOffset(4, 2) else UDim2.fromOffset(4, 0),
+					size = if isCompactViewport then UDim2.fromOffset(26, 26) else UDim2.fromOffset(34, 34),
+					rotation = -16,
+					zIndex = 34,
+				},
+			})
+			PetSimMenuTheme.ApplyCloseButton(ShopCloseBtn, isCompactViewport)
+		end
+
+		local barWidth = SubHeaderBar.AbsoluteSize.X
+		local tabHeight = if isCompactViewport then 28 else 36
+		if barWidth > 0 and barWidth < 460 then
+			TabShopRotatingHandle.button.Size = UDim2.fromOffset(106, tabHeight)
+			TabShopPermanentHandle.button.Size = UDim2.fromOffset(90, tabHeight)
+			setMaxTextSizeConstraint(TabShopRotatingHandle.label, 10, 11)
+			setMaxTextSizeConstraint(TabShopPermanentHandle.label, 10, 11)
+			ShopTabLayout.Padding = UDim.new(0, 5)
+			HeaderResLayout.Padding = UDim.new(0, 5)
+		elseif barWidth > 0 and barWidth < 600 then
+			TabShopRotatingHandle.button.Size = UDim2.fromOffset(128, tabHeight)
+			TabShopPermanentHandle.button.Size = UDim2.fromOffset(112, tabHeight)
+			setMaxTextSizeConstraint(TabShopRotatingHandle.label, 10, 12)
+			setMaxTextSizeConstraint(TabShopPermanentHandle.label, 10, 12)
+			ShopTabLayout.Padding = UDim.new(0, 6)
+			HeaderResLayout.Padding = UDim.new(0, 6)
+		else
+			TabShopRotatingHandle.button.Size = UDim2.fromOffset(148, tabHeight)
+			TabShopPermanentHandle.button.Size = UDim2.fromOffset(132, tabHeight)
+			setMaxTextSizeConstraint(TabShopRotatingHandle.label, 10, 13)
+			setMaxTextSizeConstraint(TabShopPermanentHandle.label, 10, 13)
+			ShopTabLayout.Padding = UDim.new(0, 8)
+			HeaderResLayout.Padding = UDim.new(0, 8)
+		end
+	end
+	updateShopResponsiveLayout()
+	trove:Connect(SubHeaderBar:GetPropertyChangedSignal("AbsoluteSize"), updateShopResponsiveLayout)
+	trove:Connect(ScreenGui:GetPropertyChangedSignal("AbsoluteSize"), updateShopResponsiveLayout)
+	local camInit = Workspace.CurrentCamera
+	if camInit then
+		trove:Connect(camInit:GetPropertyChangedSignal("ViewportSize"), updateShopResponsiveLayout)
+	end
 
 	-- ============================================================================
 	-- LOGIQUE & RAFRAÎCHISSEMENT
@@ -1238,14 +1331,14 @@ function ShopUI.Init(ctx: ShopUIContext)
 		ShopPartsValue.Text = tostring(partsVal)
 	end
 
-	-- Met à jour l'onglet actif en `"Gold"` (`TextOnGold`, stroke OFF) et inactif en `"Slate"` (`TextPrimary`)
+	-- Met à jour l'onglet actif en `"Gold"` et l'inactif en `"InactiveTab"`
 	local function updateShopTabUI()
 		local isRotating = (activeShopTab == "Rotating")
 		RotatingShopContainer.Visible = isRotating
 		PermanentShopContainer.Visible = not isRotating
 
-		TabShopRotatingHandle.setStyle(if isRotating then "Gold" else "Slate", "Stock Tournant", false)
-		TabShopPermanentHandle.setStyle(if not isRotating then "Gold" else "Slate", "Permanent", false)
+		TabShopRotatingHandle.setStyle(if isRotating then "Gold" else "InactiveTab", "Stock Tournant", false)
+		TabShopPermanentHandle.setStyle(if not isRotating then "Gold" else "InactiveTab", "Permanent", false)
 	end
 
 	local function updateRestockTimerText()
@@ -1258,7 +1351,7 @@ function ShopUI.Init(ctx: ShopUIContext)
 		end
 		local mins = math.floor(remaining / 60)
 		local secs = remaining % 60
-		ShopRestockTimerLabel.Text = string.format("Réassort dans %02d:%02d", mins, secs)
+		ShopRestockTimerLabel.Text = string.format("Réassort %02d:%02d", mins, secs)
 	end
 
 	local function setRestockRemaining(seconds: number)
@@ -1288,7 +1381,7 @@ function ShopUI.Init(ctx: ShopUIContext)
 		card: Frame,
 		stockLbl: TextLabel,
 		titleLbl: TextLabel,
-		buyHandle: GW2ButtonHandle,
+		buyHandle: ChunkyButtonHandle,
 		isMythic: boolean,
 		price: number,
 		remainingStock: number,
@@ -1303,12 +1396,13 @@ function ShopUI.Init(ctx: ShopUIContext)
 		poseLbl: TextLabel,
 		portraitStroke: UIStroke,
 		titleLbl: TextLabel,
-		actionHandle: GW2ButtonHandle,
+		actionHandle: ChunkyButtonHandle,
 		displayName: string,
 		unlocked: boolean,
 		missingRebirth: boolean,
 		reqRebirth: number,
 		unlockCost: number,
+		effectiveRarity: string,
 		lastGoldRebirthCard: boolean?,
 	}
 
@@ -1322,22 +1416,24 @@ function ShopUI.Init(ctx: ShopUIContext)
 		local offerKind = tostring(offer.kind or "")
 		local rarityStr = tostring(offer.rarity or "Commun")
 		local isMythic = (rarityStr == "Mythique") or (offer.isMythicShowcase == true and rarityStr == "Mythique")
+		local raritySpec = PetSimMenuTheme.GetRaritySpec(rarityStr)
 		local catId = tostring(offer.category or "")
 		local quantity = math.max(1, math.floor(tonumber(offer.quantity) or 1))
 
-		-- Carte sombre ardoise (`Slot_GW2_Slate`) ou dorée (`Slot_GW2_Gold`) pour Mythique
+		-- Carte lumineuse Pet Sim 99 bordée par rareté (vitrine dorée étoilée si Mythique)
 		local card = Instance.new("Frame")
 		card.Name = "OfferCard_" .. offerId
-		card.BackgroundColor3 = if isMythic then GW2.GoldBg else GW2.SlateCard
 		card.BorderSizePixel = 0
 		card.ZIndex = 24
 		card.Parent = RotatingShopScroll
-
-		UISkinHelper.ApplySlotSkin(card, isMythic, {
-			sliceScale = 0.36,
+		PetSimMenuTheme.ApplyCardStyle(card, {
+			rarity = rarityStr,
+			isMythic = isMythic,
+			showSparkles = isMythic,
+			cornerRadius = 12,
 		})
 
-		-- Conteneur interne paddé (protège `__UISkinBg` plein cadre)
+		-- Conteneur interne paddé (protège les étoiles/dégradés de la carte)
 		local cardContent = Instance.new("Frame")
 		cardContent.Name = "Content"
 		cardContent.Size = UDim2.fromScale(1, 1)
@@ -1346,7 +1442,7 @@ function ShopUI.Init(ctx: ShopUIContext)
 		cardContent.Parent = card
 		UIHelpers.addPadding(cardContent, 8, 9, 8, 9)
 
-		-- HAUT : mini-bannière Thème Lot 4 (ou badge ardoise/or discret) + stock court (`2/2`)
+		-- HAUT : mini-bannière Thème Lot 4 (ou pilule rareté colorée) + stock court (`2/2`)
 		local topRow = Instance.new("Frame")
 		topRow.Name = "TopRow"
 		topRow.Size = UDim2.new(1, 0, 0, 20)
@@ -1371,13 +1467,10 @@ function ShopUI.Init(ctx: ShopUIContext)
 			badgePill.Name = "RarityPill"
 			badgePill.AutomaticSize = Enum.AutomaticSize.X
 			badgePill.Size = UDim2.fromOffset(0, 18)
-			badgePill.BackgroundColor3 = GW2.SlateDeep
+			badgePill.BackgroundColor3 = if offerKind == "OrganParts" then Palette.CyanPillBg else raritySpec.badgeBg
 			badgePill.Font = Enum.Font.GothamBlack
 			badgePill.TextSize = 9
-			badgePill.TextColor3 = if isMythic
-				then GW2.GoldText
-				elseif offerKind == "OrganParts" then GW2.CyanText
-				else GW2.TextSecondary
+			badgePill.TextColor3 = if offerKind == "OrganParts" then Palette.CyanText else raritySpec.badgeText
 			badgePill.Text = if isMythic
 				then "MYTHIQUE"
 				elseif offerKind == "OrganParts" then string.format("ORGANES x%d", quantity)
@@ -1385,7 +1478,11 @@ function ShopUI.Init(ctx: ShopUIContext)
 			badgePill.ZIndex = 27
 			badgePill.Parent = topRow
 			UIHelpers.addCorner(badgePill, 6)
-			UIHelpers.addStroke(badgePill, if isMythic then GW2.GoldStroke else GW2.SteelDark, 1.1)
+			UIHelpers.addStroke(
+				badgePill,
+				if offerKind == "OrganParts" then Palette.CyanPillBorder else raritySpec.border,
+				1.2
+			)
 			UIHelpers.addPadding(badgePill, 0, 6, 0, 6)
 		end
 
@@ -1396,30 +1493,30 @@ function ShopUI.Init(ctx: ShopUIContext)
 		stockLbl.Position = UDim2.fromScale(1, 0.5)
 		stockLbl.AutomaticSize = Enum.AutomaticSize.X
 		stockLbl.Size = UDim2.fromScale(0, 1)
-		stockLbl.Font = Enum.Font.GothamBold
+		stockLbl.Font = Enum.Font.GothamBlack
 		stockLbl.TextSize = 11
 		stockLbl.TextTruncate = Enum.TextTruncate.None
 		stockLbl.TextXAlignment = Enum.TextXAlignment.Right
 		stockLbl.ZIndex = 27
 		stockLbl.Parent = topRow
 
-		-- CENTRE : fenêtre sombre encastrée (`SlateDeep`, coins 8) + portrait 3D `68×68` + badges coins
+		-- CENTRE : vignette ciel pastel (`#E9F4FF`, bord `#8AB8E6`) + portrait 3D + losange rareté & élément
 		local iconFrame = Instance.new("Frame")
 		iconFrame.Name = "IconBox"
 		iconFrame.AnchorPoint = Vector2.new(0.5, 0)
-		iconFrame.Position = UDim2.new(0.5, 0, 0, 24)
-		iconFrame.Size = UDim2.fromOffset(78, 78)
-		iconFrame.BackgroundColor3 = GW2.SlateDeep
+		iconFrame.Position = UDim2.new(0.5, 0, 0, 23)
+		iconFrame.Size = UDim2.fromOffset(76, 76)
+		iconFrame.BackgroundColor3 = PORTRAIT_SKY_BG
 		iconFrame.BorderSizePixel = 0
 		iconFrame.ZIndex = 26
 		iconFrame.Parent = cardContent
-		UIHelpers.addCorner(iconFrame, 8)
-		UIHelpers.addStroke(iconFrame, if isMythic then GW2.GoldStroke else GW2.SteelDark, 1.5)
+		UIHelpers.addCorner(iconFrame, 10)
+		UIHelpers.addStroke(iconFrame, PORTRAIT_SKY_BORDER, 1.6)
 
 		local iconCat, iconKey = resolveOfferIconSpec(offer)
 		UISkinHelper.CreateIcon(iconCat, iconKey, {
 			name = "OfferIcon",
-			size = UDim2.fromOffset(68, 68),
+			size = UDim2.fromOffset(66, 66),
 			position = UDim2.fromScale(0.5, 0.5),
 			anchorPoint = Vector2.new(0.5, 0.5),
 			zIndex = 27,
@@ -1451,32 +1548,39 @@ function ShopUI.Init(ctx: ShopUIContext)
 			})
 		end
 
-		-- TITRE COURT (2 lignes max bien centré, haute lisibilité sur ardoise ou or)
+		-- TITRE COURT (2 lignes max bien centré, haute lisibilité sur carte crème/or)
 		local titleLbl = Instance.new("TextLabel")
 		titleLbl.Name = "Title"
 		titleLbl.BackgroundTransparency = 1
-		titleLbl.Position = UDim2.fromOffset(0, 105)
-		titleLbl.Size = UDim2.new(1, 0, 0, 32)
+		titleLbl.Position = UDim2.fromOffset(0, 102)
+		titleLbl.Size = UDim2.new(1, 0, 0, 34)
 		titleLbl.Font = Enum.Font.GothamBlack
 		titleLbl.TextSize = 12
+		titleLbl.TextScaled = true
 		titleLbl.TextWrapped = true
 		titleLbl.TextXAlignment = Enum.TextXAlignment.Center
 		titleLbl.TextYAlignment = Enum.TextYAlignment.Center
 		titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
-		titleLbl.TextColor3 = if isMythic then GW2.TextOnGold else GW2.TextPrimary
+		titleLbl.TextColor3 = Palette.TextDark
 		titleLbl.ZIndex = 27
 		titleLbl.Parent = cardContent
+		PetSimMenuTheme.AddTextConstraint(titleLbl, 10, 13)
 
-		-- BAS : bouton prix aligné (`"Green"` si achetable, `"Muted"` sinon) + icône pièce
-		local buyOfferHandle = createGW2Button(UISkinHelper, GW2, {
+		-- BAS : bouton prix 3D dodu (`"Green"` achetable, `"Slate"` manque de cash, `"Muted"` épuisé)
+		local buyOfferHandle: ChunkyButtonHandle = PetSimMenuTheme.CreateChunkyButton({
 			name = "BuyOfferBtn",
 			parent = cardContent,
 			anchorPoint = Vector2.new(0.5, 1),
 			position = UDim2.fromScale(0.5, 1),
-			size = UDim2.new(1, 0, 0, 36),
+			size = UDim2.new(1, 0, 0, 34),
 			zIndex = 27,
+			variant = "Green",
+			text = "0 $",
 			textSize = 13,
 			withCoinIcon = true,
+			showCoin = true,
+			cornerRadius = 10,
+			strokeThickness = 2.4,
 		})
 
 		local handle: OfferCardHandle = {
@@ -1523,12 +1627,18 @@ function ShopUI.Init(ctx: ShopUIContext)
 		effectiveRarity: string,
 		defaultElement: string
 	): SeedCardHandle
+		local isMythic = (effectiveRarity == "Mythique")
 		local card = Instance.new("Frame")
 		card.Name = "SeedRow_" .. plantId
-		card.BackgroundColor3 = GW2.SlateCard
 		card.BorderSizePixel = 0
 		card.ZIndex = 24
 		card.Parent = SeedsShopScroll
+		PetSimMenuTheme.ApplyCardStyle(card, {
+			rarity = effectiveRarity,
+			isMythic = isMythic,
+			showSparkles = isMythic,
+			cornerRadius = 12,
+		})
 
 		local cardContent = Instance.new("Frame")
 		cardContent.Name = "Content"
@@ -1551,16 +1661,16 @@ function ShopUI.Init(ctx: ShopUIContext)
 		rebirthPill.Name = "RebirthPill"
 		rebirthPill.AutomaticSize = Enum.AutomaticSize.X
 		rebirthPill.Size = UDim2.fromOffset(0, 18)
-		rebirthPill.BackgroundColor3 = Color3.fromRGB(92, 34, 58)
+		rebirthPill.BackgroundColor3 = Palette.GoldPillBg
 		rebirthPill.Font = Enum.Font.GothamBlack
 		rebirthPill.TextSize = 9
-		rebirthPill.TextColor3 = GW2.GoldText
+		rebirthPill.TextColor3 = Palette.OrangeText
 		rebirthPill.Text = "🔒 REBIRTH 1"
 		rebirthPill.Visible = false
 		rebirthPill.ZIndex = 27
 		rebirthPill.Parent = topRow
 		UIHelpers.addCorner(rebirthPill, 6)
-		UIHelpers.addStroke(rebirthPill, GW2.GoldStroke, 1.1)
+		UIHelpers.addStroke(rebirthPill, Palette.GoldPillBorder, 1.2)
 		UIHelpers.addPadding(rebirthPill, 0, 6, 0, 6)
 
 		local themeOrTag: GuiObject
@@ -1582,15 +1692,15 @@ function ShopUI.Init(ctx: ShopUIContext)
 			tagPill.Name = "RoleTag"
 			tagPill.AutomaticSize = Enum.AutomaticSize.X
 			tagPill.Size = UDim2.fromOffset(0, 18)
-			tagPill.BackgroundColor3 = GW2.SlateDeep
+			tagPill.BackgroundColor3 = Palette.InsetBg
 			tagPill.Font = Enum.Font.GothamBlack
 			tagPill.TextSize = 9
-			tagPill.TextColor3 = GW2.TextSecondary
+			tagPill.TextColor3 = Palette.TextBody
 			tagPill.Text = string.upper(shortTag)
 			tagPill.ZIndex = 27
 			tagPill.Parent = topRow
 			UIHelpers.addCorner(tagPill, 6)
-			UIHelpers.addStroke(tagPill, GW2.SteelDark, 1)
+			UIHelpers.addStroke(tagPill, Palette.InsetBorder, 1.1)
 			UIHelpers.addPadding(tagPill, 0, 6, 0, 6)
 			themeOrTag = tagPill
 		end
@@ -1606,26 +1716,26 @@ function ShopUI.Init(ctx: ShopUIContext)
 		poseLbl.TextSize = 10
 		poseLbl.TextTruncate = Enum.TextTruncate.None
 		poseLbl.TextXAlignment = Enum.TextXAlignment.Right
-		poseLbl.TextColor3 = GW2.TextSecondary
+		poseLbl.TextColor3 = Palette.TextBody
 		poseLbl.ZIndex = 27
 		poseLbl.Parent = topRow
 
-		-- CENTRE : fenêtre sombre `SlateDeep` (coins 8) + portrait 3D `68×68` + Élément & Rareté
+		-- CENTRE : vignette ciel pastel (`#E9F4FF`, bord `#8AB8E6`) + portrait 3D + Élément & Rareté
 		local portraitBox = Instance.new("Frame")
 		portraitBox.Name = "PortraitBox"
 		portraitBox.AnchorPoint = Vector2.new(0.5, 0)
-		portraitBox.Position = UDim2.new(0.5, 0, 0, 24)
-		portraitBox.Size = UDim2.fromOffset(78, 78)
-		portraitBox.BackgroundColor3 = GW2.SlateDeep
+		portraitBox.Position = UDim2.new(0.5, 0, 0, 23)
+		portraitBox.Size = UDim2.fromOffset(76, 76)
+		portraitBox.BackgroundColor3 = PORTRAIT_SKY_BG
 		portraitBox.BorderSizePixel = 0
 		portraitBox.ZIndex = 26
 		portraitBox.Parent = cardContent
-		UIHelpers.addCorner(portraitBox, 8)
-		local portraitStroke = UIHelpers.addStroke(portraitBox, GW2.SteelDark, 1.5)
+		UIHelpers.addCorner(portraitBox, 10)
+		local portraitStroke = UIHelpers.addStroke(portraitBox, PORTRAIT_SKY_BORDER, 1.6)
 
 		UISkinHelper.CreateIcon("Portraits", plantId, {
 			name = "PlantPortrait",
-			size = UDim2.fromOffset(68, 68),
+			size = UDim2.fromOffset(66, 66),
 			position = UDim2.fromScale(0.5, 0.5),
 			anchorPoint = Vector2.new(0.5, 0.5),
 			zIndex = 27,
@@ -1654,32 +1764,39 @@ function ShopUI.Init(ctx: ShopUIContext)
 			})
 		end
 
-		-- TITRE COURT (2 lignes max bien centré, haute lisibilité sur ardoise ou or)
+		-- TITRE COURT (2 lignes max bien centré, haute lisibilité sur carte crème)
 		local titleLbl = Instance.new("TextLabel")
 		titleLbl.Name = "Title"
 		titleLbl.BackgroundTransparency = 1
-		titleLbl.Position = UDim2.fromOffset(0, 105)
+		titleLbl.Position = UDim2.fromOffset(0, 102)
 		titleLbl.Size = UDim2.new(1, 0, 0, 34)
 		titleLbl.Font = Enum.Font.GothamBlack
 		titleLbl.TextSize = 12
+		titleLbl.TextScaled = true
 		titleLbl.TextWrapped = true
 		titleLbl.TextXAlignment = Enum.TextXAlignment.Center
 		titleLbl.TextYAlignment = Enum.TextYAlignment.Center
 		titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
-		titleLbl.TextColor3 = GW2.TextPrimary
+		titleLbl.TextColor3 = Palette.TextDark
 		titleLbl.ZIndex = 27
 		titleLbl.Parent = cardContent
+		PetSimMenuTheme.AddTextConstraint(titleLbl, 10, 13)
 
-		-- BAS : bouton prix aligné (`"Green"` si achetable, `"Muted"` si bloqué / Rebirth / déjà débloqué)
-		local actionHandle = createGW2Button(UISkinHelper, GW2, {
+		-- BAS : bouton prix 3D dodu (`"Green"` achetable, `"Slate"` manque cash, `"Muted"` débloqué / Rebirth)
+		local actionHandle: ChunkyButtonHandle = PetSimMenuTheme.CreateChunkyButton({
 			name = "UnlockBtn",
 			parent = cardContent,
 			anchorPoint = Vector2.new(0.5, 1),
 			position = UDim2.fromScale(0.5, 1),
-			size = UDim2.new(1, 0, 0, 36),
+			size = UDim2.new(1, 0, 0, 34),
 			zIndex = 27,
+			variant = "Green",
+			text = "0 $",
 			textSize = 12,
 			withCoinIcon = true,
+			showCoin = true,
+			cornerRadius = 10,
+			strokeThickness = 2.4,
 		})
 
 		local handle: SeedCardHandle = {
@@ -1696,6 +1813,7 @@ function ShopUI.Init(ctx: ShopUIContext)
 			missingRebirth = false,
 			reqRebirth = 0,
 			unlockCost = 0,
+			effectiveRarity = effectiveRarity,
 			lastGoldRebirthCard = nil,
 		}
 
@@ -1806,27 +1924,23 @@ function ShopUI.Init(ctx: ShopUIContext)
 				handle.titleLbl.Text = titleStr
 
 				if isSoldOutPreview then
-					handle.stockLbl.TextColor3 = if handle.isMythic then GW2.TextOnGold else GW2.GoldText
+					handle.stockLbl.TextColor3 = Palette.OrangeText
 					handle.stockLbl.Text = "VITRINE"
 				else
-					if handle.isMythic then
-						handle.stockLbl.TextColor3 = GW2.TextOnGold
-					else
-						handle.stockLbl.TextColor3 = if remainingStock > 0 then GW2.TextSecondary else GW2.RedText
-					end
+					handle.stockLbl.TextColor3 = if remainingStock > 0 then Palette.TextBody else Palette.RedText
 					handle.stockLbl.Text = string.format("%d/%d", remainingStock, maxStock)
 				end
 
 				if isSoldOutPreview then
 					handle.buyHandle.button.Active = false
-					handle.buyHandle.setStyle("Muted", "RUPTURE", false, GW2.TextMuted)
+					handle.buyHandle.setStyle("Muted", "RUPTURE", false, Palette.TextBody)
 				elseif remainingStock <= 0 then
 					handle.buyHandle.button.Active = false
-					handle.buyHandle.setStyle("Muted", "ÉPUISÉ", false, GW2.TextMuted)
+					handle.buyHandle.setStyle("Muted", "ÉPUISÉ", false, Palette.TextBody)
 				else
 					local priceText = UIHelpers.formatCash(price)
 					local canAfford = cashAmount >= price
-					handle.buyHandle.setStyle(if canAfford then "Green" else "Muted", priceText, true)
+					handle.buyHandle.setStyle(if canAfford then "Green" else "Slate", priceText, true)
 					handle.buyHandle.button.Active = true
 				end
 			end
@@ -1860,7 +1974,7 @@ function ShopUI.Init(ctx: ShopUIContext)
 			ParcelInfoLabel.Text = string.format("Palier %d / %d • Prochain : %s", currentTier, maxTiers, tierName)
 			BuyParcelHandle.button.Active = true
 			BuyParcelHandle.setStyle(
-				if cashAmount >= price then "Green" else "Muted",
+				if cashAmount >= price then "Green" else "Slate",
 				UIHelpers.formatCash(price),
 				true
 			)
@@ -1869,7 +1983,7 @@ function ShopUI.Init(ctx: ShopUIContext)
 			cachedParcelPrice = nil
 			ParcelInfoLabel.Text = string.format("Palier %d / %d • Parcelle complète !", currentTier, maxTiers)
 			BuyParcelHandle.button.Active = false
-			BuyParcelHandle.setStyle("Muted", "Niveau Max", false, GW2.GreenText)
+			BuyParcelHandle.setStyle("Muted", "Niveau Max", false, Palette.GreenText)
 		end
 
 		-- SECTION 2 : OUTILS & ENGRAIS PERMANENTS
@@ -1885,11 +1999,11 @@ function ShopUI.Init(ctx: ShopUIContext)
 
 		if ownsWateringCan then
 			BuyWateringCanHandle.button.Active = false
-			BuyWateringCanHandle.setStyle("Muted", "Possédé", false, GW2.GreenText)
+			BuyWateringCanHandle.setStyle("Muted", "Possédé", false, Palette.GreenText)
 		else
 			BuyWateringCanHandle.button.Active = true
 			BuyWateringCanHandle.setStyle(
-				if cashAmount >= waterPrice then "Green" else "Muted",
+				if cashAmount >= waterPrice then "Green" else "Slate",
 				UIHelpers.formatCash(waterPrice),
 				true
 			)
@@ -1898,7 +2012,7 @@ function ShopUI.Init(ctx: ShopUIContext)
 		FertilizerStockLbl.Text = string.format("En stock : %d • +25 %% DORÉE", fertCount)
 		BuyFertilizerHandle.button.Active = true
 		BuyFertilizerHandle.setStyle(
-			if cashAmount >= fertPrice then "Green" else "Muted",
+			if cashAmount >= fertPrice then "Green" else "Slate",
 			UIHelpers.formatCash(fertPrice),
 			true
 		)
@@ -2082,12 +2196,15 @@ function ShopUI.Init(ctx: ShopUIContext)
 
 			if handle.lastGoldRebirthCard ~= isGoldRebirthCard then
 				handle.lastGoldRebirthCard = isGoldRebirthCard
-				UISkinHelper.ApplySlotSkin(handle.card, isGoldRebirthCard, {
-					sliceScale = 0.36,
+				local isMythic = (handle.effectiveRarity == "Mythique")
+				PetSimMenuTheme.ApplyCardStyle(handle.card, {
+					rarity = handle.effectiveRarity,
+					isMythic = isMythic,
+					showSparkles = isMythic,
+					accentColor = if isGoldRebirthCard and not isMythic then Palette.GoldPillBorder else nil,
+					cornerRadius = 12,
 				})
-				handle.portraitStroke.Color = if isGoldRebirthCard then GW2.GoldStroke else GW2.SteelDark
-				handle.poseLbl.TextColor3 = if isGoldRebirthCard then GW2.TextOnGold else GW2.TextSecondary
-				handle.titleLbl.TextColor3 = if isGoldRebirthCard then GW2.TextOnGold else GW2.TextPrimary
+				handle.portraitStroke.Color = if isGoldRebirthCard then Palette.GoldPillBorder else PORTRAIT_SKY_BORDER
 			end
 
 			if missingRebirth then
@@ -2104,19 +2221,19 @@ function ShopUI.Init(ctx: ShopUIContext)
 
 			if unlocked then
 				handle.actionHandle.button.Active = false
-				handle.actionHandle.setStyle("Muted", "Débloqué", false, GW2.GreenText)
+				handle.actionHandle.setStyle("Muted", "Débloqué", false, Palette.GreenText)
 			elseif missingRebirth then
 				handle.actionHandle.button.Active = true
 				handle.actionHandle.setStyle(
 					"Muted",
 					string.format("Rebirth %d requis", reqRebirth),
 					false,
-					GW2.GoldText
+					Palette.OrangeText
 				)
 			else
 				handle.actionHandle.button.Active = true
 				handle.actionHandle.setStyle(
-					if cashAmount >= unlockCost then "Green" else "Muted",
+					if cashAmount >= unlockCost then "Green" else "Slate",
 					UIHelpers.formatCash(unlockCost),
 					true
 				)
@@ -2167,7 +2284,7 @@ function ShopUI.Init(ctx: ShopUIContext)
 				if handle.card.Visible and not handle.isSoldOutPreview and handle.remainingStock > 0 then
 					local canAfford = cashVal >= handle.price
 					handle.buyHandle.setStyle(
-						if canAfford then "Green" else "Muted",
+						if canAfford then "Green" else "Slate",
 						UIHelpers.formatCash(handle.price),
 						true
 					)
@@ -2177,27 +2294,27 @@ function ShopUI.Init(ctx: ShopUIContext)
 			dirtyTabs.Rotating = true
 			if nextTierToBuy ~= nil and cachedParcelPrice ~= nil then
 				BuyParcelHandle.setStyle(
-					if cashVal >= cachedParcelPrice then "Green" else "Muted",
+					if cashVal >= cachedParcelPrice then "Green" else "Slate",
 					UIHelpers.formatCash(cachedParcelPrice),
 					true
 				)
 			end
 			if not cachedOwnsWateringCan then
 				BuyWateringCanHandle.setStyle(
-					if cashVal >= cachedWaterPrice then "Green" else "Muted",
+					if cashVal >= cachedWaterPrice then "Green" else "Slate",
 					UIHelpers.formatCash(cachedWaterPrice),
 					true
 				)
 			end
 			BuyFertilizerHandle.setStyle(
-				if cashVal >= cachedFertPrice then "Green" else "Muted",
+				if cashVal >= cachedFertPrice then "Green" else "Slate",
 				UIHelpers.formatCash(cachedFertPrice),
 				true
 			)
 			for _, handle in pairs(seedCardHandles) do
 				if handle.card.Visible and not handle.unlocked and not handle.missingRebirth then
 					handle.actionHandle.setStyle(
-						if cashVal >= handle.unlockCost then "Green" else "Muted",
+						if cashVal >= handle.unlockCost then "Green" else "Slate",
 						UIHelpers.formatCash(handle.unlockCost),
 						true
 					)
@@ -2240,19 +2357,16 @@ function ShopUI.Init(ctx: ShopUIContext)
 		pill.Name = "FilterPill_" .. fDef.id
 		pill.LayoutOrder = fIdx
 		pill.AutomaticSize = Enum.AutomaticSize.X
-		pill.Size = UDim2.fromOffset(0, 24)
-		pill.BackgroundColor3 = GW2.SlateCard
+		pill.Size = UDim2.fromOffset(0, 26)
 		pill.BorderSizePixel = 0
 		pill.AutoButtonColor = false
 		pill.Font = Enum.Font.GothamBlack
 		pill.TextSize = 10
-		pill.TextColor3 = GW2.TextPrimary
+		pill.TextColor3 = Palette.TextDark
 		pill.Text = fDef.label
 		pill.ZIndex = 25
 		pill.Parent = FilterScroll
-		UIHelpers.addCorner(pill, 7)
-		UIHelpers.addStroke(pill, GW2.SteelDark, 1.2)
-		UIHelpers.addPadding(pill, 0, 9, 0, 9)
+		UIHelpers.addPadding(pill, 0, 10, 0, 10)
 
 		filterPillButtons[fDef.id] = { button = pill, def = fDef }
 		trove:Connect(pill.MouseButton1Click, function()
@@ -2276,7 +2390,7 @@ function ShopUI.Init(ctx: ShopUIContext)
 	trove:Connect(SortToggleHandle.button.MouseButton1Click, function()
 		AudioManager.PlayUI("Tab")
 		activeSortIndex = (activeSortIndex % #SORT_CYCLE) + 1
-		SortToggleHandle.setStyle("Slate", SORT_CYCLE[activeSortIndex].label, false)
+		SortToggleHandle.setStyle("InactiveTab", SORT_CYCLE[activeSortIndex].label, false)
 		if ShopPanel.Visible and activeShopTab == "Permanent" then
 			local st = ctx.GetState() or {}
 			refreshPermanentTab(st, math.floor(tonumber(st.cash) or 0))

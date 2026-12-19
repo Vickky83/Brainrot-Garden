@@ -42,6 +42,7 @@ local ScriptModules = script.Parent
 local DefaultUIHelpers: any = (require :: any)(ScriptModules:WaitForChild("UIHelpers"))
 local DefaultUISkinHelper: any = (require :: any)(ScriptModules:WaitForChild("UISkinHelper"))
 local GW2Components = (require :: any)(ScriptModules:WaitForChild("GW2Components"))
+local PetSimMenuTheme: any = (require :: any)(ScriptModules:WaitForChild("PetSimMenuTheme"))
 local DefaultAudioManager: any = (require :: any)(ScriptModules:WaitForChild("AudioManager"))
 local DefaultVFXManager: any = (require :: any)(ScriptModules:WaitForChild("VFXManager"))
 
@@ -125,11 +126,6 @@ local function createDefaultSettings(): PlayerSettings
 	}
 end
 
--- Ajoute un contour discret sur les textes clairs pour rester net sur ardoise/acier
-local function addTextStroke(label: TextLabel, color: Color3, thickness: number, transparency: number): UIStroke
-	return GW2Components.AddTextStroke(label, color, thickness, transparency)
-end
-
 -- Ajoute une contrainte de taille texte lisible sur mobile comme sur desktop
 local function addTextConstraint(label: TextLabel, minSize: number, maxSize: number): UITextSizeConstraint
 	return GW2Components.AddTextConstraint(label, minSize, maxSize)
@@ -145,7 +141,10 @@ function SettingsUI.Init(ctx: SettingsUIContext): SettingsUIHandle
 	local UIThemeAssets = ctx.UIThemeAssets or DefaultUIThemeAssets
 	local AudioManager = ctx.AudioManager or DefaultAudioManager
 	local VFXManager = ctx.VFXManager or DefaultVFXManager
+	local ThemePalette = PetSimMenuTheme.GetPalette()
 	local GW2: GW2Palette = GW2Components.GetPalette(UIThemeAssets)
+	local _ = GW2
+	local _ = UISkinHelper
 
 	local uiTrove = Trove.new()
 	local isDestroyed = false
@@ -161,7 +160,7 @@ function SettingsUI.Init(ctx: SettingsUIContext): SettingsUIHandle
 	local hasServerSettings = false
 	local lastHintVisible = false
 
-	-- Fabrique un bouton habillé GW2 avec label enfant dédié (évite les artefacts sur TextOnGold)
+	-- Fabrique un bouton dodu Pet Sim 99 avec label enfant dédié
 	local function attachButtonLabel(
 		btn: TextButton,
 		text: string,
@@ -179,14 +178,15 @@ function SettingsUI.Init(ctx: SettingsUIContext): SettingsUIHandle
 		lbl.Size = UDim2.fromScale(0.90, 0.74)
 		lbl.Font = Enum.Font.GothamBlack
 		lbl.TextScaled = true
-		lbl.TextColor3 = GW2.TextPrimary
+		lbl.TextColor3 = ThemePalette.TextDark
 		lbl.Text = text
 		lbl.Active = false
 		lbl.Selectable = false
 		lbl.ZIndex = zIndex
 		lbl.Parent = btn
 		addTextConstraint(lbl, minSize, maxSize)
-		local stroke = addTextStroke(lbl, GW2.InkOutline, 1.5, 0.16)
+		local stroke = PetSimMenuTheme.AddTextStroke(lbl, ThemePalette.InkBorder, 1.6, 0.12)
+		stroke.Enabled = false
 		return lbl, stroke
 	end
 
@@ -196,15 +196,21 @@ function SettingsUI.Init(ctx: SettingsUIContext): SettingsUIHandle
 		stroke: UIStroke,
 		variant: "Green" | "Slate" | "Gold" | "Red" | "Danger" | "Muted"
 	)
-		UISkinHelper.ApplyButtonSkin(btn, variant, { sliceScale = 0.38 })
-		if variant == "Gold" then
-			lbl.TextColor3 = GW2.TextOnGold
-			stroke.Enabled = false
-		elseif variant == "Muted" then
-			lbl.TextColor3 = GW2.TextSecondary
+		local mapped: any = if variant == "Slate" then "InactiveTab" elseif variant == "Danger" then "Red" else variant
+		PetSimMenuTheme.ApplyChunkyButton(btn, mapped, {
+			label = lbl,
+			cornerRadius = 11,
+			strokeThickness = if variant == "Gold"
+					or variant == "Green"
+					or variant == "Red"
+					or variant == "Danger"
+				then 2.4
+				else 2.0,
+			enableBounce = variant ~= "Muted",
+		})
+		if variant == "Gold" or variant == "Slate" then
 			stroke.Enabled = false
 		else
-			lbl.TextColor3 = GW2.TextPrimary
 			stroke.Enabled = true
 		end
 	end
@@ -319,7 +325,7 @@ function SettingsUI.Init(ctx: SettingsUIContext): SettingsUIHandle
 	end
 
 	-- ========================================================================
-	-- SECTION 1 : CADRE PRINCIPAL GW2 ACIER-MENTHE (`SettingsPanel`)
+	-- SECTION 1 : CADRE PRINCIPAL PET SIMULATOR 99 (`SettingsPanel`)
 	-- Aucun `UIScale` réducteur ici pour éviter toute collision avec `ModalAnimScale`
 	-- ========================================================================
 	local Panel = Instance.new("Frame")
@@ -327,8 +333,8 @@ function SettingsUI.Init(ctx: SettingsUIContext): SettingsUIHandle
 	Panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	Panel.Position = UDim2.fromScale(0.5, 0.5)
 	Panel.Size = UDim2.fromScale(0.78, 0.82)
-	Panel.BackgroundColor3 = GW2.SlatePanel
-	Panel.BackgroundTransparency = 1
+	Panel.BackgroundColor3 = ThemePalette.WindowTop
+	Panel.BackgroundTransparency = 0
 	Panel.BorderSizePixel = 0
 	Panel.ClipsDescendants = false
 	Panel.Active = true
@@ -342,29 +348,16 @@ function SettingsUI.Init(ctx: SettingsUIContext): SettingsUIHandle
 	panelConstraint.MaxSize = Vector2.new(620, 540)
 	panelConstraint.Parent = Panel
 
-	UISkinHelper.ApplyPanelSkin(Panel, {
-		sliceScale = 0.50,
-		fallbackColor = GW2.SlatePanel,
-		fallbackStroke = GW2.SteelMid,
-	})
-	UISkinHelper.AttachCornerLeaves(Panel, {
-		name = "SettingsLeafLeft",
-		position = UDim2.fromOffset(8, -2),
-		size = UDim2.fromOffset(34, 34),
-		rotation = -14,
-		zIndex = 31,
-	})
+	PetSimMenuTheme.ApplyPanelFrame(Panel, { isCompact = false, cornerRadius = 18, strokeThickness = 3.5 })
 
-	-- Ruban titre centré `Header_GW2_Slate`
+	-- Ruban titre bombé « SlateBlue » centré
 	local Header = Instance.new("Frame")
 	Header.Name = "SettingsHeader"
 	Header.AnchorPoint = Vector2.new(0.5, 0)
 	Header.Position = UDim2.new(0.5, 0, 0, -6)
 	Header.Size = UDim2.new(0.50, 0, 0, 46)
-	Header.BackgroundColor3 = GW2.SlatePanel
 	Header.ZIndex = 34
 	Header.Parent = Panel
-	UISkinHelper.ApplyHeaderSkin(Header, { sliceScale = 0.44 })
 
 	local headerConstraint = Instance.new("UISizeConstraint")
 	headerConstraint.MinSize = Vector2.new(170, 42)
@@ -379,12 +372,17 @@ function SettingsUI.Init(ctx: SettingsUIContext): SettingsUIHandle
 	HeaderTitle.Size = UDim2.fromScale(0.86, 0.70)
 	HeaderTitle.Font = Enum.Font.GothamBlack
 	HeaderTitle.TextScaled = true
-	HeaderTitle.TextColor3 = GW2.TextPrimary
+	HeaderTitle.TextColor3 = ThemePalette.TextWhite
 	HeaderTitle.Text = "PARAMÈTRES"
-	HeaderTitle.ZIndex = 35
+	HeaderTitle.ZIndex = 36
 	HeaderTitle.Parent = Header
-	addTextConstraint(HeaderTitle, 14, 22)
-	addTextStroke(HeaderTitle, GW2.InkOutline, 2.0, 0.14)
+
+	PetSimMenuTheme.ApplyHeaderRibbon(Header, HeaderTitle, "SlateBlue", {
+		isCompact = false,
+		attachLeaves = true,
+		minTextSize = 14,
+		maxTextSize = 22,
+	})
 
 	-- Bouton fermer `44×44` encastré à l'intérieur du coin haut-droit (cible tactile >= 44 px)
 	local CloseBtn = Instance.new("TextButton")
@@ -392,34 +390,25 @@ function SettingsUI.Init(ctx: SettingsUIContext): SettingsUIHandle
 	CloseBtn.AnchorPoint = Vector2.new(1, 0)
 	CloseBtn.Position = UDim2.new(1, -12, 0, 10)
 	CloseBtn.Size = UDim2.fromOffset(44, 44)
-	CloseBtn.AutoButtonColor = false
-	CloseBtn.Font = Enum.Font.GothamBlack
-	CloseBtn.TextSize = 18
-	CloseBtn.TextColor3 = GW2.TextPrimary
-	CloseBtn.Text = "X"
 	CloseBtn.Selectable = true
 	CloseBtn.ZIndex = 36
 	CloseBtn.Parent = Panel
-	UISkinHelper.ApplyButtonSkin(CloseBtn, "RedClose")
+	PetSimMenuTheme.ApplyCloseButton(CloseBtn, false)
 
 	-- ========================================================================
-	-- SECTION 2 : CUVE ARDOISE SOMBRE + ZONE DÉFILANTE `Content`
+	-- SECTION 2 : CUVE PASTEL + ZONE DÉFILANTE `Content`
 	-- ========================================================================
 	local ContentTray = Instance.new("Frame")
 	ContentTray.Name = "ContentTray"
 	ContentTray.Position = UDim2.fromOffset(14, 56)
 	ContentTray.Size = UDim2.new(1, -28, 1, -70)
-	ContentTray.BackgroundColor3 = GW2.SlateDeep
+	ContentTray.BackgroundColor3 = ThemePalette.InsetBg
 	ContentTray.BorderSizePixel = 0
 	ContentTray.ZIndex = 31
 	ContentTray.Parent = Panel
-	UISkinHelper.ApplyInsetSkin(ContentTray, {
-		sliceScale = 0.45,
-		fallbackColor = GW2.SlateDeep,
-		fallbackStroke = GW2.SteelDark,
-	})
+	PetSimMenuTheme.ApplyInsetTray(ContentTray, { cornerRadius = 14, strokeThickness = 2.2 })
 
-	-- Le `UIPadding` et `UIListLayout` vivent dans ce `ScrollingFrame` enfant (jamais sur la cuve skinnée)
+	-- Le `UIPadding` et `UIListLayout` vivent dans ce `ScrollingFrame` enfant
 	local Content = Instance.new("ScrollingFrame")
 	Content.Name = "Content"
 	Content.Position = UDim2.fromOffset(4, 4)
@@ -430,7 +419,7 @@ function SettingsUI.Init(ctx: SettingsUIContext): SettingsUIHandle
 	Content.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	Content.CanvasSize = UDim2.new(0, 0, 0, 0)
 	Content.ScrollBarThickness = 4
-	Content.ScrollBarImageColor3 = GW2.SteelMid
+	Content.ScrollBarImageColor3 = ThemePalette.InsetBorder
 	Content.ZIndex = 32
 	Content.Parent = ContentTray
 	UIHelpers.addPadding(Content, 12, 14, 12, 12)
@@ -451,13 +440,13 @@ function SettingsUI.Init(ctx: SettingsUIContext): SettingsUIHandle
 	LowPerfBanner.LayoutOrder = 1
 	LowPerfBanner.AutomaticSize = Enum.AutomaticSize.Y
 	LowPerfBanner.Size = UDim2.fromScale(1, 0)
-	LowPerfBanner.BackgroundColor3 = Color3.fromRGB(36, 50, 68)
+	LowPerfBanner.BackgroundColor3 = ThemePalette.SelectedCardTop
 	LowPerfBanner.BorderSizePixel = 0
 	LowPerfBanner.Visible = false
 	LowPerfBanner.ZIndex = 33
 	LowPerfBanner.Parent = Content
-	UIHelpers.addCorner(LowPerfBanner, 8)
-	UIHelpers.addStroke(LowPerfBanner, GW2.GoldBg, 1.8, 0.12)
+	UIHelpers.addCorner(LowPerfBanner, 12)
+	UIHelpers.addStroke(LowPerfBanner, ThemePalette.GoldPillBorder, 2.4, 0)
 
 	local bannerInner = Instance.new("Frame")
 	bannerInner.Name = "BannerContent"
@@ -483,7 +472,7 @@ function SettingsUI.Init(ctx: SettingsUIContext): SettingsUIHandle
 	bannerTitle.TextSize = 14
 	bannerTitle.TextWrapped = true
 	bannerTitle.TextXAlignment = Enum.TextXAlignment.Left
-	bannerTitle.TextColor3 = GW2.GoldText
+	bannerTitle.TextColor3 = ThemePalette.OrangeText
 	bannerTitle.Text = "Appareil mobile détecté : mode VFX Léger conseillé"
 	bannerTitle.ZIndex = 35
 	bannerTitle.Parent = bannerInner
@@ -498,7 +487,7 @@ function SettingsUI.Init(ctx: SettingsUIContext): SettingsUIHandle
 	bannerDesc.TextSize = 12
 	bannerDesc.TextWrapped = true
 	bannerDesc.TextXAlignment = Enum.TextXAlignment.Left
-	bannerDesc.TextColor3 = GW2.TextSecondary
+	bannerDesc.TextColor3 = ThemePalette.TextBody
 	bannerDesc.Text =
 		"La qualité reste sur Élevé par défaut. Passe en Léger pour optimiser la fluidité sur téléphone."
 	bannerDesc.ZIndex = 35
@@ -539,12 +528,11 @@ function SettingsUI.Init(ctx: SettingsUIContext): SettingsUIHandle
 	MuteSection.Name = "MuteSection"
 	MuteSection.LayoutOrder = 2
 	MuteSection.Size = UDim2.new(1, 0, 0, 52)
-	MuteSection.BackgroundColor3 = GW2.SlatePanel
+	MuteSection.BackgroundColor3 = ThemePalette.CardTop
 	MuteSection.BorderSizePixel = 0
 	MuteSection.ZIndex = 33
 	MuteSection.Parent = Content
-	UIHelpers.addCorner(MuteSection, 8)
-	UIHelpers.addStroke(MuteSection, GW2.SteelDark, 1.5, 0.25)
+	PetSimMenuTheme.ApplyCardStyle(MuteSection, { cornerRadius = 12, strokeThickness = 2.2 })
 
 	local MuteToggleBtn = Instance.new("TextButton")
 	MuteToggleBtn.Name = "MuteToggleBtn"
@@ -645,12 +633,11 @@ function SettingsUI.Init(ctx: SettingsUIContext): SettingsUIHandle
 		card.Name = "SliderCard_" .. key
 		card.LayoutOrder = order
 		card.Size = UDim2.new(1, 0, 0, 74)
-		card.BackgroundColor3 = GW2.SlatePanel
+		card.BackgroundColor3 = ThemePalette.CardTop
 		card.BorderSizePixel = 0
 		card.ZIndex = 33
 		card.Parent = Content
-		UIHelpers.addCorner(card, 8)
-		UIHelpers.addStroke(card, GW2.SteelDark, 1.5, 0.25)
+		PetSimMenuTheme.ApplyCardStyle(card, { cornerRadius = 12, strokeThickness = 2.2 })
 
 		local inner = Instance.new("Frame")
 		inner.Name = "Inner"
@@ -674,7 +661,7 @@ function SettingsUI.Init(ctx: SettingsUIContext): SettingsUIHandle
 		titleLbl.Font = Enum.Font.GothamBold
 		titleLbl.TextSize = 14
 		titleLbl.TextXAlignment = Enum.TextXAlignment.Left
-		titleLbl.TextColor3 = GW2.TextPrimary
+		titleLbl.TextColor3 = ThemePalette.TextDark
 		titleLbl.Text = titleText
 		titleLbl.ZIndex = 35
 		titleLbl.Parent = headerRow
@@ -688,7 +675,7 @@ function SettingsUI.Init(ctx: SettingsUIContext): SettingsUIHandle
 		valueLbl.Font = Enum.Font.GothamBlack
 		valueLbl.TextSize = 14
 		valueLbl.TextXAlignment = Enum.TextXAlignment.Right
-		valueLbl.TextColor3 = GW2.GoldText
+		valueLbl.TextColor3 = ThemePalette.CyanText
 		valueLbl.Text = "80 %"
 		valueLbl.ZIndex = 35
 		valueLbl.Parent = headerRow
@@ -746,17 +733,17 @@ function SettingsUI.Init(ctx: SettingsUIContext): SettingsUIHandle
 		trackBar.AnchorPoint = Vector2.new(0, 0.5)
 		trackBar.Position = UDim2.fromScale(0, 0.5)
 		trackBar.Size = UDim2.new(1, 0, 0, 14)
-		trackBar.BackgroundColor3 = GW2.SlateDeep
+		trackBar.BackgroundColor3 = ThemePalette.InsetBg
 		trackBar.BorderSizePixel = 0
 		trackBar.ZIndex = 35
 		trackBar.Parent = trackHitbox
 		UIHelpers.addCorner(trackBar, 7)
-		UIHelpers.addStroke(trackBar, GW2.SteelDark, 1.4, 0.15)
+		UIHelpers.addStroke(trackBar, ThemePalette.InsetBorder, 1.8, 0)
 
 		local fillBar = Instance.new("Frame")
 		fillBar.Name = "FillBar"
 		fillBar.Size = UDim2.fromScale(0.8, 1)
-		fillBar.BackgroundColor3 = GW2.GreenBg
+		fillBar.BackgroundColor3 = ThemePalette.GreenAccent
 		fillBar.BorderSizePixel = 0
 		fillBar.ZIndex = 36
 		fillBar.Parent = trackBar
@@ -767,12 +754,12 @@ function SettingsUI.Init(ctx: SettingsUIContext): SettingsUIHandle
 		thumb.AnchorPoint = Vector2.new(0.5, 0.5)
 		thumb.Position = UDim2.fromScale(0.8, 0.5)
 		thumb.Size = UDim2.fromOffset(22, 24)
-		thumb.BackgroundColor3 = GW2.GoldBg
+		thumb.BackgroundColor3 = ThemePalette.GoldAccent
 		thumb.BorderSizePixel = 0
 		thumb.ZIndex = 37
 		thumb.Parent = trackBar
-		UIHelpers.addCorner(thumb, 6)
-		UIHelpers.addStroke(thumb, GW2.InkOutline, 1.6, 0.12)
+		UIHelpers.addCorner(thumb, 8)
+		UIHelpers.addStroke(thumb, ThemePalette.InkBorder, 2.2, 0)
 
 		sliderControls[key] = {
 			key = key,
@@ -851,12 +838,11 @@ function SettingsUI.Init(ctx: SettingsUIContext): SettingsUIHandle
 	VfxSection.Name = "VfxSection"
 	VfxSection.LayoutOrder = 6
 	VfxSection.Size = UDim2.new(1, 0, 0, 80)
-	VfxSection.BackgroundColor3 = GW2.SlatePanel
+	VfxSection.BackgroundColor3 = ThemePalette.CardTop
 	VfxSection.BorderSizePixel = 0
 	VfxSection.ZIndex = 33
 	VfxSection.Parent = Content
-	UIHelpers.addCorner(VfxSection, 8)
-	UIHelpers.addStroke(VfxSection, GW2.SteelDark, 1.5, 0.25)
+	PetSimMenuTheme.ApplyCardStyle(VfxSection, { cornerRadius = 12, strokeThickness = 2.2 })
 
 	local vfxInner = Instance.new("Frame")
 	vfxInner.Name = "Inner"
@@ -880,7 +866,7 @@ function SettingsUI.Init(ctx: SettingsUIContext): SettingsUIHandle
 	vfxTitle.Font = Enum.Font.GothamBold
 	vfxTitle.TextSize = 14
 	vfxTitle.TextXAlignment = Enum.TextXAlignment.Left
-	vfxTitle.TextColor3 = GW2.TextPrimary
+	vfxTitle.TextColor3 = ThemePalette.TextDark
 	vfxTitle.Text = "Qualité VFX 3D"
 	vfxTitle.ZIndex = 35
 	vfxTitle.Parent = vfxHeader
@@ -894,7 +880,7 @@ function SettingsUI.Init(ctx: SettingsUIContext): SettingsUIHandle
 	vfxStatusBadge.Font = Enum.Font.GothamBlack
 	vfxStatusBadge.TextSize = 13
 	vfxStatusBadge.TextXAlignment = Enum.TextXAlignment.Right
-	vfxStatusBadge.TextColor3 = GW2.GoldText
+	vfxStatusBadge.TextColor3 = ThemePalette.OrangeText
 	vfxStatusBadge.Text = "Actif : Élevé"
 	vfxStatusBadge.ZIndex = 35
 	vfxStatusBadge.Parent = vfxHeader

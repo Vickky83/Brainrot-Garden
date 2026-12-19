@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SharedFolder = ReplicatedStorage:WaitForChild("Shared")
 local Trove: any = (require :: any)(SharedFolder:WaitForChild("Trove"))
+local PetSimMenuTheme: any = (require :: any)(script.Parent:WaitForChild("PetSimMenuTheme"))
 local AudioManager = (require :: any)(script.Parent:WaitForChild("AudioManager"))
 
 export type LeaderboardUIContext = {
@@ -37,67 +38,92 @@ local LeaderboardUI = {}
 function LeaderboardUI.Init(ctx: LeaderboardUIContext)
 	local ScreenGui = ctx.ScreenGui
 	local UIHelpers = ctx.UIHelpers
-	local COLORS = UIHelpers.COLORS
+	local ThemePalette = PetSimMenuTheme.GetPalette()
+	local _ = UIHelpers.COLORS
 
 	local uiTrove = Trove.new()
 	local currentTab: "server" | "globalWave" | "globalCash" = "server"
 	local friendsOnly = false
 	local latestPayload: { [string]: any }? = nil
 
-	-- Panneau principal Mobile-first (Scale + UISizeConstraint)
+	-- Panneau principal Pet Sim 99 Mobile-first (Scale + UISizeConstraint)
 	local Panel = Instance.new("Frame")
 	Panel.Name = "LeaderboardPanel"
 	Panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	Panel.Position = UDim2.fromScale(0.5, 0.5)
-	Panel.Size = UDim2.fromScale(0.68, 0.66)
-	Panel.BackgroundColor3 = COLORS.PanelBg
-	Panel.BackgroundTransparency = 0.04
+	Panel.Size = UDim2.fromScale(0.72, 0.70)
+	Panel.BackgroundColor3 = ThemePalette.WindowTop
+	Panel.BackgroundTransparency = 0
+	Panel.ClipsDescendants = false
 	Panel.Visible = false
 	Panel.ZIndex = 32
 	Panel.Parent = ScreenGui
-	UIHelpers.addCorner(Panel, 18)
-	UIHelpers.addStroke(Panel, COLORS.AccentGold, 2)
-	UIHelpers.addPadding(Panel, 16, 18, 16, 18)
+	PetSimMenuTheme.ApplyPanelFrame(Panel, { isCompact = false, cornerRadius = 18, strokeThickness = 3.5 })
 
 	local panelConstraint = Instance.new("UISizeConstraint")
-	panelConstraint.MinSize = Vector2.new(320, 280)
-	panelConstraint.MaxSize = Vector2.new(660, 480)
+	panelConstraint.MinSize = Vector2.new(320, 260)
+	panelConstraint.MaxSize = Vector2.new(700, 500)
 	panelConstraint.Parent = Panel
+
+	-- Ruban titre bombé « Gold » centré en haut
+	local HeaderRibbon = Instance.new("Frame")
+	HeaderRibbon.Name = "HeaderRibbon"
+	HeaderRibbon.AnchorPoint = Vector2.new(0.5, 0)
+	HeaderRibbon.Position = UDim2.new(0.5, 0, 0, -6)
+	HeaderRibbon.Size = UDim2.new(0.46, 0, 0, 46)
+	HeaderRibbon.ZIndex = 35
+	HeaderRibbon.Parent = Panel
+
+	local HeaderSizeConstraint = Instance.new("UISizeConstraint")
+	HeaderSizeConstraint.MinSize = Vector2.new(180, 38)
+	HeaderSizeConstraint.MaxSize = Vector2.new(320, 48)
+	HeaderSizeConstraint.Parent = HeaderRibbon
 
 	local HeaderTitle = Instance.new("TextLabel")
 	HeaderTitle.Name = "HeaderTitle"
 	HeaderTitle.BackgroundTransparency = 1
-	HeaderTitle.Size = UDim2.new(0.75, 0, 0, 30)
+	HeaderTitle.AnchorPoint = Vector2.new(0.5, 0.5)
+	HeaderTitle.Position = UDim2.fromScale(0.5, 0.5)
+	HeaderTitle.Size = UDim2.fromScale(0.86, 0.70)
 	HeaderTitle.Font = Enum.Font.GothamBlack
-	HeaderTitle.TextSize = 20
-	HeaderTitle.TextXAlignment = Enum.TextXAlignment.Left
-	HeaderTitle.TextColor3 = COLORS.AccentGold
-	HeaderTitle.Text = "🏆 CLASSEMENTS — JARDINIERS"
-	HeaderTitle.ZIndex = 33
-	HeaderTitle.Parent = Panel
+	HeaderTitle.TextScaled = true
+	HeaderTitle.TextXAlignment = Enum.TextXAlignment.Center
+	HeaderTitle.TextColor3 = ThemePalette.TextDark
+	HeaderTitle.Text = "CLASSEMENTS"
+	HeaderTitle.ZIndex = 37
+	HeaderTitle.Parent = HeaderRibbon
+	PetSimMenuTheme.ApplyHeaderRibbon(HeaderRibbon, HeaderTitle, "Gold", {
+		isCompact = false,
+		attachLeaves = true,
+		minTextSize = 13,
+		maxTextSize = 21,
+	})
 
 	local CloseButton = Instance.new("TextButton")
 	CloseButton.Name = "CloseButton"
 	CloseButton.AnchorPoint = Vector2.new(1, 0)
-	CloseButton.Position = UDim2.fromScale(1, 0)
-	CloseButton.Size = UDim2.fromOffset(32, 30)
-	CloseButton.BackgroundColor3 = COLORS.AccentRed
-	CloseButton.Font = Enum.Font.GothamBlack
-	CloseButton.TextSize = 15
-	CloseButton.TextColor3 = Color3.new(1, 1, 1)
-	CloseButton.Text = "✕"
-	CloseButton.ZIndex = 34
+	CloseButton.Position = UDim2.new(1, -14, 0, 12)
+	CloseButton.Size = UDim2.fromOffset(36, 36)
+	CloseButton.ZIndex = 37
 	CloseButton.Parent = Panel
-	UIHelpers.addCorner(CloseButton, 8)
+	PetSimMenuTheme.ApplyCloseButton(CloseButton, false)
+
+	local BodyContent = Instance.new("Frame")
+	BodyContent.Name = "Content"
+	BodyContent.BackgroundTransparency = 1
+	BodyContent.Position = UDim2.fromOffset(18, 52)
+	BodyContent.Size = UDim2.new(1, -36, 1, -66)
+	BodyContent.ZIndex = 33
+	BodyContent.Parent = Panel
 
 	-- Barre d'onglets + Filtre Amis
 	local TabsBar = Instance.new("Frame")
 	TabsBar.Name = "TabsBar"
 	TabsBar.BackgroundTransparency = 1
-	TabsBar.Position = UDim2.fromOffset(0, 38)
-	TabsBar.Size = UDim2.new(1, 0, 0, 34)
+	TabsBar.Position = UDim2.fromOffset(0, 0)
+	TabsBar.Size = UDim2.new(1, 0, 0, 36)
 	TabsBar.ZIndex = 33
-	TabsBar.Parent = Panel
+	TabsBar.Parent = BodyContent
 
 	local TabsLayout = Instance.new("UIListLayout")
 	TabsLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -109,51 +135,63 @@ function LeaderboardUI.Init(ctx: LeaderboardUIContext)
 		local btn = Instance.new("TextButton")
 		btn.Name = name
 		btn.LayoutOrder = order
-		btn.Size = UDim2.new(0.24, -4, 1, 0)
-		btn.BackgroundColor3 = COLORS.PanelBgAlt
-		btn.Font = Enum.Font.GothamBold
-		btn.TextSize = 12
-		btn.TextColor3 = COLORS.TextPrimary
+		btn.Size = UDim2.new(0.25, -5, 1, 0)
+		btn.AutoButtonColor = false
+		btn.Font = Enum.Font.GothamBlack
+		btn.TextScaled = true
 		btn.Text = text
 		btn.ZIndex = 34
 		btn.Parent = TabsBar
-		UIHelpers.addCorner(btn, 8)
-		UIHelpers.addStroke(btn, COLORS.Border, 1, 0.5)
+		PetSimMenuTheme.ApplyChunkyButton(btn, "InactiveTab", {
+			text = text,
+			cornerRadius = 10,
+			strokeThickness = 2.0,
+			enableBounce = true,
+			minTextSize = 9,
+			maxTextSize = 13,
+		})
 		return btn
 	end
 
-	local ServerTabBtn = createTabBtn("ServerTabBtn", 1, "🌐 Serveur")
-	local GlobalWaveTabBtn = createTabBtn("GlobalWaveTabBtn", 2, "🏆 Vagues")
-	local GlobalCashTabBtn = createTabBtn("GlobalCashTabBtn", 3, "💰 Richesse")
-	local FriendsFilterBtn = createTabBtn("FriendsFilterBtn", 4, "👥 Amis : OFF")
+	local ServerTabBtn = createTabBtn("ServerTabBtn", 1, "Serveur")
+	local GlobalWaveTabBtn = createTabBtn("GlobalWaveTabBtn", 2, "Vagues")
+	local GlobalCashTabBtn = createTabBtn("GlobalCashTabBtn", 3, "Richesse")
+	local FriendsFilterBtn = createTabBtn("FriendsFilterBtn", 4, "Amis : OFF")
 
 	local StatusInfoLabel = Instance.new("TextLabel")
 	StatusInfoLabel.Name = "StatusInfoLabel"
 	StatusInfoLabel.BackgroundTransparency = 1
-	StatusInfoLabel.Position = UDim2.fromOffset(0, 76)
-	StatusInfoLabel.Size = UDim2.new(1, 0, 0, 18)
-	StatusInfoLabel.Font = Enum.Font.GothamMedium
+	StatusInfoLabel.Position = UDim2.fromOffset(2, 42)
+	StatusInfoLabel.Size = UDim2.new(1, -4, 0, 18)
+	StatusInfoLabel.Font = Enum.Font.GothamBold
 	StatusInfoLabel.TextSize = 11
 	StatusInfoLabel.TextXAlignment = Enum.TextXAlignment.Left
-	StatusInfoLabel.TextColor3 = COLORS.TextMuted
+	StatusInfoLabel.TextColor3 = ThemePalette.TextMuted
 	StatusInfoLabel.Text = "Chargement du classement..."
 	StatusInfoLabel.ZIndex = 33
-	StatusInfoLabel.Parent = Panel
+	StatusInfoLabel.Parent = BodyContent
+
+	local ListTray = Instance.new("Frame")
+	ListTray.Name = "ListTray"
+	ListTray.Position = UDim2.fromOffset(0, 64)
+	ListTray.Size = UDim2.new(1, 0, 1, -64)
+	ListTray.ZIndex = 33
+	ListTray.Parent = BodyContent
+	PetSimMenuTheme.ApplyInsetTray(ListTray, { cornerRadius = 14, strokeThickness = 2.2 })
 
 	local ListScroll = Instance.new("ScrollingFrame")
 	ListScroll.Name = "ListScroll"
-	ListScroll.Position = UDim2.fromOffset(0, 98)
-	ListScroll.Size = UDim2.new(1, 0, 1, -102)
-	ListScroll.BackgroundColor3 = COLORS.PanelBgAlt
-	ListScroll.BackgroundTransparency = 0.25
+	ListScroll.Position = UDim2.fromOffset(4, 4)
+	ListScroll.Size = UDim2.new(1, -8, 1, -8)
+	ListScroll.BackgroundTransparency = 1
 	ListScroll.BorderSizePixel = 0
-	ListScroll.ScrollBarThickness = 6
+	ListScroll.ScrollBarThickness = 5
+	ListScroll.ScrollBarImageColor3 = ThemePalette.InsetBorder
 	ListScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	ListScroll.CanvasSize = UDim2.fromOffset(0, 0)
-	ListScroll.ZIndex = 33
-	ListScroll.Parent = Panel
-	UIHelpers.addCorner(ListScroll, 12)
-	UIHelpers.addPadding(ListScroll, 8, 8, 8, 8)
+	ListScroll.ZIndex = 34
+	ListScroll.Parent = ListTray
+	UIHelpers.addPadding(ListScroll, 6, 8, 6, 8)
 
 	local ListLayout = Instance.new("UIListLayout")
 	ListLayout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -161,16 +199,46 @@ function LeaderboardUI.Init(ctx: LeaderboardUIContext)
 	ListLayout.Parent = ListScroll
 
 	local function updateTabVisuals()
-		ServerTabBtn.BackgroundColor3 = if currentTab == "server" then COLORS.AccentBlue else COLORS.PanelBgAlt
-		GlobalWaveTabBtn.BackgroundColor3 = if currentTab == "globalWave"
-			then COLORS.AccentPurple
-			else COLORS.PanelBgAlt
-		GlobalCashTabBtn.BackgroundColor3 = if currentTab == "globalCash" then COLORS.AccentGold else COLORS.PanelBgAlt
-		GlobalCashTabBtn.TextColor3 = if currentTab == "globalCash"
-			then Color3.fromRGB(22, 22, 32)
-			else COLORS.TextPrimary
-		FriendsFilterBtn.BackgroundColor3 = if friendsOnly then COLORS.AccentGreen else COLORS.PanelBgAlt
-		FriendsFilterBtn.Text = if friendsOnly then "👥 Amis : ON" else "👥 Amis : OFF"
+		PetSimMenuTheme.ApplyChunkyButton(ServerTabBtn, if currentTab == "server" then "Gold" else "InactiveTab", {
+			text = "Serveur",
+			cornerRadius = 10,
+			strokeThickness = if currentTab == "server" then 2.4 else 2.0,
+			enableBounce = true,
+			minTextSize = 9,
+			maxTextSize = 13,
+		})
+		PetSimMenuTheme.ApplyChunkyButton(
+			GlobalWaveTabBtn,
+			if currentTab == "globalWave" then "Gold" else "InactiveTab",
+			{
+				text = "Vagues",
+				cornerRadius = 10,
+				strokeThickness = if currentTab == "globalWave" then 2.4 else 2.0,
+				enableBounce = true,
+				minTextSize = 9,
+				maxTextSize = 13,
+			}
+		)
+		PetSimMenuTheme.ApplyChunkyButton(
+			GlobalCashTabBtn,
+			if currentTab == "globalCash" then "Gold" else "InactiveTab",
+			{
+				text = "Richesse",
+				cornerRadius = 10,
+				strokeThickness = if currentTab == "globalCash" then 2.4 else 2.0,
+				enableBounce = true,
+				minTextSize = 9,
+				maxTextSize = 13,
+			}
+		)
+		PetSimMenuTheme.ApplyChunkyButton(FriendsFilterBtn, if friendsOnly then "Cyan" else "InactiveTab", {
+			text = if friendsOnly then "Amis : ON" else "Amis : OFF",
+			cornerRadius = 10,
+			strokeThickness = if friendsOnly then 2.4 else 2.0,
+			enableBounce = true,
+			minTextSize = 9,
+			maxTextSize = 13,
+		})
 	end
 
 	local function renderRows()
@@ -209,7 +277,7 @@ function LeaderboardUI.Init(ctx: LeaderboardUIContext)
 			emptyLbl.BackgroundTransparency = 1
 			emptyLbl.Font = Enum.Font.GothamBold
 			emptyLbl.TextSize = 13
-			emptyLbl.TextColor3 = COLORS.TextMuted
+			emptyLbl.TextColor3 = ThemePalette.TextMuted
 			emptyLbl.Text = if friendsOnly
 				then "Aucun ami connecté dans ce classement."
 				else "Aucune donnée disponible."
@@ -221,21 +289,37 @@ function LeaderboardUI.Init(ctx: LeaderboardUIContext)
 		for i, entry in ipairs(filtered) do
 			local rank = tonumber(entry.rank) or i
 			local rankColor = if rank == 1
-				then COLORS.AccentGold
-				elseif rank == 2 then Color3.fromRGB(205, 215, 230)
-				elseif rank == 3 then Color3.fromRGB(215, 140, 75)
-				else COLORS.TextMuted
+				then ThemePalette.OrangeText
+				elseif rank == 2 then Color3.fromRGB(96, 122, 154)
+				elseif rank == 3 then Color3.fromRGB(168, 92, 36)
+				else ThemePalette.TextMuted
+			local rowAccent = if rank == 1
+				then ThemePalette.SelectedBorder
+				elseif rank == 2 then Color3.fromRGB(142, 166, 196)
+				elseif rank == 3 then Color3.fromRGB(205, 128, 68)
+				else nil
 
 			local row = Instance.new("Frame")
 			row.Name = "RankRow_" .. tostring(i)
 			row.LayoutOrder = i
-			row.Size = UDim2.new(1, 0, 0, 38)
-			row.BackgroundColor3 = COLORS.CardBg
-			row.ZIndex = 34
+			row.Size = UDim2.new(1, 0, 0, 40)
+			row.ZIndex = 35
 			row.Parent = ListScroll
-			UIHelpers.addCorner(row, 8)
-			UIHelpers.addStroke(row, rankColor, 1, if rank <= 3 then 0.25 else 0.75)
-			UIHelpers.addPadding(row, 4, 10, 4, 10)
+			PetSimMenuTheme.ApplyCardStyle(row, {
+				isSelected = rank == 1,
+				accentColor = if rank ~= 1 then rowAccent else nil,
+				cornerRadius = 11,
+				strokeThickness = if rank <= 3 then 2.6 else 2.0,
+				showSparkles = false,
+			})
+
+			local rowContent = Instance.new("Frame")
+			rowContent.Name = "Content"
+			rowContent.BackgroundTransparency = 1
+			rowContent.Size = UDim2.fromScale(1, 1)
+			rowContent.ZIndex = 36
+			rowContent.Parent = row
+			UIHelpers.addPadding(rowContent, 4, 12, 4, 12)
 
 			local rankLbl = Instance.new("TextLabel")
 			rankLbl.BackgroundTransparency = 1
@@ -245,31 +329,31 @@ function LeaderboardUI.Init(ctx: LeaderboardUIContext)
 			rankLbl.TextXAlignment = Enum.TextXAlignment.Left
 			rankLbl.TextColor3 = rankColor
 			rankLbl.Text = "#" .. tostring(rank)
-			rankLbl.ZIndex = 35
-			rankLbl.Parent = row
+			rankLbl.ZIndex = 37
+			rankLbl.Parent = rowContent
 
-			local friendTag = if entry.isFriend then " 👥" else ""
+			local friendTag = if entry.isFriend then " (Ami)" else ""
 			local nameLbl = Instance.new("TextLabel")
 			nameLbl.BackgroundTransparency = 1
 			nameLbl.Position = UDim2.fromOffset(44, 0)
 			nameLbl.Size = UDim2.new(0.55, -44, 1, 0)
-			nameLbl.Font = Enum.Font.GothamBold
+			nameLbl.Font = Enum.Font.GothamBlack
 			nameLbl.TextSize = 13
 			nameLbl.TextXAlignment = Enum.TextXAlignment.Left
 			nameLbl.TextTruncate = Enum.TextTruncate.AtEnd
-			nameLbl.TextColor3 = COLORS.TextPrimary
+			nameLbl.TextColor3 = ThemePalette.TextDark
 			nameLbl.Text = tostring(entry.name or "Jardinier") .. friendTag
-			nameLbl.ZIndex = 35
-			nameLbl.Parent = row
+			nameLbl.ZIndex = 37
+			nameLbl.Parent = rowContent
 
 			local scoreText: string
 			if currentTab == "globalCash" then
-				scoreText = "💰 " .. UIHelpers.formatCash(tonumber(entry.cash) or 0)
+				scoreText = UIHelpers.formatCash(tonumber(entry.cash) or 0)
 			elseif currentTab == "globalWave" then
-				scoreText = string.format("🌊 Vague %d", tonumber(entry.bestWave) or 0)
+				scoreText = string.format("Vague %d", tonumber(entry.bestWave) or 0)
 			else
 				scoreText = string.format(
-					"🌊 V.%d  |  💰 %s",
+					"V.%d  |  %s",
 					tonumber(entry.bestWave) or 0,
 					UIHelpers.formatCash(tonumber(entry.cash) or 0)
 				)
@@ -282,10 +366,10 @@ function LeaderboardUI.Init(ctx: LeaderboardUIContext)
 			scoreLbl.Font = Enum.Font.GothamBlack
 			scoreLbl.TextSize = 12
 			scoreLbl.TextXAlignment = Enum.TextXAlignment.Right
-			scoreLbl.TextColor3 = COLORS.AccentLime
+			scoreLbl.TextColor3 = if currentTab == "globalCash" then ThemePalette.OrangeText else ThemePalette.GreenText
 			scoreLbl.Text = scoreText
-			scoreLbl.ZIndex = 35
-			scoreLbl.Parent = row
+			scoreLbl.ZIndex = 37
+			scoreLbl.Parent = rowContent
 		end
 	end
 

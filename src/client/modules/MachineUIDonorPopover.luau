@@ -4,8 +4,9 @@
 	MachineUIDonorPopover.luau — Pop-Over Donneur & Pool Virtualisé 21 Espèces
 	================================================================================
 	Rôle dans Brainrot Garden :
-	  - Construit la modale sombre de sélection d'espèce donneuse (`DonorPopoverPanel`)
-	    et pilote son ouverture/fermeture animée (`openDonorPopover`, `closeDonorPopover`).
+	  - Construit la modale lumineuse Pet Sim 99 de sélection d'espèce donneuse
+	    (`DonorPopoverPanel`) et pilote son ouverture/fermeture animée
+	    (`openDonorPopover`, `closeDonorPopover`).
 	  - Gère le pool virtualisé haute performance `DonorListScroll` (recyclage de
 	    lignes `DonorRowWidget` pour les 21 espèces débloquées + Stock Bio-Lab
 	    sans reconstruction ni lag sur mobile `800×360`).
@@ -16,8 +17,9 @@ local TweenService = game:GetService("TweenService")
 
 local AudioManager: any = (require :: any)(script.Parent:WaitForChild("AudioManager"))
 local MachineUIHelpers = (require :: any)(script.Parent:WaitForChild("MachineUIHelpers"))
+local PetSimMenuTheme = (require :: any)(script.Parent:WaitForChild("PetSimMenuTheme"))
 
-local WHITE_TEXT = MachineUIHelpers.WHITE_TEXT
+local COLORS = PetSimMenuTheme.Colors
 local SUBTEXT_ON_GOLD = MachineUIHelpers.SUBTEXT_ON_GOLD
 
 local MachineUIDonorPopover = {}
@@ -28,7 +30,7 @@ function MachineUIDonorPopover.Create(deps: {
 	panelTrove: any,
 	UIHelpers: any,
 	Skin: any,
-	GW2: any,
+	GW2: any?,
 	H: any,
 	addCorner: any,
 	addStroke: any,
@@ -53,15 +55,12 @@ function MachineUIDonorPopover.Create(deps: {
 	local panelTrove = deps.panelTrove
 	local UIHelpers = deps.UIHelpers
 	local Skin = deps.Skin
-	local GW2 = deps.GW2
 	local H = deps.H
 	local addCorner = deps.addCorner
 	local addStroke = deps.addStroke
 	local activeTweens = deps.activeTweens
 	local stApi = deps.stApi
 
-	local applyButtonVariant = H.applyButtonVariant
-	local applySlotActive = H.applySlotActive
 	local createPaddedContent = H.createPaddedContent
 	local addTextSizeConstraint = H.addTextSizeConstraint
 	local getOrganUiInfo = H.getOrganUiInfo
@@ -79,31 +78,35 @@ function MachineUIDonorPopover.Create(deps: {
 	local DonorPopoverConstraint: UISizeConstraint
 
 	-- ========================================================================
-	-- 5. POP-OVER SÉLECTEUR D'ESPÈCE DONNEUSE (CHARTE SOMBRE GW2)
+	-- 5. POP-OVER SÉLECTEUR D'ESPÈCE DONNEUSE (THÈME PET SIM 99)
 	-- ========================================================================
 
 	DonorPopoverBackdrop = Instance.new("TextButton")
 	DonorPopoverBackdrop.Name = "DonorPopoverBackdrop"
 	DonorPopoverBackdrop.Size = UDim2.fromScale(1, 1)
-	DonorPopoverBackdrop.BackgroundColor3 = Color3.fromRGB(10, 18, 28)
-	DonorPopoverBackdrop.BackgroundTransparency = 0.45
+	DonorPopoverBackdrop.BackgroundColor3 = Color3.fromRGB(16, 30, 52)
+	DonorPopoverBackdrop.BackgroundTransparency = 0.48
 	DonorPopoverBackdrop.BorderSizePixel = 0
 	DonorPopoverBackdrop.Text = ""
 	DonorPopoverBackdrop.AutoButtonColor = false
 	DonorPopoverBackdrop.Visible = false
 	DonorPopoverBackdrop.ZIndex = 34
 	DonorPopoverBackdrop.Parent = MachinePanel
-	addCorner(DonorPopoverBackdrop, 14)
+	addCorner(DonorPopoverBackdrop, 16)
 
 	DonorPopoverPanel = Instance.new("Frame")
 	DonorPopoverPanel.Name = "DonorPopoverPanel"
 	DonorPopoverPanel.AnchorPoint = Vector2.new(0.5, 0.5)
 	DonorPopoverPanel.Position = UDim2.fromScale(0.5, 0.5)
 	DonorPopoverPanel.Size = UDim2.fromScale(0.76, 0.80)
-	DonorPopoverPanel.BackgroundColor3 = GW2.SlatePanel
+	DonorPopoverPanel.BackgroundColor3 = COLORS.WindowTop
 	DonorPopoverPanel.ZIndex = 35
 	DonorPopoverPanel.Parent = DonorPopoverBackdrop
-	Skin.ApplyPanelSkin(DonorPopoverPanel, { sliceScale = 0.48 })
+	PetSimMenuTheme.ApplyPanelFrame(DonorPopoverPanel, {
+		isCompact = false,
+		cornerRadius = 16,
+		strokeThickness = 3.2,
+	})
 
 	local PopoverAnimScale = Instance.new("UIScale")
 	PopoverAnimScale.Name = "PopoverAnimScale"
@@ -117,7 +120,7 @@ function MachineUIDonorPopover.Create(deps: {
 
 	local DonorHeader = Instance.new("Frame")
 	DonorHeader.Name = "DonorHeader"
-	DonorHeader.Position = UDim2.fromOffset(18, 14)
+	DonorHeader.Position = UDim2.fromOffset(18, 12)
 	DonorHeader.Size = UDim2.new(1, -70, 0, 44)
 	DonorHeader.BackgroundTransparency = 1
 	DonorHeader.ZIndex = 36
@@ -128,9 +131,13 @@ function MachineUIDonorPopover.Create(deps: {
 	DonorOrganIconHost.AnchorPoint = Vector2.new(0, 0.5)
 	DonorOrganIconHost.Position = UDim2.fromScale(0, 0.5)
 	DonorOrganIconHost.Size = UDim2.fromOffset(38, 38)
-	DonorOrganIconHost.BackgroundTransparency = 1
+	DonorOrganIconHost.BackgroundColor3 = Color3.fromRGB(218, 240, 255)
+	DonorOrganIconHost.BackgroundTransparency = 0
+	DonorOrganIconHost.BorderSizePixel = 0
 	DonorOrganIconHost.ZIndex = 37
 	DonorOrganIconHost.Parent = DonorHeader
+	addCorner(DonorOrganIconHost, 10)
+	addStroke(DonorOrganIconHost, Color3.fromRGB(142, 188, 232), 1.6, 0)
 
 	local DonorSlotTitle = Instance.new("TextLabel")
 	DonorSlotTitle.Name = "DonorSlotTitle"
@@ -141,8 +148,8 @@ function MachineUIDonorPopover.Create(deps: {
 	DonorSlotTitle.TextScaled = true
 	DonorSlotTitle.TextXAlignment = Enum.TextXAlignment.Left
 	DonorSlotTitle.TextTruncate = Enum.TextTruncate.AtEnd
-	DonorSlotTitle.TextColor3 = GW2.TextPrimary
-	DonorSlotTitle.Text = "CORE — Visage / Cœur"
+	DonorSlotTitle.TextColor3 = COLORS.TextDark
+	DonorSlotTitle.Text = "CŒUR — Visage / Cœur"
 	DonorSlotTitle.ZIndex = 37
 	DonorSlotTitle.Parent = DonorHeader
 	addTextSizeConstraint(DonorSlotTitle, 11, 15)
@@ -156,7 +163,7 @@ function MachineUIDonorPopover.Create(deps: {
 	DonorSlotSub.TextScaled = true
 	DonorSlotSub.TextXAlignment = Enum.TextXAlignment.Left
 	DonorSlotSub.TextTruncate = Enum.TextTruncate.AtEnd
-	DonorSlotSub.TextColor3 = GW2.TextSecondary
+	DonorSlotSub.TextColor3 = COLORS.TextBody
 	DonorSlotSub.Text = "Choisis une espèce donneuse pour prévisualiser en 3D"
 	DonorSlotSub.ZIndex = 37
 	DonorSlotSub.Parent = DonorHeader
@@ -168,23 +175,23 @@ function MachineUIDonorPopover.Create(deps: {
 	DonorCloseBtn.AnchorPoint = Vector2.new(1, 0)
 	DonorCloseBtn.Position = UDim2.new(1, -12, 0, 12)
 	DonorCloseBtn.Size = UDim2.fromOffset(34, 34)
-	DonorCloseBtn.BackgroundColor3 = GW2.RedBg
+	DonorCloseBtn.BackgroundColor3 = Color3.fromRGB(255, 88, 94)
 	DonorCloseBtn.Font = Enum.Font.GothamBlack
 	DonorCloseBtn.TextSize = 16
-	DonorCloseBtn.TextColor3 = WHITE_TEXT
+	DonorCloseBtn.TextColor3 = COLORS.TextWhite
 	DonorCloseBtn.Text = "X"
 	DonorCloseBtn.ZIndex = 39
 	DonorCloseBtn.Parent = DonorPopoverPanel
-	applyButtonVariant(DonorCloseBtn, "RedClose")
+	PetSimMenuTheme.ApplyCloseButton(DonorCloseBtn, false)
 
 	local DonorListInset = Instance.new("Frame")
 	DonorListInset.Name = "DonorListInset"
-	DonorListInset.Position = UDim2.fromOffset(16, 64)
-	DonorListInset.Size = UDim2.new(1, -32, 1, -122)
-	DonorListInset.BackgroundColor3 = GW2.SlateDeep
+	DonorListInset.Position = UDim2.fromOffset(16, 62)
+	DonorListInset.Size = UDim2.new(1, -32, 1, -120)
+	DonorListInset.BackgroundColor3 = COLORS.InsetBg
 	DonorListInset.ZIndex = 36
 	DonorListInset.Parent = DonorPopoverPanel
-	Skin.ApplyInsetSkin(DonorListInset, { sliceScale = 0.42 })
+	PetSimMenuTheme.ApplyInsetTray(DonorListInset, { cornerRadius = 12, strokeThickness = 2.0 })
 
 	local DonorListContent = createPaddedContent(DonorListInset, 8, 8, 8, 8)
 
@@ -194,22 +201,25 @@ function MachineUIDonorPopover.Create(deps: {
 	DonorListScroll.BackgroundTransparency = 1
 	DonorListScroll.BorderSizePixel = 0
 	DonorListScroll.ScrollBarThickness = 4
-	DonorListScroll.ScrollBarImageColor3 = GW2.SteelMid
+	DonorListScroll.ScrollBarImageColor3 = COLORS.InsetBorder
 	DonorListScroll.AutomaticCanvasSize = Enum.AutomaticSize.None
 	DonorListScroll.CanvasSize = UDim2.fromOffset(0, 0)
 	DonorListScroll.ZIndex = 37
 	DonorListScroll.Parent = DonorListContent
 
-	-- Zone basse du pop-over : affiche l'impact chiffré exact de la sélection courante
+	-- Zone basse du pop-over : pilule claire crème-ciel affichant l'impact chiffré exact
 	local DonorPreviewFooter = Instance.new("Frame")
 	DonorPreviewFooter.Name = "DonorPreviewFooter"
 	DonorPreviewFooter.AnchorPoint = Vector2.new(0, 1)
 	DonorPreviewFooter.Position = UDim2.new(0, 16, 1, -12)
 	DonorPreviewFooter.Size = UDim2.new(1, -32, 0, 38)
-	DonorPreviewFooter.BackgroundColor3 = GW2.SlateDeep
+	DonorPreviewFooter.BackgroundColor3 = Color3.fromRGB(239, 247, 255)
+	DonorPreviewFooter.BackgroundTransparency = 0
+	DonorPreviewFooter.BorderSizePixel = 0
 	DonorPreviewFooter.ZIndex = 36
 	DonorPreviewFooter.Parent = DonorPopoverPanel
-	Skin.ApplyInsetSkin(DonorPreviewFooter, { sliceScale = 0.35 })
+	addCorner(DonorPreviewFooter, 10)
+	addStroke(DonorPreviewFooter, Color3.fromRGB(152, 194, 236), 2.0, 0)
 
 	local DonorPreviewFooterContent = createPaddedContent(DonorPreviewFooter, 3, 10, 3, 10)
 	local DonorPreviewFooterLabel = Instance.new("TextLabel")
@@ -220,7 +230,7 @@ function MachineUIDonorPopover.Create(deps: {
 	DonorPreviewFooterLabel.RichText = true
 	DonorPreviewFooterLabel.TextScaled = true
 	DonorPreviewFooterLabel.TextXAlignment = Enum.TextXAlignment.Center
-	DonorPreviewFooterLabel.TextColor3 = GW2.TextSecondary
+	DonorPreviewFooterLabel.TextColor3 = COLORS.TextDark
 	DonorPreviewFooterLabel.Text = "Sélectionne un donneur pour afficher le delta Avant → Après"
 	DonorPreviewFooterLabel.ZIndex = 37
 	DonorPreviewFooterLabel.Parent = DonorPreviewFooterContent
@@ -286,6 +296,7 @@ function MachineUIDonorPopover.Create(deps: {
 	type DonorItem = {
 		species: string,
 		title: string,
+		rarity: string,
 		isEquipped: boolean,
 		isHighlighted: boolean,
 		fromInventory: boolean,
@@ -324,32 +335,45 @@ function MachineUIDonorPopover.Create(deps: {
 		local rowBtn = Instance.new("TextButton")
 		rowBtn.Name = "VirtualDonorRow"
 		rowBtn.Size = UDim2.new(1, -6, 0, 54)
-		rowBtn.BackgroundColor3 = GW2.SlateCard
+		rowBtn.BackgroundColor3 = COLORS.CardTop
 		rowBtn.Text = ""
 		rowBtn.AutoButtonColor = false
 		rowBtn.ZIndex = 38
 		rowBtn.Parent = DonorListScroll
-		applySlotActive(rowBtn, false)
+		PetSimMenuTheme.ApplyCardStyle(rowBtn, { cornerRadius = 11 })
 		local rowContent = createPaddedContent(rowBtn, 4, 10, 4, 8)
+
+		local portraitBox = Instance.new("Frame")
+		portraitBox.Name = "PortraitBox"
+		portraitBox.AnchorPoint = Vector2.new(0, 0.5)
+		portraitBox.Position = UDim2.fromScale(0, 0.5)
+		portraitBox.Size = UDim2.fromOffset(42, 42)
+		portraitBox.BackgroundColor3 = Color3.fromRGB(218, 240, 255)
+		portraitBox.BackgroundTransparency = 0
+		portraitBox.BorderSizePixel = 0
+		portraitBox.ZIndex = 39
+		portraitBox.Parent = rowContent
+		addCorner(portraitBox, 9)
+		addStroke(portraitBox, Color3.fromRGB(142, 188, 232), 1.5, 0)
 
 		local img = Instance.new("ImageLabel")
 		img.BackgroundTransparency = 1
 		img.BorderSizePixel = 0
-		img.AnchorPoint = Vector2.new(0, 0.5)
-		img.Position = UDim2.fromScale(0, 0.5)
-		img.Size = UDim2.fromOffset(42, 42)
+		img.AnchorPoint = Vector2.new(0.5, 0.5)
+		img.Position = UDim2.fromScale(0.5, 0.5)
+		img.Size = UDim2.fromScale(0.88, 0.88)
 		img.ScaleType = Enum.ScaleType.Fit
-		img.ZIndex = 39
-		img.Parent = rowContent
+		img.ZIndex = 40
+		img.Parent = portraitBox
 
 		local fb = Instance.new("Frame")
-		fb.AnchorPoint = Vector2.new(0, 0.5)
-		fb.Position = UDim2.fromScale(0, 0.5)
-		fb.Size = UDim2.fromOffset(42, 42)
+		fb.AnchorPoint = Vector2.new(0.5, 0.5)
+		fb.Position = UDim2.fromScale(0.5, 0.5)
+		fb.Size = UDim2.fromScale(0.88, 0.88)
 		fb.BorderSizePixel = 0
 		fb.Visible = false
-		fb.ZIndex = 39
-		fb.Parent = rowContent
+		fb.ZIndex = 40
+		fb.Parent = portraitBox
 		addCorner(fb, 8)
 		addStroke(fb, Color3.fromRGB(240, 246, 255), 1.3, 0.25)
 
@@ -360,8 +384,8 @@ function MachineUIDonorPopover.Create(deps: {
 		fbTxt.Size = UDim2.fromScale(0.9, 0.72)
 		fbTxt.Font = Enum.Font.GothamBlack
 		fbTxt.TextScaled = true
-		fbTxt.TextColor3 = WHITE_TEXT
-		fbTxt.ZIndex = 40
+		fbTxt.TextColor3 = COLORS.TextWhite
+		fbTxt.ZIndex = 41
 		fbTxt.Parent = fb
 
 		local titleLbl = Instance.new("TextLabel")
@@ -372,7 +396,7 @@ function MachineUIDonorPopover.Create(deps: {
 		titleLbl.TextSize = 13
 		titleLbl.TextXAlignment = Enum.TextXAlignment.Left
 		titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
-		titleLbl.TextColor3 = GW2.TextPrimary
+		titleLbl.TextColor3 = COLORS.TextDark
 		titleLbl.ZIndex = 39
 		titleLbl.Parent = rowContent
 
@@ -385,7 +409,7 @@ function MachineUIDonorPopover.Create(deps: {
 		effectLbl.TextSize = 10
 		effectLbl.TextXAlignment = Enum.TextXAlignment.Left
 		effectLbl.TextTruncate = Enum.TextTruncate.AtEnd
-		effectLbl.TextColor3 = GW2.TextSecondary
+		effectLbl.TextColor3 = COLORS.TextBody
 		effectLbl.ZIndex = 39
 		effectLbl.Parent = rowContent
 
@@ -397,7 +421,7 @@ function MachineUIDonorPopover.Create(deps: {
 		statusLbl.Font = Enum.Font.GothamBlack
 		statusLbl.TextScaled = true
 		statusLbl.TextXAlignment = Enum.TextXAlignment.Right
-		statusLbl.TextColor3 = GW2.GoldText
+		statusLbl.TextColor3 = COLORS.OrangeText
 		statusLbl.ZIndex = 39
 		statusLbl.Parent = rowContent
 		addTextSizeConstraint(statusLbl, 9, 12)
@@ -443,13 +467,17 @@ function MachineUIDonorPopover.Create(deps: {
 		w.boundItem = item
 		w.btn.Name = (if item.fromInventory then "InvDonor_" else "Donor_") .. item.species
 		w.btn.Position = UDim2.fromOffset(0, item.yTop)
-		applySlotActive(w.btn, item.isHighlighted)
+		PetSimMenuTheme.ApplyCardStyle(w.btn, {
+			rarity = item.rarity,
+			isSelected = item.isHighlighted,
+			cornerRadius = 11,
+		})
 		stApi.bindMachinePortrait(item.species, w.img, w.fb, w.fbTxt)
 
 		w.titleLbl.TextColor3 = if item.isHighlighted
-			then GW2.TextOnGold
-			elseif item.fromInventory then GW2.CyanText
-			else GW2.TextPrimary
+			then COLORS.TextDark
+			elseif item.fromInventory then COLORS.CyanText
+			else COLORS.TextDark
 		w.titleLbl.Text = item.title
 
 		local deltaText = item.effectFallback
@@ -484,14 +512,14 @@ function MachineUIDonorPopover.Create(deps: {
 				end
 			end
 		end
-		w.effectLbl.TextColor3 = if item.isHighlighted then SUBTEXT_ON_GOLD else GW2.TextSecondary
+		w.effectLbl.TextColor3 = if item.isHighlighted then SUBTEXT_ON_GOLD else COLORS.TextBody
 		w.effectLbl.Text = deltaText
 
 		w.statusLbl.TextColor3 = if item.isHighlighted
-			then GW2.TextOnGold
-			elseif donorPopoverOrganParts < item.costParts then GW2.RedText
-			elseif item.fromInventory then GW2.GreenText
-			else GW2.GoldText
+			then COLORS.TextDark
+			elseif donorPopoverOrganParts < item.costParts then COLORS.RedText
+			elseif item.fromInventory then COLORS.GreenText
+			else COLORS.OrangeText
 		if item.isEquipped and not item.fromInventory then
 			w.statusLbl.Text = "✅ Équipé"
 		elseif item.isHighlighted and not item.isEquipped then
@@ -536,7 +564,7 @@ function MachineUIDonorPopover.Create(deps: {
 	panelTrove:Connect(DonorListScroll:GetPropertyChangedSignal("CanvasPosition"), renderVisibleDonors)
 	panelTrove:Connect(DonorListScroll:GetPropertyChangedSignal("AbsoluteSize"), renderVisibleDonors)
 
-	-- Remplit le Pop-over Sélecteur d'Espèce Donneuse virtualisé en charte sombre GW2
+	-- Remplit le Pop-over Sélecteur d'Espèce Donneuse virtualisé en thème Pet Sim 99
 	local function populateDonorPopover(state: any, preserveScroll: boolean?)
 		local cacheKey = tostring(stApi.getSelectedSeedKey() or "")
 			.. ":"
@@ -579,8 +607,7 @@ function MachineUIDonorPopover.Create(deps: {
 			parent = DonorOrganIconHost,
 		})
 
-		DonorSlotTitle.Text =
-			string.format("%s — %s (Actuel : %s)", spec.shortCode, tostring(activeInfo.label), eqName)
+		DonorSlotTitle.Text = string.format("%s — %s (Actuel : %s)", spec.frLabel, tostring(activeInfo.label), eqName)
 		DonorSlotSub.Text = string.format("Effet : %s • Choisis une espèce donneuse", tostring(activeInfo.effect))
 
 		local activeFooterSummary = ""
@@ -640,11 +667,17 @@ function MachineUIDonorPopover.Create(deps: {
 				local candDef = UIHelpers.getPlantDef(ctx.GameConfig, candSpecies)
 				local candName = if candDef and candDef.name then tostring(candDef.name) else candSpecies
 				local candTag = if candDef and candDef.shortTag then tostring(candDef.shortTag) else "PLANTE"
+				local candRarity = if candDef
+						and type(candDef.rarity) == "string"
+						and candDef.rarity ~= ""
+					then candDef.rarity
+					else "Commun"
 				local isEquipped = (candSpecies == currentEquipped)
 				local isPreview = (candSpecies == stApi.getPreviewCandidate()) and not stApi.getPreviewFromInventory()
 				table.insert(donorItems, {
 					species = candSpecies,
 					title = string.format("%s  [%s]", candName, candTag),
+					rarity = candRarity,
 					isEquipped = isEquipped,
 					isHighlighted = isPreview or isEquipped,
 					fromInventory = false,
@@ -683,9 +716,16 @@ function MachineUIDonorPopover.Create(deps: {
 					if matchedSlot then
 						local isInvPreview = (stApi.getPreviewCandidate() == targetSp)
 							and stApi.getPreviewFromInventory()
+						local invDef = UIHelpers.getPlantDef(ctx.GameConfig, targetSp)
+						local invRarity = if invDef
+								and type(invDef.rarity) == "string"
+								and invDef.rarity ~= ""
+							then invDef.rarity
+							else "Rare"
 						table.insert(donorItems, {
 							species = targetSp,
 							title = string.format("Stock Bio-Lab : %s (x%d)", getShortSpeciesName(targetSp), countNum),
+							rarity = invRarity,
 							isEquipped = false,
 							isHighlighted = isInvPreview,
 							fromInventory = true,
@@ -726,10 +766,10 @@ function MachineUIDonorPopover.Create(deps: {
 				local item = donorItems[idx]
 				if item then
 					w.statusLbl.TextColor3 = if item.isHighlighted
-						then GW2.TextOnGold
-						elseif donorPopoverOrganParts < item.costParts then GW2.RedText
-						elseif item.fromInventory then GW2.GreenText
-						else GW2.GoldText
+						then COLORS.TextDark
+						elseif donorPopoverOrganParts < item.costParts then COLORS.RedText
+						elseif item.fromInventory then COLORS.GreenText
+						else COLORS.OrangeText
 				end
 			end
 		end,

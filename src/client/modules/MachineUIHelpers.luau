@@ -8,14 +8,15 @@
 	    `MachineController`, `RadialSlotSpec`, `OrganSlotWidget`, `GeneRowWidget`)
 	    et les tables statiques du Labo 3D (`RADIAL_SLOT_SPECS`,
 	    `SHORT_SPECIES_NAMES`, `DEFAULT_ORGAN_INFO`).
-	  - Factorise les helpers UI & formatage génétique (`CreateHelpers(deps)`) :
-	    boutons/slots GW2, badges élément/rareté, connecteurs pointillés,
-	    portraits 3D, `resolveSeedMeta`, `previewGraftSafe`,
+	  - Factorise les helpers UI & formatage génétique (`CreateHelpers(deps)`)
+	    alignés sur le thème lumineux Pet Sim 99 (`PetSimMenuTheme`) :
+	    boutons 3D dodus, cartes arrondies, badges élément/rareté, connecteurs
+	    pointillés, portraits 3D, `resolveSeedMeta`, `previewGraftSafe`,
 	    `formatGraftComparisonRichText`, `evaluateSynergiesSafe`, `buildPreviewDiffText`.
 	================================================================================
 ]]
 
-local GW2Components = (require :: any)(script.Parent:WaitForChild("GW2Components"))
+local PetSimMenuTheme = (require :: any)(script.Parent:WaitForChild("PetSimMenuTheme"))
 
 export type ClientContext = {
 	LocalPlayer: Player,
@@ -86,9 +87,11 @@ export type GeneRowRef = {
 
 local MachineUIHelpers = {}
 
-MachineUIHelpers.WHITE_TEXT = GW2Components.WHITE_TEXT
+MachineUIHelpers.WHITE_TEXT = PetSimMenuTheme.Colors.TextWhite
 MachineUIHelpers.SUBTEXT_ON_GOLD = Color3.fromRGB(78, 48, 12)
-MachineUIHelpers.CONNECTOR_STEEL_BLUE = Color3.fromRGB(122, 166, 194)
+MachineUIHelpers.CONNECTOR_STEEL_BLUE = Color3.fromRGB(255, 255, 255)
+MachineUIHelpers.CONNECTOR_WHITE = Color3.fromRGB(255, 255, 255)
+MachineUIHelpers.CONNECTOR_GOLD = Color3.fromRGB(255, 214, 48)
 
 -- Disposition exacte des 6 emplacements radiaux (3 gauche + 3 droite, ardoise unifié / or actif)
 MachineUIHelpers.RADIAL_SLOT_SPECS = {
@@ -199,11 +202,11 @@ function MachineUIHelpers.AddTextSizeConstraint(
 	minSize: number,
 	maxSize: number
 ): UITextSizeConstraint
-	return GW2Components.AddTextConstraint(label, minSize, maxSize)
+	return PetSimMenuTheme.AddTextConstraint(label, minSize, maxSize)
 end
 
 function MachineUIHelpers.AddTextOutline(label: GuiObject, thickness: number?, color: Color3?): UIStroke
-	return GW2Components.AddTextStroke(label, color, thickness or 1.6, 0.15)
+	return PetSimMenuTheme.AddTextStroke(label, color, thickness or 1.8, 0.08)
 end
 
 -- Instancie le jeu complet de helpers liés au contexte courant de `MachineUI.Init`
@@ -212,7 +215,8 @@ function MachineUIHelpers.CreateHelpers(deps: {
 	UIHelpers: any,
 	Skin: any,
 	ThemeAssets: any,
-	GW2: any,
+	GW2: any?,
+	PetSim: any?,
 	addCorner: any,
 	addStroke: any,
 	addPadding: any,
@@ -223,37 +227,70 @@ function MachineUIHelpers.CreateHelpers(deps: {
 	local UIHelpers = deps.UIHelpers
 	local Skin = deps.Skin
 	local ThemeAssets = deps.ThemeAssets
-	local GW2 = deps.GW2
+	local PetSim = deps.PetSim or PetSimMenuTheme
 	local addCorner = deps.addCorner
 	local addStroke = deps.addStroke
 	local addPadding = deps.addPadding
 	local addTextSizeConstraint = MachineUIHelpers.AddTextSizeConstraint
 	local addTextOutline = MachineUIHelpers.AddTextOutline
 
-	-- Synchronise le contraste texte + contour du miroir `__UISkinText` selon la variante GW2
-	local function syncButtonTextContrast(btn: GuiObject, variant: string)
-		GW2Components.SyncButtonTextContrast(btn, variant, GW2)
-	end
+	-- Conservé par compatibilité interne (le thème Pet Sim gère le contraste via ApplyChunkyButton)
+	local function syncButtonTextContrast(_btn: GuiObject, _variant: string) end
 
-	-- Applique une variante de bouton GW2 (`Green`, `Slate`, `Gold`, `Red`, `Danger`, `RedClose`, `Muted`)
+	-- Applique une variante de bouton dodu Pet Sim (`Green`, `Gold`, `Cyan`, `Orange`, `Purple`, `Red`, `Slate`, `InactiveTab`, `Muted`)
 	local function applyButtonVariant(btn: GuiObject, variant: string, opts: { [string]: any }?)
-		if btn:GetAttribute("__MachineBtnVariant") == variant and opts == nil then
-			syncButtonTextContrast(btn, variant)
+		if not btn:IsA("TextButton") then
 			return
 		end
-		btn:SetAttribute("__MachineBtnVariant", variant)
-		Skin.ApplyButtonSkin(btn, variant, opts)
-		syncButtonTextContrast(btn, variant)
+		local mappedVariant = variant
+		if mappedVariant == "RedClose" or mappedVariant == "Danger" then
+			mappedVariant = "Red"
+		end
+
+		local cacheKey = mappedVariant
+		if opts then
+			cacheKey = mappedVariant
+				.. "|"
+				.. tostring(opts.cornerRadius or "")
+				.. "|"
+				.. tostring(opts.strokeThickness or "")
+		end
+		if btn:GetAttribute("__MachineBtnVariant") == cacheKey then
+			return
+		end
+		btn:SetAttribute("__MachineBtnVariant", cacheKey)
+
+		local chunkyOpts = if opts
+			then {
+				cornerRadius = opts.cornerRadius,
+				strokeThickness = opts.strokeThickness,
+				enableBounce = opts.enableBounce,
+				textColorOverride = opts.textColorOverride,
+				minTextSize = opts.minTextSize,
+				maxTextSize = opts.maxTextSize,
+			}
+			else nil
+		PetSim.ApplyChunkyButton(btn, mappedVariant, chunkyOpts)
 	end
 
-	-- Applique l'état actif (`Slot_GW2_Gold`) ou inactif (`Slot_GW2_Slate`) d'une case/carte
+	-- Applique le style carte lumineux Pet Sim (neutre crème/ciel ou sélectionné or chaud)
 	local function applySlotActive(target: GuiObject, isActive: boolean, opts: { [string]: any }?, stateTag: string?)
-		local key = (if isActive then "1" else "0") .. "|" .. (stateTag or "")
-		if target:GetAttribute("__MachineSlotState") == key and opts == nil then
+		local rarity = if opts and type(opts.rarity) == "string" then opts.rarity else ""
+		local key = (if isActive then "1" else "0") .. "|" .. rarity .. "|" .. (stateTag or "")
+		if target:GetAttribute("__MachineSlotState") == key and (not opts or opts.accentColor == nil) then
 			return
 		end
 		target:SetAttribute("__MachineSlotState", key)
-		Skin.ApplySlotSkin(target, isActive, opts)
+
+		PetSim.ApplyCardStyle(target, {
+			rarity = if rarity ~= "" then rarity else nil,
+			isSelected = isActive,
+			isMythic = if opts and opts.isMythic ~= nil then opts.isMythic else nil,
+			accentColor = if opts then opts.accentColor else nil,
+			cornerRadius = if opts and opts.cornerRadius then opts.cornerRadius else 12,
+			strokeThickness = if opts then opts.strokeThickness else nil,
+			showSparkles = if opts then opts.showSparkles else nil,
+		})
 	end
 
 	-- Crée un conteneur interne paddé afin que UIPadding/UIListLayout ne touchent jamais `__UISkinBg`
@@ -523,7 +560,7 @@ function MachineUIHelpers.CreateHelpers(deps: {
 		return nil
 	end
 
-	-- Formate un résumé comparatif RichText `Avant → Après` (vert positif #5AE87A, gris neutre, orange malus)
+	-- Formate un résumé comparatif RichText `Avant → Après` en encres foncées/saturées haute lisibilité sur fond clair
 	local function formatGraftComparisonRichText(
 		beforeStats: any,
 		afterStats: any,
@@ -533,9 +570,9 @@ function MachineUIHelpers.CreateHelpers(deps: {
 		if type(beforeStats) ~= "table" or type(afterStats) ~= "table" then
 			return ""
 		end
-		local posCol = if onGoldBg then "#0D5E24" else "#5AE87A"
-		local neuCol = if onGoldBg then "#4E300C" else "#C8D6E5"
-		local negCol = if onGoldBg then "#8C2D08" else "#FFA64D"
+		local posCol = if onGoldBg then "#0D5E24" else "#16862C"
+		local neuCol = if onGoldBg then "#4E300C" else "#15243A"
+		local negCol = if onGoldBg then "#9E1424" else "#C81E32"
 		local parts: { string } = {}
 
 		local bCanShoot = beforeStats.canShoot == true or (tonumber(beforeStats.damage) or 0) > 0
@@ -625,7 +662,7 @@ function MachineUIHelpers.CreateHelpers(deps: {
 		end
 
 		if type(recipeName) == "string" and recipeName ~= "" then
-			local recCol = if onGoldBg then "#3D2200" else "#FFD859"
+			local recCol = if onGoldBg then "#3D2200" else "#C46208"
 			table.insert(parts, string.format('<font color="%s">🌟 %s</font>', recCol, recipeName))
 		end
 
@@ -643,7 +680,7 @@ function MachineUIHelpers.CreateHelpers(deps: {
 			if type(syn) == "table" and syn.id then
 				aSynMap[tostring(syn.id)] = syn
 				if not bSynMap[tostring(syn.id)] then
-					local synCol = if onGoldBg then "#0D5E24" else "#FFD859"
+					local synCol = if onGoldBg then "#0D5E24" else "#0B66B2"
 					table.insert(
 						parts,
 						string.format(
@@ -701,9 +738,9 @@ function MachineUIHelpers.CreateHelpers(deps: {
 		if preview.isRandomRoll then
 			local cands = if typeof(preview.candidates) == "table" then table.concat(preview.candidates, ", ") else ""
 			if deps.getSelectedGeneSlot() == "Element" then
-				return string.format("✨ Actuel : %s\n🎲 Tirage : %s", tostring(preview.currentValue), cands)
+				return string.format("Actuel : %s\nTirage : %s", tostring(preview.currentValue), cands)
 			else
-				return string.format("👑 Actuel : %s\n🎲 Tirage : %s", tostring(preview.currentValue), cands)
+				return string.format("Actuel : %s\nTirage : %s", tostring(preview.currentValue), cands)
 			end
 		end
 

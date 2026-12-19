@@ -46,6 +46,7 @@ local JuiceConfig = (require :: any)(SharedFolder:WaitForChild("JuiceConfig"))
 local ConfigEconomyAndRetention = (require :: any)(SharedFolder:WaitForChild("ConfigEconomyAndRetention"))
 local AudioManager: any = (require :: any)(script.Parent:WaitForChild("AudioManager"))
 local GW2Components = (require :: any)(script.Parent:WaitForChild("GW2Components"))
+local PetSimMenuTheme: any = (require :: any)(script.Parent:WaitForChild("PetSimMenuTheme"))
 
 export type HotbarFilter = "All" | "Seeds" | "Hybrids" | "Tools"
 
@@ -517,7 +518,7 @@ local function applyLeftTileCandidatAChrome(
 	_UIThemeAssets: any,
 	isCompactMode: boolean,
 	isGoldTile: boolean,
-	isLaboTile: boolean
+	_isLaboTile: boolean
 )
 	local grad = btn:FindFirstChild("__CandidatATileGrad") :: UIGradient?
 	local corner = btn:FindFirstChild("__CandidatATileCorner") :: UICorner?
@@ -543,30 +544,15 @@ local function applyLeftTileCandidatAChrome(
 	end
 	if icon and icon:IsA("GuiObject") then
 		if isCompactMode then
-			if isLaboTile then
-				icon.Size = UDim2.fromOffset(36, 36)
-				icon.Position = UDim2.new(0.5, 0, 0, 2)
-			else
-				icon.Size = UDim2.fromOffset(40, 40)
-				icon.Position = UDim2.new(0.5, 0, 0, 4)
-			end
+			icon.Size = UDim2.fromOffset(40, 40)
+			icon.Position = UDim2.new(0.5, 0, 0, 4)
 		else
-			if isLaboTile then
-				icon.Size = UDim2.fromOffset(40, 40)
-				icon.Position = UDim2.new(0.5, 0, 0, 2)
-			else
-				icon.Size = UDim2.fromOffset(44, 44)
-				icon.Position = UDim2.new(0.5, 0, 0, 4)
-			end
+			icon.Size = UDim2.fromOffset(44, 44)
+			icon.Position = UDim2.new(0.5, 0, 0, 4)
 		end
 	end
-	if isLaboTile then
-		lbl.Position = UDim2.new(0.5, 0, 1, -13)
-		lbl.Size = UDim2.new(1, 10, 0, 16)
-	else
-		lbl.Position = UDim2.new(0.5, 0, 1, -3)
-		lbl.Size = UDim2.new(1, 10, 0, 17)
-	end
+	lbl.Position = UDim2.new(0.5, 0, 1, -3)
+	lbl.Size = UDim2.new(1, 10, 0, 17)
 	lbl.TextColor3 = if isGoldTile then Color3.fromRGB(255, 224, 92) else Color3.new(1, 1, 1)
 	outline.Enabled = true
 	outline.Thickness = 2.6
@@ -1477,27 +1463,16 @@ local function buildLeftAndMenuSection(
 
 	local MachineButton, MachineLabel, MachineLabelOutline = createLeftActionTile("MachineButton", 1, "Labo", "Labo")
 
-	-- Décalage vers le haut de l'icône (26×26 à Y=4) et du libellé pour mettre la barre Labo en valeur
-	do
-		local machineIcon = MachineButton:FindFirstChild("ActionIcon")
-		if machineIcon and machineIcon:IsA("GuiObject") then
-			machineIcon.Size = UDim2.fromOffset(26, 26)
-			machineIcon.Position = UDim2.new(0.5, 0, 0, 4)
-		end
-	end
-	MachineLabel.Position = UDim2.new(0.5, 0, 1, -15)
-	MachineLabel.Size = UDim2.new(1, -6, 0, 14)
-
 	local LaboProgressFill = Instance.new("Frame")
 	do
 		local LaboProgressTrack = Instance.new("Frame")
 		LaboProgressTrack.Name = "LaboProgressTrack"
-		LaboProgressTrack.AnchorPoint = Vector2.new(0.5, 1)
-		LaboProgressTrack.Position = UDim2.new(0.5, 0, 1, -5)
-		LaboProgressTrack.Size = UDim2.new(1, -12, 0, 6)
+		LaboProgressTrack.AnchorPoint = Vector2.new(0.5, 0)
+		LaboProgressTrack.Position = UDim2.new(0.5, 0, 1, 1)
+		LaboProgressTrack.Size = UDim2.new(1, -12, 0, 5)
 		LaboProgressTrack.BackgroundColor3 = Color3.fromRGB(13, 22, 34) -- #0D1622
 		LaboProgressTrack.BorderSizePixel = 0
-		LaboProgressTrack.ClipsDescendants = true
+		LaboProgressTrack.ClipsDescendants = false
 		LaboProgressTrack.ZIndex = 14
 		LaboProgressTrack.Parent = MachineButton
 		UIHelpers.addCorner(LaboProgressTrack, 3)
@@ -1756,7 +1731,7 @@ local function buildLeftAndMenuSection(
 	UIHelpers.addCorner(SettingsAttentionDot, 999)
 	UIHelpers.addStroke(SettingsAttentionDot, GW2.InkOutline, 1.5)
 
-	-- Tiroir vertical dépliable `Panel_GW2_Steel` (hauteur explicite bornée + scroll sur 800×360)
+	-- Tiroir vertical dépliable Pet Sim 99 (bouton `☰` parent reste flottant transparent v298)
 	local MenuDrawer = Instance.new("Frame")
 	MenuDrawer.Name = "MenuDrawer"
 	MenuDrawer.AnchorPoint = Vector2.new(1, 0)
@@ -1768,9 +1743,14 @@ local function buildLeftAndMenuSection(
 	MenuDrawer.ZIndex = 16
 	MenuDrawer.Parent = ScreenGui
 	rootTrove:Add(MenuDrawer)
-	UISkinHelper.ApplyPanelSkin(MenuDrawer, { sliceScale = 0.42 })
+	local MenuThemePalette = PetSimMenuTheme.GetPalette()
+	PetSimMenuTheme.ApplyPanelFrame(MenuDrawer, {
+		cornerRadius = 16,
+		strokeThickness = 3.0,
+		withShadow = false,
+	})
 
-	-- Conteneur interne défilant dédié au layout + padding afin que `__UISkinBg` couvre 100 % du tiroir
+	-- Conteneur interne défilant dédié au layout + padding
 	local MenuDrawerContent = Instance.new("ScrollingFrame")
 	MenuDrawerContent.Name = "Content"
 	MenuDrawerContent.BackgroundTransparency = 1
@@ -1781,7 +1761,7 @@ local function buildLeftAndMenuSection(
 	MenuDrawerContent.CanvasSize = UDim2.new(0, 0, 0, 0)
 	MenuDrawerContent.ScrollingDirection = Enum.ScrollingDirection.Y
 	MenuDrawerContent.ScrollBarThickness = 3
-	MenuDrawerContent.ScrollBarImageColor3 = GW2.SteelMid
+	MenuDrawerContent.ScrollBarImageColor3 = MenuThemePalette.InsetBorder
 	MenuDrawerContent.ZIndex = 17
 	MenuDrawerContent.Parent = MenuDrawer
 	UIHelpers.addPadding(MenuDrawerContent, 10, 10, 10, 10)
@@ -1824,23 +1804,40 @@ local function buildLeftAndMenuSection(
 		setMenuDrawerOpen(not menuState.isMenuDrawerOpen)
 	end)
 
-	-- Applique la variante ardoise mat / or actif / discret sur une ligne du tiroir
+	-- Applique la variante Pet Sim 99 lumineuse (`InactiveTab` / `Gold` / `Muted`) sur une ligne du tiroir
 	local function applyDrawerRowStyle(
 		btn: TextButton,
 		label: TextLabel,
 		outline: UIStroke,
 		variant: "Slate" | "Gold" | "Muted"
 	)
-		UISkinHelper.ApplyButtonSkin(btn, variant, { sliceScale = 0.35 })
 		if variant == "Gold" then
-			label.TextColor3 = GW2.TextOnGold
+			PetSimMenuTheme.ApplyChunkyButton(btn, "Gold", {
+				label = label,
+				cornerRadius = 10,
+				strokeThickness = 2.2,
+				enableBounce = true,
+			})
+			label.TextColor3 = MenuThemePalette.TextDark
 			outline.Enabled = false
 		elseif variant == "Muted" then
-			label.TextColor3 = GW2.TextMuted
-			outline.Enabled = false
-		else
-			label.TextColor3 = GW2.TextPrimary
+			PetSimMenuTheme.ApplyChunkyButton(btn, "Muted", {
+				label = label,
+				cornerRadius = 10,
+				strokeThickness = 1.8,
+				enableBounce = false,
+			})
+			label.TextColor3 = MenuThemePalette.TextWhite
 			outline.Enabled = true
+		else
+			PetSimMenuTheme.ApplyChunkyButton(btn, "InactiveTab", {
+				label = label,
+				cornerRadius = 10,
+				strokeThickness = 2.0,
+				enableBounce = true,
+			})
+			label.TextColor3 = MenuThemePalette.TextDark
+			outline.Enabled = false
 		end
 	end
 

@@ -39,6 +39,7 @@ local ScriptModules = script.Parent
 local DefaultUISkinHelper = (require :: any)(ScriptModules:WaitForChild("UISkinHelper"))
 local GW2Components = (require :: any)(ScriptModules:WaitForChild("GW2Components"))
 local OrganViewportPreview = (require :: any)(ScriptModules:WaitForChild("OrganViewportPreview"))
+local PetSimMenuTheme: any = (require :: any)(ScriptModules:WaitForChild("PetSimMenuTheme"))
 local AudioManager = (require :: any)(ScriptModules:WaitForChild("AudioManager"))
 
 local CodexUI = {}
@@ -434,7 +435,15 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	local UIHelpers = ctx.UIHelpers
 	local UISkinHelper = ctx.UISkinHelper or DefaultUISkinHelper
 	local UIThemeAssets = ctx.UIThemeAssets or DefaultUIThemeAssets
+	local ThemePalette = PetSimMenuTheme.GetPalette()
 	local GW2: GW2Palette = GW2Components.GetPalette(UIThemeAssets)
+	local _ = GW2
+	local _ = SLOT_SLATE_TINT
+	local _ = GOLD_CARD_BODY_INK
+	local _ = GOLD_CARD_BADGE_INK
+	local _ = GOLD_CARD_GREEN_INK
+	local _ = GOLD_CARD_CYAN_INK
+	local _ = COLOR_GREEN_STROKE
 	local PLANT_TIPS = UIHelpers.PLANT_TIPS
 	local ZOMBIE_MUTATION_COUNTERS = UIHelpers.ZOMBIE_MUTATION_COUNTERS
 	local ELEMENT_CODEX_INFO = UIHelpers.ELEMENT_CODEX_INFO
@@ -448,7 +457,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	local isSmallViewport = false
 
 	local function addTextStroke(label: TextLabel, color: Color3, thickness: number, transparency: number): UIStroke
-		return GW2Components.AddTextStroke(label, color, thickness, transparency)
+		return PetSimMenuTheme.AddTextStroke(label, color, thickness, transparency)
 	end
 
 	local function attachButtonLabel(
@@ -458,28 +467,43 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 		maxSize: number,
 		zIndex: number
 	): (TextLabel, UIStroke)
-		return GW2Components.AttachButtonLabel(btn, text, minSize, maxSize, zIndex, GW2)
+		btn.Text = ""
+		local lbl = Instance.new("TextLabel")
+		lbl.Name = "ButtonLabel"
+		lbl.BackgroundTransparency = 1
+		lbl.BorderSizePixel = 0
+		lbl.AnchorPoint = Vector2.new(0.5, 0.5)
+		lbl.Position = UDim2.fromScale(0.5, 0.5)
+		lbl.Size = UDim2.fromScale(0.90, 0.74)
+		lbl.Font = Enum.Font.GothamBlack
+		lbl.TextScaled = true
+		lbl.TextColor3 = ThemePalette.TextDark
+		lbl.Text = text
+		lbl.Active = false
+		lbl.Selectable = false
+		lbl.ZIndex = zIndex
+		lbl.Parent = btn
+		PetSimMenuTheme.AddTextConstraint(lbl, minSize, maxSize)
+		local stroke = PetSimMenuTheme.AddTextStroke(lbl, ThemePalette.InkBorder, 1.8, 0.08)
+		stroke.Enabled = false
+		return lbl, stroke
 	end
 
 	-- ========================================================================
-	-- SECTION 1 : CADRE PRINCIPAL GW2 ACIER-MENTHE RIVETÉ (`Panel_GW2_Steel`)
+	-- SECTION 1 : CADRE PRINCIPAL PET SIMULATOR 99 (Crème lumineux + contour net)
 	-- ========================================================================
 	local CodexPanel = Instance.new("Frame")
 	CodexPanel.Name = "CodexPanel"
 	CodexPanel.AnchorPoint = Vector2.new(0.5, 0.5)
 	CodexPanel.Position = UDim2.fromScale(0.5, 0.5)
 	CodexPanel.Size = UDim2.fromScale(0.84, 0.80)
-	CodexPanel.BackgroundColor3 = GW2.SlatePanel
+	CodexPanel.BackgroundColor3 = ThemePalette.WindowTop
 	CodexPanel.BackgroundTransparency = 0
 	CodexPanel.ClipsDescendants = false
 	CodexPanel.Visible = false
 	CodexPanel.ZIndex = 20
 	CodexPanel.Parent = ctx.ScreenGui
-	UISkinHelper.ApplyPanelSkin(CodexPanel, { sliceScale = 0.50 })
-
-	if type(UISkinHelper.AttachCornerLeaves) == "function" then
-		UISkinHelper.AttachCornerLeaves(CodexPanel)
-	end
+	PetSimMenuTheme.ApplyPanelFrame(CodexPanel, { isCompact = false, cornerRadius = 18, strokeThickness = 3.5 })
 
 	local CodexSizeConstraint = Instance.new("UISizeConstraint")
 	CodexSizeConstraint.MaxSize = Vector2.new(920, 610)
@@ -487,17 +511,16 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	CodexSizeConstraint.Parent = CodexPanel
 
 	-- ========================================================================
-	-- SECTION 2 : RUBAN TITRE `Header_GW2_Slate` & BOUTON `X` ENCASTRÉ
+	-- SECTION 2 : RUBAN TITRE BOMBÉ « PURPLE » & BOUTON `X` ENCASTRÉ
 	-- ========================================================================
 	local CodexHeader = Instance.new("Frame")
 	CodexHeader.Name = "CodexHeader"
 	CodexHeader.AnchorPoint = Vector2.new(0.5, 0)
 	CodexHeader.Position = UDim2.new(0.5, 0, 0, -6)
 	CodexHeader.Size = UDim2.new(0.42, 0, 0, 48)
-	CodexHeader.BackgroundColor3 = GW2.SlatePanel
+	CodexHeader.BackgroundColor3 = ThemePalette.WindowTop
 	CodexHeader.ZIndex = 24
 	CodexHeader.Parent = CodexPanel
-	UISkinHelper.ApplyHeaderSkin(CodexHeader)
 
 	local HeaderSizeConstraint = Instance.new("UISizeConstraint")
 	HeaderSizeConstraint.MinSize = Vector2.new(140, 24)
@@ -513,30 +536,26 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	CodexTitle.Font = Enum.Font.GothamBlack
 	CodexTitle.TextScaled = true
 	CodexTitle.TextXAlignment = Enum.TextXAlignment.Center
-	CodexTitle.TextColor3 = GW2.TextPrimary
+	CodexTitle.TextColor3 = ThemePalette.TextWhite
 	CodexTitle.Text = "CODEX"
-	CodexTitle.ZIndex = 25
+	CodexTitle.ZIndex = 26
 	CodexTitle.Parent = CodexHeader
-	addTextStroke(CodexTitle, GW2.InkOutline, 2.2, 0.12)
 
-	local CodexTitleConstraint = Instance.new("UITextSizeConstraint")
-	CodexTitleConstraint.MinTextSize = 12
-	CodexTitleConstraint.MaxTextSize = 23
-	CodexTitleConstraint.Parent = CodexTitle
+	PetSimMenuTheme.ApplyHeaderRibbon(CodexHeader, CodexTitle, "Purple", {
+		isCompact = false,
+		attachLeaves = true,
+		minTextSize = 12,
+		maxTextSize = 23,
+	})
 
 	local CodexCloseBtn = Instance.new("TextButton")
 	CodexCloseBtn.Name = "CodexCloseBtn"
 	CodexCloseBtn.AnchorPoint = Vector2.new(1, 0)
 	CodexCloseBtn.Position = UDim2.new(1, -14, 0, 12)
 	CodexCloseBtn.Size = UDim2.fromOffset(38, 38)
-	CodexCloseBtn.BackgroundColor3 = GW2.RedBg
-	CodexCloseBtn.Font = Enum.Font.GothamBlack
-	CodexCloseBtn.TextSize = 18
-	CodexCloseBtn.TextColor3 = GW2.TextPrimary
-	CodexCloseBtn.Text = "X"
 	CodexCloseBtn.ZIndex = 26
 	CodexCloseBtn.Parent = CodexPanel
-	UISkinHelper.ApplyButtonSkin(CodexCloseBtn, "RedClose")
+	PetSimMenuTheme.ApplyCloseButton(CodexCloseBtn, false)
 
 	panelTrove:Connect(CodexCloseBtn.MouseButton1Click, function()
 		AudioManager.PlayUI("Close")
@@ -544,16 +563,16 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	end)
 
 	-- ========================================================================
-	-- SECTION 3 : BLOC PROGRESSION COLLECTION (`ApplyInsetSkin`)
+	-- SECTION 3 : BLOC PROGRESSION COLLECTION (Pet Sim 99 pastel)
 	-- ========================================================================
 	local CodexProgressBar = Instance.new("Frame")
 	CodexProgressBar.Name = "CodexProgressBar"
 	CodexProgressBar.Position = UDim2.fromOffset(20, 50)
 	CodexProgressBar.Size = UDim2.new(1, -40, 0, 68)
-	CodexProgressBar.BackgroundColor3 = GW2.SlateDeep
+	CodexProgressBar.BackgroundColor3 = ThemePalette.InsetBg
 	CodexProgressBar.ZIndex = 21
 	CodexProgressBar.Parent = CodexPanel
-	UISkinHelper.ApplyInsetSkin(CodexProgressBar)
+	PetSimMenuTheme.ApplyInsetTray(CodexProgressBar, { cornerRadius = 14, strokeThickness = 2.2 })
 
 	local ProgressContent = Instance.new("Frame")
 	ProgressContent.Name = "Content"
@@ -572,7 +591,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	ProgressLabel.TextSize = 12
 	ProgressLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	ProgressLabel.TextXAlignment = Enum.TextXAlignment.Left
-	ProgressLabel.TextColor3 = GW2.TextPrimary
+	ProgressLabel.TextColor3 = ThemePalette.TextDark
 	ProgressLabel.Text = "Collection : 0/0 (0%) • Bonus passif : +0% gains"
 	ProgressLabel.ZIndex = 23
 	ProgressLabel.Parent = ProgressContent
@@ -582,14 +601,17 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	EquipGrandTitleBtn.AnchorPoint = Vector2.new(1, 0)
 	EquipGrandTitleBtn.Position = UDim2.new(1, 0, 0, -2)
 	EquipGrandTitleBtn.Size = UDim2.fromOffset(146, 20)
-	EquipGrandTitleBtn.BackgroundColor3 = GW2.GoldBg
 	EquipGrandTitleBtn.Visible = false
 	EquipGrandTitleBtn.ZIndex = 24
 	EquipGrandTitleBtn.Parent = ProgressContent
-	local EquipGrandLabel, EquipGrandStroke = attachButtonLabel(EquipGrandTitleBtn, "👑 Grand Botaniste", 9, 11, 25)
-	EquipGrandLabel.TextColor3 = GW2.TextOnGold
+	local EquipGrandLabel, EquipGrandStroke = attachButtonLabel(EquipGrandTitleBtn, "👑 Grand Botaniste", 9, 11, 27)
+	PetSimMenuTheme.ApplyChunkyButton(EquipGrandTitleBtn, "Gold", {
+		label = EquipGrandLabel,
+		cornerRadius = 8,
+		strokeThickness = 2.0,
+		enableBounce = true,
+	})
 	EquipGrandStroke.Enabled = false
-	UISkinHelper.ApplyButtonSkin(EquipGrandTitleBtn, "Gold")
 
 	panelTrove:Connect(EquipGrandTitleBtn.MouseButton1Click, function()
 		local fallbackTotal = computeFallbackTotalEntries(ctx.GameConfig, ctx.GeneticsSystem)
@@ -607,33 +629,33 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	ProgressTrack.Name = "ProgressTrack"
 	ProgressTrack.Position = UDim2.fromOffset(0, 21)
 	ProgressTrack.Size = UDim2.new(1, 0, 0, 10)
-	ProgressTrack.BackgroundColor3 = GW2.SlateDeep
+	ProgressTrack.BackgroundColor3 = ThemePalette.WindowBottom
 	ProgressTrack.BorderSizePixel = 0
 	ProgressTrack.ClipsDescendants = true
 	ProgressTrack.ZIndex = 23
 	ProgressTrack.Parent = ProgressContent
-	addCorner(ProgressTrack, 5)
-	addStroke(ProgressTrack, GW2.SteelDark, 1.2, 0.15)
+	addCorner(ProgressTrack, 6)
+	addStroke(ProgressTrack, ThemePalette.InsetBorder, 1.6, 0)
 
 	local ProgressFill = Instance.new("Frame")
 	ProgressFill.Name = "ProgressFill"
 	ProgressFill.Size = UDim2.fromScale(0, 1)
-	ProgressFill.BackgroundColor3 = GW2.GreenBg
+	ProgressFill.BackgroundColor3 = ThemePalette.GreenAccent
 	ProgressFill.BorderSizePixel = 0
 	ProgressFill.ZIndex = 24
 	ProgressFill.Parent = ProgressTrack
-	addCorner(ProgressFill, 5)
+	addCorner(ProgressFill, 6)
 
 	local MilestonesLabel = Instance.new("TextLabel")
 	MilestonesLabel.Name = "MilestonesLabel"
 	MilestonesLabel.BackgroundTransparency = 1
 	MilestonesLabel.Position = UDim2.fromOffset(0, 35)
 	MilestonesLabel.Size = UDim2.new(1, 0, 0, 16)
-	MilestonesLabel.Font = Enum.Font.GothamMedium
+	MilestonesLabel.Font = Enum.Font.GothamBold
 	MilestonesLabel.TextSize = 10
 	MilestonesLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	MilestonesLabel.TextXAlignment = Enum.TextXAlignment.Left
-	MilestonesLabel.TextColor3 = GW2.TextSecondary
+	MilestonesLabel.TextColor3 = ThemePalette.TextBody
 	MilestonesLabel.Text = "Paliers : 25% (+3%) • 50% (+5%) • 75% (+10%) • 100% (+15%)"
 	MilestonesLabel.ZIndex = 23
 	MilestonesLabel.Parent = ProgressContent
@@ -673,7 +695,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 		btn.ZIndex = 22
 		btn.Parent = CodexTabsBar
 
-		local lbl, stroke = attachButtonLabel(btn, text, 8, 12, 23)
+		local lbl, stroke = attachButtonLabel(btn, text, 8, 12, 25)
 		return {
 			key = key,
 			btn = btn,
@@ -692,16 +714,16 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	local ALL_TABS: { TabWidget } = { TabPlants, TabHerbs, TabZombies, TabSynergies, TabRecipes, TabGenes, TabThemes }
 
 	-- ========================================================================
-	-- SECTION 5 : CUVE ENCASTRÉE `ApplyInsetSkin` & LISTE VIRTUALISÉE + DÉTAIL 3D
+	-- SECTION 5 : CUVE ENCASTRÉE PASTEL & LISTE VIRTUALISÉE + DÉTAIL 3D
 	-- ========================================================================
 	local CodexScrollTray = Instance.new("Frame")
 	CodexScrollTray.Name = "CodexScrollTray"
 	CodexScrollTray.Position = UDim2.fromOffset(20, 166)
 	CodexScrollTray.Size = UDim2.new(1, -40, 1, -182)
-	CodexScrollTray.BackgroundColor3 = GW2.SlateDeep
+	CodexScrollTray.BackgroundColor3 = ThemePalette.InsetBg
 	CodexScrollTray.ZIndex = 21
 	CodexScrollTray.Parent = CodexPanel
-	UISkinHelper.ApplyInsetSkin(CodexScrollTray)
+	PetSimMenuTheme.ApplyInsetTray(CodexScrollTray, { cornerRadius = 14, strokeThickness = 2.2 })
 
 	local CodexScroll = Instance.new("ScrollingFrame")
 	CodexScroll.Name = "CodexScroll"
@@ -710,7 +732,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	CodexScroll.BackgroundTransparency = 1
 	CodexScroll.BorderSizePixel = 0
 	CodexScroll.ScrollBarThickness = 6
-	CodexScroll.ScrollBarImageColor3 = GW2.SteelMid
+	CodexScroll.ScrollBarImageColor3 = ThemePalette.InsetBorder
 	CodexScroll.AutomaticCanvasSize = Enum.AutomaticSize.None
 	CodexScroll.CanvasSize = UDim2.fromOffset(0, 0)
 	CodexScroll.ZIndex = 22
@@ -723,13 +745,13 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	CodexPlantDetailView.Name = "CodexPlantDetailView"
 	CodexPlantDetailView.Position = UDim2.fromOffset(6, 6)
 	CodexPlantDetailView.Size = UDim2.new(1, -12, 1, -12)
-	CodexPlantDetailView.BackgroundColor3 = GW2.SlateDeep
+	CodexPlantDetailView.BackgroundColor3 = ThemePalette.InsetBg
 	CodexPlantDetailView.BackgroundTransparency = 0
 	CodexPlantDetailView.BorderSizePixel = 0
 	CodexPlantDetailView.Visible = false
 	CodexPlantDetailView.ZIndex = 30
 	CodexPlantDetailView.Parent = CodexScrollTray
-	addCorner(CodexPlantDetailView, 8)
+	addCorner(CodexPlantDetailView, 12)
 
 	local DetailHeaderBar = Instance.new("Frame")
 	DetailHeaderBar.Name = "DetailHeaderBar"
@@ -743,13 +765,16 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	BackToPlantsBtn.Name = "BackToPlantsBtn"
 	BackToPlantsBtn.Position = UDim2.fromOffset(2, 2)
 	BackToPlantsBtn.Size = UDim2.fromOffset(88, 28)
-	BackToPlantsBtn.BackgroundColor3 = GW2.SlateCard
 	BackToPlantsBtn.AutoButtonColor = false
 	BackToPlantsBtn.ZIndex = 32
 	BackToPlantsBtn.Parent = DetailHeaderBar
-	local backBtnLbl = attachButtonLabel(BackToPlantsBtn, "← Retour", 9, 12, 33)
-	backBtnLbl.TextColor3 = GW2.TextPrimary
-	UISkinHelper.ApplyButtonSkin(BackToPlantsBtn, "Slate", { sliceScale = 0.28 })
+	local backBtnLbl = attachButtonLabel(BackToPlantsBtn, "← Retour", 9, 12, 35)
+	PetSimMenuTheme.ApplyChunkyButton(BackToPlantsBtn, "InactiveTab", {
+		label = backBtnLbl,
+		cornerRadius = 9,
+		strokeThickness = 2.0,
+		enableBounce = true,
+	})
 
 	local DetailTitleLabel = Instance.new("TextLabel")
 	DetailTitleLabel.Name = "DetailTitleLabel"
@@ -760,7 +785,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	DetailTitleLabel.TextScaled = true
 	DetailTitleLabel.TextXAlignment = Enum.TextXAlignment.Left
 	DetailTitleLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	DetailTitleLabel.TextColor3 = GW2.TextPrimary
+	DetailTitleLabel.TextColor3 = ThemePalette.TextDark
 	DetailTitleLabel.Text = ""
 	DetailTitleLabel.ZIndex = 32
 	DetailTitleLabel.Parent = DetailHeaderBar
@@ -774,24 +799,32 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	DetailExplodeBtn.AnchorPoint = Vector2.new(1, 0)
 	DetailExplodeBtn.Position = UDim2.new(1, -50, 0, 2)
 	DetailExplodeBtn.Size = UDim2.fromOffset(96, 28)
-	DetailExplodeBtn.BackgroundColor3 = GW2.SlateCard
 	DetailExplodeBtn.AutoButtonColor = false
 	DetailExplodeBtn.ZIndex = 32
 	DetailExplodeBtn.Parent = DetailHeaderBar
-	local detailExplodeLbl, detailExplodeStroke = attachButtonLabel(DetailExplodeBtn, "🧩 Éclater", 9, 12, 33)
-	UISkinHelper.ApplyButtonSkin(DetailExplodeBtn, "Slate", { sliceScale = 0.28 })
+	local detailExplodeLbl, detailExplodeStroke = attachButtonLabel(DetailExplodeBtn, "🧩 Éclater", 9, 12, 35)
+	PetSimMenuTheme.ApplyChunkyButton(DetailExplodeBtn, "InactiveTab", {
+		label = detailExplodeLbl,
+		cornerRadius = 9,
+		strokeThickness = 2.0,
+		enableBounce = true,
+	})
 
 	local DetailSpinBtn = Instance.new("TextButton")
 	DetailSpinBtn.Name = "DetailSpinBtn"
 	DetailSpinBtn.AnchorPoint = Vector2.new(1, 0)
 	DetailSpinBtn.Position = UDim2.new(1, -2, 0, 2)
 	DetailSpinBtn.Size = UDim2.fromOffset(44, 28)
-	DetailSpinBtn.BackgroundColor3 = GW2.SlateCard
 	DetailSpinBtn.AutoButtonColor = false
 	DetailSpinBtn.ZIndex = 32
 	DetailSpinBtn.Parent = DetailHeaderBar
-	local _detailSpinLbl = attachButtonLabel(DetailSpinBtn, "360°", 9, 11, 33)
-	UISkinHelper.ApplyButtonSkin(DetailSpinBtn, "Slate", { sliceScale = 0.28 })
+	local detailSpinLbl = attachButtonLabel(DetailSpinBtn, "360°", 9, 11, 35)
+	PetSimMenuTheme.ApplyChunkyButton(DetailSpinBtn, "Cyan", {
+		label = detailSpinLbl,
+		cornerRadius = 9,
+		strokeThickness = 2.0,
+		enableBounce = true,
+	})
 
 	local DetailBodyRow = Instance.new("Frame")
 	DetailBodyRow.Name = "DetailBodyRow"
@@ -805,33 +838,30 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	DetailViewportHost.Name = "DetailViewportHost"
 	DetailViewportHost.Position = UDim2.fromScale(0, 0)
 	DetailViewportHost.Size = UDim2.new(0.46, -4, 1, 0)
-	DetailViewportHost.BackgroundColor3 = Color3.fromRGB(16, 22, 34)
+	DetailViewportHost.BackgroundColor3 = ThemePalette.SkyTop
 	DetailViewportHost.BorderSizePixel = 0
+	DetailViewportHost.ClipsDescendants = true
 	DetailViewportHost.ZIndex = 32
 	DetailViewportHost.Parent = DetailBodyRow
-	addCorner(DetailViewportHost, 10)
-	addStroke(DetailViewportHost, GW2.SteelDark, 1.5, 0.1)
+	addCorner(DetailViewportHost, 12)
+	addStroke(DetailViewportHost, ThemePalette.CyanPillBorder, 2.4, 0)
 
-	if typeof(UISkinHelper.AttachSunburst) == "function" then
-		UISkinHelper.AttachSunburst(DetailViewportHost, {
-			name = "DetailSunburst",
-			transparency = 0.24,
-			zIndex = 32,
-			color = Color3.fromRGB(145, 205, 255),
-		})
-	end
+	PetSimMenuTheme.AttachSkySunburst(DetailViewportHost, {
+		name = "DetailSkyBackdrop",
+		zIndex = 32,
+		cornerRadius = 12,
+	})
 
 	local DetailInfoCard = Instance.new("Frame")
 	DetailInfoCard.Name = "DetailInfoCard"
 	DetailInfoCard.AnchorPoint = Vector2.new(1, 0)
 	DetailInfoCard.Position = UDim2.fromScale(1, 0)
 	DetailInfoCard.Size = UDim2.new(0.54, -4, 1, 0)
-	DetailInfoCard.BackgroundColor3 = GW2.SlateCard
+	DetailInfoCard.BackgroundColor3 = ThemePalette.CardTop
 	DetailInfoCard.BorderSizePixel = 0
 	DetailInfoCard.ZIndex = 32
 	DetailInfoCard.Parent = DetailBodyRow
-	addCorner(DetailInfoCard, 10)
-	addStroke(DetailInfoCard, GW2.SteelDark, 1.4, 0.15)
+	PetSimMenuTheme.ApplyCardStyle(DetailInfoCard, { cornerRadius = 12, strokeThickness = 2.2 })
 
 	local DetailInfoScroll = Instance.new("ScrollingFrame")
 	DetailInfoScroll.Name = "DetailInfoScroll"
@@ -840,7 +870,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	DetailInfoScroll.BackgroundTransparency = 1
 	DetailInfoScroll.BorderSizePixel = 0
 	DetailInfoScroll.ScrollBarThickness = 4
-	DetailInfoScroll.ScrollBarImageColor3 = GW2.SteelMid
+	DetailInfoScroll.ScrollBarImageColor3 = ThemePalette.InsetBorder
 	DetailInfoScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	DetailInfoScroll.CanvasSize = UDim2.fromOffset(0, 0)
 	DetailInfoScroll.ZIndex = 33
@@ -860,7 +890,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	DetailBadgeLabel.TextSize = 12
 	DetailBadgeLabel.TextWrapped = true
 	DetailBadgeLabel.TextXAlignment = Enum.TextXAlignment.Left
-	DetailBadgeLabel.TextColor3 = GW2.GoldText
+	DetailBadgeLabel.TextColor3 = ThemePalette.OrangeText
 	DetailBadgeLabel.ZIndex = 34
 	DetailBadgeLabel.Parent = DetailInfoScroll
 
@@ -873,7 +903,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	DetailDescLabel.TextSize = 12
 	DetailDescLabel.TextWrapped = true
 	DetailDescLabel.TextXAlignment = Enum.TextXAlignment.Left
-	DetailDescLabel.TextColor3 = GW2.TextSecondary
+	DetailDescLabel.TextColor3 = ThemePalette.TextBody
 	DetailDescLabel.ZIndex = 34
 	DetailDescLabel.Parent = DetailInfoScroll
 
@@ -886,7 +916,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	DetailStatsLabel.TextSize = 11
 	DetailStatsLabel.TextWrapped = true
 	DetailStatsLabel.TextXAlignment = Enum.TextXAlignment.Left
-	DetailStatsLabel.TextColor3 = GW2.GreenText
+	DetailStatsLabel.TextColor3 = ThemePalette.GreenText
 	DetailStatsLabel.ZIndex = 34
 	DetailStatsLabel.Parent = DetailInfoScroll
 
@@ -899,7 +929,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	DetailOrgansLabel.TextSize = 11
 	DetailOrgansLabel.TextWrapped = true
 	DetailOrgansLabel.TextXAlignment = Enum.TextXAlignment.Left
-	DetailOrgansLabel.TextColor3 = GW2.GoldText
+	DetailOrgansLabel.TextColor3 = ThemePalette.OrangeText
 	DetailOrgansLabel.ZIndex = 34
 	DetailOrgansLabel.Parent = DetailInfoScroll
 
@@ -908,11 +938,11 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	DetailTipLabel.BackgroundTransparency = 1
 	DetailTipLabel.Size = UDim2.fromScale(1, 0)
 	DetailTipLabel.AutomaticSize = Enum.AutomaticSize.Y
-	DetailTipLabel.Font = Enum.Font.GothamMedium
+	DetailTipLabel.Font = Enum.Font.GothamBold
 	DetailTipLabel.TextSize = 11
 	DetailTipLabel.TextWrapped = true
 	DetailTipLabel.TextXAlignment = Enum.TextXAlignment.Left
-	DetailTipLabel.TextColor3 = GW2.CyanText
+	DetailTipLabel.TextColor3 = ThemePalette.CyanText
 	DetailTipLabel.ZIndex = 34
 	DetailTipLabel.Parent = DetailInfoScroll
 
@@ -921,11 +951,13 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 
 	-- Utilitaire pour synchroniser le style bouton 360°
 	local function applyButtonVariantOrResetSpin(btn: TextButton, enabled: boolean)
-		local lbl = btn:FindFirstChild("ButtonLabel")
-		if lbl and lbl:IsA("TextLabel") then
-			lbl.TextColor3 = if enabled then GW2.TextPrimary else GW2.TextMuted
-		end
-		UISkinHelper.ApplyButtonSkin(btn, if enabled then "Slate" else "Muted", { sliceScale = 0.28 })
+		local lbl = btn:FindFirstChild("ButtonLabel") :: TextLabel?
+		PetSimMenuTheme.ApplyChunkyButton(btn, if enabled then "Cyan" else "InactiveTab", {
+			label = lbl,
+			cornerRadius = 9,
+			strokeThickness = 2.0,
+			enableBounce = true,
+		})
 	end
 
 	local function syncDetailExplodeBtn()
@@ -933,24 +965,25 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 			and typeof(detailPreview.IsExploded) == "function"
 			and detailPreview.IsExploded()
 		detailExplodeLbl.Text = if isExp then "🧩 Assembler" else "🧩 Éclater"
-		if isExp then
-			detailExplodeLbl.TextColor3 = GW2.TextOnGold
-			detailExplodeStroke.Enabled = false
-			UISkinHelper.ApplyButtonSkin(DetailExplodeBtn, "Gold", { sliceScale = 0.28 })
-		else
-			detailExplodeLbl.TextColor3 = GW2.TextPrimary
-			detailExplodeStroke.Enabled = true
-			UISkinHelper.ApplyButtonSkin(DetailExplodeBtn, "Slate", { sliceScale = 0.28 })
-		end
+		PetSimMenuTheme.ApplyChunkyButton(DetailExplodeBtn, if isExp then "Gold" else "InactiveTab", {
+			label = detailExplodeLbl,
+			cornerRadius = 9,
+			strokeThickness = 2.0,
+			enableBounce = true,
+		})
+		detailExplodeStroke.Enabled = false
 	end
 
 	local function ensureDetailPreview(): any
 		if detailPreview and (typeof(detailPreview.IsDestroyed) ~= "function" or not detailPreview.IsDestroyed()) then
 			detailPreview.SetParent(DetailViewportHost)
+			if typeof(detailPreview.SetStyle) == "function" then
+				detailPreview.SetStyle(PetSimMenuTheme.GetViewportStyleOptions())
+			end
 			detailPreview.SetVisible(true)
 			return detailPreview
 		end
-		local acquired = OrganViewportPreview.Acquire(DetailViewportHost)
+		local acquired = OrganViewportPreview.Acquire(DetailViewportHost, PetSimMenuTheme.GetViewportStyleOptions())
 		if acquired and acquired.Viewport then
 			acquired.Viewport.BackgroundTransparency = 1
 			acquired.Viewport.ZIndex = 33
@@ -1274,12 +1307,12 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 		local card = Instance.new("TextButton")
 		card.Name = "VirtualCodexCard"
 		card.Size = UDim2.new(1, -6, 0, 100)
-		card.BackgroundColor3 = GW2.SlateCard
+		card.BackgroundColor3 = ThemePalette.CardTop
 		card.Text = ""
 		card.AutoButtonColor = false
 		card.ZIndex = 23
 		card.Parent = CodexScroll
-		UISkinHelper.ApplySlotSkin(card, false, { imageColor3 = SLOT_SLATE_TINT })
+		PetSimMenuTheme.ApplyCardStyle(card, { cornerRadius = 12, strokeThickness = 2.4 })
 
 		local content = Instance.new("Frame")
 		content.Name = "Content"
@@ -1293,12 +1326,12 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 		visualSlot.Name = "VisualSlot"
 		visualSlot.Position = UDim2.new(0, 0, 0, 0)
 		visualSlot.Size = UDim2.fromOffset(68, 68)
-		visualSlot.BackgroundColor3 = GW2.SlateDeep
+		visualSlot.BackgroundColor3 = ThemePalette.InsetBg
 		visualSlot.BackgroundTransparency = 0
 		visualSlot.ZIndex = 25
 		visualSlot.Parent = content
-		addCorner(visualSlot, 10)
-		addStroke(visualSlot, GW2.SteelDark, 1.6, 0.1)
+		addCorner(visualSlot, 12)
+		addStroke(visualSlot, ThemePalette.InsetBorder, 1.8, 0)
 
 		local portraitImg, portraitFallback, portraitFallbackTxt =
 			makeIconLayer(visualSlot, UDim2.fromOffset(60, 60), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5), 26)
@@ -1387,7 +1420,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 		neutralBadge.Size = UDim2.fromScale(1, 1)
 		neutralBadge.Font = Enum.Font.GothamBlack
 		neutralBadge.TextSize = 13
-		neutralBadge.TextColor3 = GW2.TextSecondary
+		neutralBadge.TextColor3 = ThemePalette.TextBody
 		neutralBadge.Text = "BASE"
 		neutralBadge.Visible = false
 		neutralBadge.ZIndex = 26
@@ -1438,7 +1471,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 		titleLbl.TextSize = 13
 		titleLbl.TextXAlignment = Enum.TextXAlignment.Left
 		titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
-		titleLbl.TextColor3 = GW2.TextPrimary
+		titleLbl.TextColor3 = ThemePalette.TextDark
 		titleLbl.ZIndex = 26
 		titleLbl.Parent = topRow
 
@@ -1452,7 +1485,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 		badgeLbl.TextSize = 11
 		badgeLbl.TextTruncate = Enum.TextTruncate.AtEnd
 		badgeLbl.TextXAlignment = Enum.TextXAlignment.Right
-		badgeLbl.TextColor3 = GW2.GoldText
+		badgeLbl.TextColor3 = ThemePalette.OrangeText
 		badgeLbl.ZIndex = 26
 		badgeLbl.Parent = topRow
 
@@ -1520,8 +1553,8 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 		inspectHintLbl.Size = UDim2.fromOffset(78, 18)
 		inspectHintLbl.Font = Enum.Font.GothamBlack
 		inspectHintLbl.TextSize = 10
-		inspectHintLbl.TextColor3 = GW2.GoldText
-		inspectHintLbl.Text = "🧩 Vue 3D ▸"
+		inspectHintLbl.TextColor3 = ThemePalette.CyanText
+		inspectHintLbl.Text = "🧩 Vue 3D >"
 		inspectHintLbl.Visible = false
 		inspectHintLbl.ZIndex = 27
 		inspectHintLbl.Parent = metaRow
@@ -1548,11 +1581,11 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 			pill.Name = "ThemeMini_" .. def.id
 			pill.LayoutOrder = idx
 			pill.Size = UDim2.new(0.25, -3, 1, 0)
-			pill.BackgroundColor3 = GW2.SlateDeep
+			pill.BackgroundColor3 = ThemePalette.InsetBg
 			pill.ZIndex = 27
 			pill.Parent = themesRow
 			addCorner(pill, 999)
-			addStroke(pill, GW2.SteelDark, 1.1, 0.2)
+			addStroke(pill, ThemePalette.InsetBorder, 1.2, 0)
 
 			local lockLbl = Instance.new("TextLabel")
 			lockLbl.BackgroundTransparency = 1
@@ -1561,7 +1594,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 			lockLbl.AnchorPoint = Vector2.new(0.5, 0.5)
 			lockLbl.Font = Enum.Font.GothamBold
 			lockLbl.TextScaled = true
-			lockLbl.TextColor3 = GW2.TextMuted
+			lockLbl.TextColor3 = ThemePalette.TextMuted
 			lockLbl.Text = "🔒 " .. def.shortLabel
 			lockLbl.ZIndex = 28
 			lockLbl.Parent = pill
@@ -1588,7 +1621,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 		descLbl.Font = Enum.Font.GothamMedium
 		descLbl.TextSize = 11
 		descLbl.TextXAlignment = Enum.TextXAlignment.Left
-		descLbl.TextColor3 = GW2.TextSecondary
+		descLbl.TextColor3 = ThemePalette.TextBody
 		descLbl.ZIndex = 26
 		descLbl.Parent = textCol
 
@@ -1602,7 +1635,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 		extraLbl.Font = Enum.Font.GothamBold
 		extraLbl.TextSize = 10
 		extraLbl.TextXAlignment = Enum.TextXAlignment.Left
-		extraLbl.TextColor3 = GW2.GreenText
+		extraLbl.TextColor3 = ThemePalette.GreenText
 		extraLbl.Visible = false
 		extraLbl.ZIndex = 26
 		extraLbl.Parent = textCol
@@ -1617,7 +1650,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 		tipLbl.Font = Enum.Font.GothamMedium
 		tipLbl.TextSize = 10
 		tipLbl.TextXAlignment = Enum.TextXAlignment.Left
-		tipLbl.TextColor3 = GW2.CyanText
+		tipLbl.TextColor3 = ThemePalette.CyanText
 		tipLbl.Visible = false
 		tipLbl.ZIndex = 26
 		tipLbl.Parent = textCol
@@ -1730,11 +1763,11 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	local ThemeSummaryCard = Instance.new("Frame")
 	ThemeSummaryCard.Name = "CategorySummaryCard"
 	ThemeSummaryCard.Size = UDim2.new(1, -6, 0, 90)
-	ThemeSummaryCard.BackgroundColor3 = GW2.SlateCard
+	ThemeSummaryCard.BackgroundColor3 = ThemePalette.CardTop
 	ThemeSummaryCard.Visible = false
 	ThemeSummaryCard.ZIndex = 23
 	ThemeSummaryCard.Parent = CodexScroll
-	UISkinHelper.ApplySlotSkin(ThemeSummaryCard, false, { imageColor3 = SLOT_SLATE_TINT })
+	PetSimMenuTheme.ApplyCardStyle(ThemeSummaryCard, { cornerRadius = 12, strokeThickness = 2.4 })
 
 	local summaryContent = Instance.new("Frame")
 	summaryContent.Name = "Content"
@@ -1759,7 +1792,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	summaryTitle.TextSize = 12
 	summaryTitle.TextTruncate = Enum.TextTruncate.AtEnd
 	summaryTitle.TextXAlignment = Enum.TextXAlignment.Left
-	summaryTitle.TextColor3 = GW2.TextPrimary
+	summaryTitle.TextColor3 = ThemePalette.TextDark
 	summaryTitle.ZIndex = 26
 	summaryTitle.Parent = summaryContent
 
@@ -1787,11 +1820,11 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	local V1_1PreviewCard = Instance.new("Frame")
 	V1_1PreviewCard.Name = "V1_1ThemesPreviewCard"
 	V1_1PreviewCard.Size = UDim2.new(1, -6, 0, 88)
-	V1_1PreviewCard.BackgroundColor3 = GW2.SlateCard
+	V1_1PreviewCard.BackgroundColor3 = ThemePalette.CardTop
 	V1_1PreviewCard.Visible = false
 	V1_1PreviewCard.ZIndex = 23
 	V1_1PreviewCard.Parent = CodexScroll
-	UISkinHelper.ApplySlotSkin(V1_1PreviewCard, false, { imageColor3 = SLOT_SLATE_TINT })
+	PetSimMenuTheme.ApplyCardStyle(V1_1PreviewCard, { cornerRadius = 12, strokeThickness = 2.4 })
 
 	local v11Content = Instance.new("Frame")
 	v11Content.Name = "Content"
@@ -1834,7 +1867,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	v11Hint.Font = Enum.Font.GothamMedium
 	v11Hint.TextSize = 11
 	v11Hint.TextXAlignment = Enum.TextXAlignment.Left
-	v11Hint.TextColor3 = GW2.TextSecondary
+	v11Hint.TextColor3 = ThemePalette.TextBody
 	v11Hint.Text =
 		"Ces 4 catégories esthétiques (Vaporwave, Y2K, Kawaii, Steampunk) arriveront en mise à jour V1.1 avec de nouveaux titres exclusifs."
 	v11Hint.ZIndex = 25
@@ -1851,14 +1884,20 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 		w.frame.Size = UDim2.new(1, -6, 0, item.height)
 
 		local isActive = item.isActive == true
-		UISkinHelper.ApplySlotSkin(w.frame, isActive, if isActive then nil else { imageColor3 = SLOT_SLATE_TINT })
-		w.frame.BackgroundColor3 = if isActive then GW2.GoldBg else GW2.SlateCard
+		PetSimMenuTheme.ApplyCardStyle(w.frame, {
+			isSelected = isActive,
+			rarity = item.rarity,
+			accentColor = if not isActive and item.accentColor then item.accentColor else nil,
+			cornerRadius = 12,
+			strokeThickness = if isActive then 3.0 else 2.4,
+			showSparkles = false,
+		})
 
-		local titleColor = if isActive then GW2.TextOnGold else GW2.TextPrimary
-		local descColor = if isActive then GOLD_CARD_BODY_INK else GW2.TextSecondary
-		local badgeColor = if isActive then GOLD_CARD_BADGE_INK else (item.badgeColor or GW2.GoldText)
-		local extraColor = if isActive then GOLD_CARD_GREEN_INK else (item.extraColor or GW2.GreenText)
-		local tipColor = if isActive then GOLD_CARD_CYAN_INK else GW2.CyanText
+		local titleColor = ThemePalette.TextDark
+		local descColor = ThemePalette.TextBody
+		local badgeColor = if isActive then ThemePalette.OrangeText else (item.badgeColor or ThemePalette.OrangeText)
+		local extraColor = item.extraColor or ThemePalette.GreenText
+		local tipColor = ThemePalette.CyanText
 
 		-- Réinitialise tous les modes de la vignette gauche
 		w.portraitImg.Visible = false
@@ -1962,7 +2001,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 			w.rarityInner.BackgroundColor3 = UIHelpers.getRarityBadgeColor(ctx.GameConfig, item.rarity :: string)
 		end
 		w.inspectHintLbl.Visible = showInspect
-		w.inspectHintLbl.TextColor3 = if isActive then GOLD_CARD_BADGE_INK else GW2.GoldText
+		w.inspectHintLbl.TextColor3 = if isActive then ThemePalette.OrangeText else ThemePalette.CyanText
 
 		if item.discoveredThemesMap then
 			w.themesRow.Visible = true
@@ -1985,7 +2024,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 						prevTxt.Visible = false
 					end
 					mini.pill.BackgroundTransparency = 0
-					mini.pill.BackgroundColor3 = GW2.SlateDeep
+					mini.pill.BackgroundColor3 = ThemePalette.InsetBg
 					mini.lockLbl.Visible = true
 					mini.lockLbl.Text = "🔒 " .. mini.shortLabel
 				end
@@ -2070,8 +2109,8 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 				local hw = acquireHeaderWidget()
 				hw.boundIdx = idx
 				hw.frame.Position = UDim2.fromOffset(0, item.yTop)
-				hw.bar.BackgroundColor3 = item.accentColor or GW2.GoldText
-				hw.title.TextColor3 = item.accentColor or GW2.GoldText
+				hw.bar.BackgroundColor3 = item.accentColor or ThemePalette.OrangeText
+				hw.title.TextColor3 = item.accentColor or ThemePalette.OrangeText
 				hw.title.Text = sanitizeText(item.title or "")
 				activeHeaders[idx] = hw
 			end
@@ -2123,18 +2162,14 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 	local function updateCodexTabStyles()
 		for _, item in ipairs(ALL_TABS) do
 			local selected = (item.key == activeCodexTab)
-			if selected then
-				item.label.TextColor3 = GW2.TextOnGold
-				item.label.Font = Enum.Font.GothamBlack
-				item.stroke.Enabled = false
-				UISkinHelper.ApplyButtonSkin(item.btn, "Gold")
-			else
-				item.label.TextColor3 = GW2.TextPrimary
-				item.label.Font = Enum.Font.GothamBold
-				item.stroke.Color = GW2.InkOutline
-				item.stroke.Enabled = true
-				UISkinHelper.ApplyButtonSkin(item.btn, "Slate")
-			end
+			PetSimMenuTheme.ApplyChunkyButton(item.btn, if selected then "Gold" else "InactiveTab", {
+				label = item.label,
+				cornerRadius = 10,
+				strokeThickness = if selected then 2.4 else 2.0,
+				enableBounce = true,
+			})
+			item.label.Font = if selected then Enum.Font.GothamBlack else Enum.Font.GothamBold
+			item.stroke.Enabled = false
 		end
 	end
 
@@ -2250,24 +2285,29 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 			local isGrandActive = (codex.activeTitleId == "GrandBotaniste")
 			EquipGrandLabel.Text = if isGrandActive then "✅ Grand Botaniste" else "👑 Grand Botaniste"
 			if isGrandActive then
-				EquipGrandLabel.TextColor3 = GW2.TextPrimary
-				EquipGrandStroke.Color = COLOR_GREEN_STROKE
-				EquipGrandStroke.Enabled = true
 				EquipGrandTitleBtn.Active = false
-				EquipGrandTitleBtn.AutoButtonColor = false
-				UISkinHelper.ApplyButtonSkin(EquipGrandTitleBtn, "Green", { enableHoverFeedback = false })
+				PetSimMenuTheme.ApplyChunkyButton(EquipGrandTitleBtn, "Green", {
+					label = EquipGrandLabel,
+					cornerRadius = 8,
+					strokeThickness = 2.0,
+					enableBounce = false,
+				})
+				EquipGrandStroke.Enabled = true
 			else
-				EquipGrandLabel.TextColor3 = GW2.TextOnGold
-				EquipGrandStroke.Enabled = false
 				EquipGrandTitleBtn.Active = true
-				EquipGrandTitleBtn.AutoButtonColor = true
-				UISkinHelper.ApplyButtonSkin(EquipGrandTitleBtn, "Gold")
+				PetSimMenuTheme.ApplyChunkyButton(EquipGrandTitleBtn, "Gold", {
+					label = EquipGrandLabel,
+					cornerRadius = 8,
+					strokeThickness = 2.0,
+					enableBounce = true,
+				})
+				EquipGrandStroke.Enabled = false
 			end
 		end
 
 		local fillRatio = math.clamp(codex.discoveredTotal / math.max(1, codex.totalEntries), 0, 1)
 		ProgressFill.Size = UDim2.fromScale(fillRatio, 1)
-		ProgressFill.BackgroundColor3 = if fillRatio >= 1 then GW2.GoldBg else GW2.GreenBg
+		ProgressFill.BackgroundColor3 = if fillRatio >= 1 then ThemePalette.GoldAccent else ThemePalette.GreenAccent
 
 		local milestonesText = "Paliers : 25% (+3%) • 50% (+5%) • 75% (+10%) • 100% (+15%)"
 		if codex.nextMilestonePct then
@@ -2328,7 +2368,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 		if activeCodexTab == "Plants" then
 			pushHeader(
 				string.format("🌿 Espèces de Base (%d plantes) — Clique pour Vue 3D", #plantOrder),
-				GW2.GreenText
+				ThemePalette.GreenText
 			)
 			for _, plantId in ipairs(plantOrder) do
 				local def = UIHelpers.getPlantDef(ctx.GameConfig, plantId)
@@ -2376,12 +2416,14 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 						cardName = "CodexPlantCard_" .. plantId,
 						title = plantTitle,
 						badge = badge,
-						badgeColor = if unlocked then GW2.GreenText else GW2.GoldText,
+						badgeColor = if unlocked then ThemePalette.GreenText else ThemePalette.OrangeText,
 						description = tostring(def.description or ""),
 						extraLine = extraLine,
-						extraColor = GW2.GreenText,
+						extraColor = ThemePalette.GreenText,
 						tipLine = tipLine,
-						accentColor = if typeof(def.accentColor) == "Color3" then def.accentColor else GW2.GreenText,
+						accentColor = if typeof(def.accentColor) == "Color3"
+							then def.accentColor
+							else ThemePalette.GreenText,
 						isActive = false,
 						portraitId = plantId,
 						portraitDimmed = not unlocked,
@@ -2395,7 +2437,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 							category = if type(def.category) == "string" then def.category else "BrainrotCore",
 							title = plantTitle,
 							badge = badge,
-							badgeColor = if unlocked then GW2.GreenText else GW2.GoldText,
+							badgeColor = if unlocked then ThemePalette.GreenText else ThemePalette.OrangeText,
 							description = tostring(def.description or ""),
 							statsLine = statsLine,
 							tipLine = tipLine,
@@ -2411,7 +2453,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 
 			local customSeeds = if typeof(state) == "table" then state.customSeeds else nil
 			if typeof(customSeeds) == "table" and next(customSeeds) ~= nil then
-				pushHeader("🧬 Mes Graines Mutées & Hybrides", GW2.CyanText)
+				pushHeader("🧬 Mes Graines Mutées & Hybrides", ThemePalette.CyanText)
 				local customKeys: { string } = {}
 				for key in pairs(customSeeds) do
 					table.insert(customKeys, key)
@@ -2446,10 +2488,10 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 						cardName = "CodexCustomSeed_" .. seedKey,
 						title = summary.title,
 						badge = summary.costText,
-						badgeColor = GW2.GoldText,
+						badgeColor = ThemePalette.OrangeText,
 						description = summary.description,
 						extraLine = summary.statsLine,
-						extraColor = GW2.GreenText,
+						extraColor = ThemePalette.GreenText,
 						tipLine = synLine,
 						accentColor = summary.accentColor,
 						isActive = isFavorite,
@@ -2465,7 +2507,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 							category = category or "BrainrotCore",
 							title = summary.title,
 							badge = summary.costText,
-							badgeColor = GW2.GoldText,
+							badgeColor = ThemePalette.OrangeText,
 							description = summary.description,
 							statsLine = summary.statsLine,
 							tipLine = synLine,
@@ -2488,7 +2530,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 					and typeof(ctx.GameConfig.WEED_TYPES) == "table"
 				then ctx.GameConfig.WEED_TYPES
 				else {}
-			pushHeader(string.format("🌾 Herbier — Herbes Criardes (%d)", #weedIds), GW2.GreenText)
+			pushHeader(string.format("🌾 Herbier — Herbes Criardes (%d)", #weedIds), ThemePalette.GreenText)
 			for _, wId in ipairs(weedIds) do
 				local w = weedsTable[wId]
 				if w then
@@ -2504,11 +2546,11 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 						badgeColor = UIHelpers.getRarityBadgeColor(ctx.GameConfig, rarityStr),
 						description = tostring(w.description or ""),
 						extraLine = formatWeedMechanicsLine(w),
-						extraColor = GW2.GreenText,
+						extraColor = ThemePalette.GreenText,
 						tipLine = if type(w.unlocksTitle) == "string"
 							then "👑 Débloque le titre Codex exclusif à l'arrachage !"
 							else "💡 Pity garanti : 1 ⚙️ offerte toutes les 6 herbes sans drop.",
-						accentColor = if typeof(w.color) == "Color3" then w.color else GW2.GreenText,
+						accentColor = if typeof(w.color) == "Color3" then w.color else ThemePalette.GreenText,
 						portraitId = wId,
 						rarity = rarityStr,
 					})
@@ -2524,7 +2566,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 					and typeof(ctx.GameConfig.ZOMBIES) == "table"
 				then ctx.GameConfig.ZOMBIES
 				else {}
-			pushHeader(string.format("🧟 Archétypes de Zombies (%d)", #zombieIds), GW2.RedText)
+			pushHeader(string.format("🧟 Archétypes de Zombies (%d)", #zombieIds), ThemePalette.RedText)
 			for _, zId in ipairs(zombieIds) do
 				local z = zombiesTable[zId]
 				if z then
@@ -2549,7 +2591,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 							UIHelpers.formatCash(tonumber(z.reward) or 20),
 							minWaveTxt
 						),
-						badgeColor = GW2.GoldText,
+						badgeColor = ThemePalette.OrangeText,
 						description = tostring(z.description or ""),
 						extraLine = string.format(
 							"❤️ %d PV  •  🏃 Vitesse %.1f  •  🦷 %d dégâts / %.2fs",
@@ -2558,9 +2600,9 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 							math.round(tonumber(z.damage) or 18),
 							tonumber(z.attackRate) or 1
 						),
-						extraColor = GW2.RedText,
+						extraColor = ThemePalette.RedText,
 						tipLine = weakTip,
-						accentColor = if typeof(z.accentColor) == "Color3" then z.accentColor else GW2.RedText,
+						accentColor = if typeof(z.accentColor) == "Color3" then z.accentColor else ThemePalette.RedText,
 						portraitId = if hasPortrait then zId else nil,
 						zombieEmblemTag = if not hasPortrait
 							then (ZOMBIE_EMBLEM_TAGS[zId] or string.upper(string.sub(zId, 7, 10)))
@@ -2571,7 +2613,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 				end
 			end
 
-			pushHeader("⚡ Mutations Adaptatives (à partir de la Vague 2)", GW2.CyanText)
+			pushHeader("⚡ Mutations Adaptatives (à partir de la Vague 2)", ThemePalette.CyanText)
 			local mutOrder = { "Carapace", "Sauteur", "Ignifuge", "Antigivre", "Regenerant", "SurchargeBrainrot" }
 			local mutTable: { [string]: any } = if typeof(ctx.GameConfig) == "table"
 					and typeof(ctx.GameConfig.ZOMBIE_MUTATIONS) == "table"
@@ -2588,7 +2630,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 						title = "⚡ " .. tostring(m.name or mId),
 						description = tostring(m.description or ""),
 						tipLine = ZOMBIE_MUTATION_COUNTERS[mId],
-						accentColor = if typeof(m.color) == "Color3" then m.color else GW2.CyanText,
+						accentColor = if typeof(m.color) == "Color3" then m.color else ThemePalette.CyanText,
 					})
 				end
 			end
@@ -2634,7 +2676,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 
 			pushHeader(
 				string.format("✨ Synergies d'Organes (%d) — Hybrides >= 2 espèces", #synOrder),
-				GW2.GoldText
+				ThemePalette.OrangeText
 			)
 			for _, synId in ipairs(synOrder) do
 				local def = synMap[synId]
@@ -2647,12 +2689,12 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 						cardName = "CodexSynergyCard_" .. tostring(synId),
 						title = string.format("%s %s", tostring(def.icon or "✨"), tostring(def.name or synId)),
 						badge = if isOwned then "✅ Active dans ton Labo" else tostring(def.bonusLabel or "Synergie"),
-						badgeColor = if isOwned then GW2.GreenText else GW2.GoldText,
+						badgeColor = if isOwned then ThemePalette.GreenText else ThemePalette.OrangeText,
 						description = tostring(def.description or ""),
 						extraLine = "⚡ Bonus : " .. tostring(def.bonusLabel or ""),
-						extraColor = GW2.GreenText,
+						extraColor = ThemePalette.GreenText,
 						tipLine = SYNERGY_RECIPES_HINT[synId] or "Greffe au moins 2 espèces distinctes au Labo.",
-						accentColor = if typeof(def.color) == "Color3" then def.color else GW2.CyanText,
+						accentColor = if typeof(def.color) == "Color3" then def.color else ThemePalette.CyanText,
 						isActive = isOwned,
 					})
 				end
@@ -2664,7 +2706,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 		elseif activeCodexTab == "Recipes" then
 			pushHeader(
 				string.format("🌟 Recettes d'Hybrides Spéciaux (%d / %d découvertes)", discoveredCount, #allRecipes),
-				GW2.GoldText
+				ThemePalette.OrangeText
 			)
 			for _, recipe in ipairs(allRecipes) do
 				local unlocked = (discoveredMap[recipe.id] == true)
@@ -2680,7 +2722,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 						cardName = "RecipeCard_" .. tostring(recipe.id),
 						title = string.format("%s %s", tostring(recipe.icon or "🌟"), tostring(recipe.name)),
 						badge = "✅ Découverte",
-						badgeColor = GW2.GreenText,
+						badgeColor = ThemePalette.GreenText,
 						description = tostring(recipe.description or ""),
 						extraLine = string.format(
 							"🧬 Parents : %s × %s  •  ✨ Bonus : %s",
@@ -2688,10 +2730,10 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 							nameB,
 							tostring(recipe.bonusLabel or "")
 						),
-						extraColor = GW2.GoldText,
+						extraColor = ThemePalette.OrangeText,
 						accentColor = if typeof(recipe.accentColor) == "Color3"
 							then recipe.accentColor
-							else GW2.GoldText,
+							else ThemePalette.OrangeText,
 						dualPortraits = { parentA = recipe.parentA, parentB = recipe.parentB },
 					})
 				else
@@ -2702,11 +2744,11 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 						cardName = "RecipeCard_" .. tostring(recipe.id),
 						title = "❓ ??? (Recette Mystère)",
 						badge = string.format("🔒 +%d $", tonumber(recipe.discoveryReward) or 75),
-						badgeColor = GW2.GoldText,
+						badgeColor = ThemePalette.OrangeText,
 						description = "💡 Indice : "
 							.. tostring(recipe.hint or "Croise deux espèces complémentaires dans la Machine."),
 						extraLine = "🧬 Combinaison secrète : ??? × ??? → Bonus passif unique",
-						extraColor = GW2.TextMuted,
+						extraColor = ThemePalette.TextMuted,
 						accentColor = COLOR_MYSTERY_STROKE,
 						mysterySilhouette = true,
 					})
@@ -2717,14 +2759,14 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 		-- ONGLET 6 : GÈNES, ÉLÉMENTS & TRAITS SPÉCIAUX
 		-- ====================================================================
 		elseif activeCodexTab == "Genes" then
-			pushHeader("🔥 Les 5 Éléments", GW2.GoldText)
+			pushHeader("🔥 Les 5 Éléments", ThemePalette.OrangeText)
 			for _, elem in ipairs(ELEMENT_CODEX_INFO) do
 				local elemBadge: string? = nil
 				local elemBadgeColor: Color3? = nil
 				if elem.id ~= "Neutre" then
 					local unlocked = (codex.elements[elem.id] == true)
 					elemBadge = if unlocked then "✅ Découvert" else "🔒 +45 $"
-					elemBadgeColor = if unlocked then GW2.GreenText else GW2.GoldText
+					elemBadgeColor = if unlocked then ThemePalette.GreenText else ThemePalette.OrangeText
 				end
 				pushCard({
 					kind = "Card",
@@ -2740,7 +2782,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 				})
 			end
 
-			pushHeader("✨ Les Traits Spéciaux", GW2.GoldText)
+			pushHeader("✨ Les Traits Spéciaux", ThemePalette.OrangeText)
 			for _, tr in ipairs(TRAIT_CODEX_INFO) do
 				local unlocked = (codex.traits[tr.id] == true)
 				pushCard({
@@ -2750,13 +2792,13 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 					cardName = "CodexTraitCard_" .. tostring(tr.id),
 					title = tr.title,
 					badge = if unlocked then "✅ Découvert" else "🔒 +55 $",
-					badgeColor = if unlocked then GW2.GreenText else GW2.GoldText,
+					badgeColor = if unlocked then ThemePalette.GreenText else ThemePalette.OrangeText,
 					description = tr.desc,
 					accentColor = tr.color,
 				})
 			end
 
-			pushHeader("🧬 Les 6 Emplacements de Gènes (Machine ADN)", GW2.CyanText)
+			pushHeader("🧬 Les 6 Emplacements de Gènes (Machine ADN)", ThemePalette.CyanText)
 			for _, g in ipairs(GENE_CODEX_INFO) do
 				pushCard({
 					kind = "Card",
@@ -2765,9 +2807,9 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 					cardName = "CodexGeneCard_" .. tostring(g.slot),
 					title = g.title,
 					badge = g.costText,
-					badgeColor = GW2.GoldText,
+					badgeColor = ThemePalette.OrangeText,
 					description = g.desc,
-					accentColor = GW2.CyanText,
+					accentColor = ThemePalette.CyanText,
 				})
 			end
 
@@ -2781,7 +2823,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 			local counts = codex.categoryCounts
 			local totalSpeciesCount = math.max(1, #plantOrder)
 
-			pushHeader("🎨 Catégories Esthétiques V1.0 (Bannières & Titres)", GW2.CyanText)
+			pushHeader("🎨 Catégories Esthétiques V1.0 (Bannières & Titres)", ThemePalette.CyanText)
 
 			-- Met à jour les 4 boutons bannières Lot 4
 			for _, entry in ipairs(themeFilterButtons) do
@@ -2806,41 +2848,52 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 			local isTitleActive = (codex.activeTitleId == catId)
 			local titleDisplayName = codex.titleLabels[catId]
 
-			UISkinHelper.ApplySlotSkin(
-				ThemeSummaryCard,
-				isTitleActive,
-				if isTitleActive then nil else { imageColor3 = SLOT_SLATE_TINT }
-			)
-			ThemeSummaryCard.BackgroundColor3 = if isTitleActive then GW2.GoldBg else GW2.SlateCard
+			PetSimMenuTheme.ApplyCardStyle(ThemeSummaryCard, {
+				isSelected = isTitleActive,
+				cornerRadius = 12,
+				strokeThickness = if isTitleActive then 2.8 else 2.2,
+				showSparkles = false,
+			})
 			UISkinHelper.ApplyThemeBanner(summaryBanner, catId, { showLabel = true, textSize = 12 })
-			summaryTitle.TextColor3 = if isTitleActive then GW2.TextOnGold else GW2.TextPrimary
+			summaryTitle.TextColor3 = ThemePalette.TextDark
 			summaryTitle.Text = if typeof(titleDisplayName) == "string" and titleDisplayName ~= ""
 				then string.format("%d / %d découvertes • Titre : %s", catCount, totalSpeciesCount, titleDisplayName)
 				else string.format("%d / %d découvertes", catCount, totalSpeciesCount)
 
 			if isTitleActive then
 				equipTitleLbl.Text = "✅ Titre actif"
-				equipTitleLbl.TextColor3 = GW2.TextPrimary
-				equipTitleStroke.Color = COLOR_GREEN_STROKE
-				equipTitleStroke.Enabled = true
 				equipTitleCanClick = false
 				EquipTitleBtn.Active = false
-				UISkinHelper.ApplyButtonSkin(EquipTitleBtn, "Green", { enableHoverFeedback = false })
+				PetSimMenuTheme.ApplyChunkyButton(EquipTitleBtn, "Green", {
+					label = equipTitleLbl,
+					cornerRadius = 10,
+					strokeThickness = 2.2,
+					enableBounce = false,
+				})
+				equipTitleStroke.Enabled = true
 			elseif titleUnlocked then
 				equipTitleLbl.Text = "👑 Équiper titre"
-				equipTitleLbl.TextColor3 = GW2.TextOnGold
-				equipTitleStroke.Enabled = false
 				equipTitleCanClick = true
 				EquipTitleBtn.Active = true
-				UISkinHelper.ApplyButtonSkin(EquipTitleBtn, "Gold")
+				PetSimMenuTheme.ApplyChunkyButton(EquipTitleBtn, "Gold", {
+					label = equipTitleLbl,
+					cornerRadius = 10,
+					strokeThickness = 2.2,
+					enableBounce = true,
+				})
+				equipTitleStroke.Enabled = false
 			else
 				equipTitleLbl.Text =
 					string.format("🔒 Terminez %d/%d pour débloquer le titre", totalSpeciesCount, totalSpeciesCount)
-				equipTitleLbl.TextColor3 = GW2.TextMuted
-				equipTitleStroke.Enabled = false
 				equipTitleCanClick = false
 				EquipTitleBtn.Active = false
-				UISkinHelper.ApplyButtonSkin(EquipTitleBtn, "Muted", { enableHoverFeedback = false })
+				PetSimMenuTheme.ApplyChunkyButton(EquipTitleBtn, "Muted", {
+					label = equipTitleLbl,
+					cornerRadius = 10,
+					strokeThickness = 2.0,
+					enableBounce = false,
+				})
+				equipTitleStroke.Enabled = true
 			end
 
 			table.insert(virtualItems, { kind = "ThemeSummary", yTop = yCursor, height = 90 })
@@ -2858,7 +2911,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 						cardName = "CodexCatCard_" .. catId .. "_" .. plantId,
 						title = string.format("%s — %s", plantName, catLabel),
 						badge = if discovered then "✅ Découverte" else "🔒 Non découverte (+35 $)",
-						badgeColor = if discovered then GW2.GreenText else GW2.GoldText,
+						badgeColor = if discovered then ThemePalette.GreenText else ThemePalette.OrangeText,
 						description = if discovered
 							then string.format(
 								"Variante %s de %s enregistrée dans ton Codex Génétique.",
@@ -2873,8 +2926,8 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 						extraLine = if discovered
 							then "✨ Entrée validée dans la collection V1.0"
 							else "💡 Bonus de première découverte : +35 $",
-						extraColor = if discovered then GW2.GreenText else GW2.GoldText,
-						accentColor = if discovered then catColor else GW2.SteelDark,
+						extraColor = if discovered then ThemePalette.GreenText else ThemePalette.OrangeText,
+						accentColor = if discovered then catColor else ThemePalette.CardBorder,
 						portraitId = plantId,
 						portraitDimmed = not discovered,
 						themeKey = catId,
@@ -2882,7 +2935,7 @@ function CodexUI.Init(ctx: ClientContext): CodexController
 				end
 			end
 
-			pushHeader("✨ Aperçu Thèmes V1.1 (Prochainement)", GW2.GoldText)
+			pushHeader("✨ Aperçu Thèmes V1.1 (Prochainement)", ThemePalette.OrangeText)
 			table.insert(virtualItems, { kind = "V1_1Preview", yTop = yCursor, height = 88 })
 			yCursor += 96
 		end

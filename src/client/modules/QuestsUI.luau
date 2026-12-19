@@ -33,6 +33,7 @@ local Trove = (require :: any)(SharedFolder:WaitForChild("Trove"))
 local DefaultUIThemeAssets = (require :: any)(SharedFolder:WaitForChild("UIThemeAssets"))
 local DefaultUISkinHelper = (require :: any)(script.Parent:WaitForChild("UISkinHelper"))
 local GW2Components = (require :: any)(script.Parent:WaitForChild("GW2Components"))
+local PetSimMenuTheme: any = (require :: any)(script.Parent:WaitForChild("PetSimMenuTheme"))
 local AudioManager = (require :: any)(script.Parent:WaitForChild("AudioManager"))
 
 export type QuestsUIContext = {
@@ -71,7 +72,12 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 	local UISkinHelper = ctx.UISkinHelper or DefaultUISkinHelper
 	local UIThemeAssets = ctx.UIThemeAssets or DefaultUIThemeAssets
 	local COLORS = UIHelpers.COLORS
+	local ThemePalette = PetSimMenuTheme.GetPalette()
 	local GW2: GW2Palette = GW2Components.GetPalette(UIThemeAssets)
+	local _ = GW2
+	local _ = SLOT_SLATE_TINT
+	local _ = GOLD_CARD_BODY_INK
+	local _ = COLOR_GREEN_STROKE
 	local Remotes = ctx.Remotes or {}
 	local ClaimQuestRewardRemote = Remotes.ClaimQuestReward
 
@@ -92,11 +98,11 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 
 	-- Ajoute un contour contextuel net autour d'un texte (jamais Border)
 	local function addTextStroke(label: TextLabel, color: Color3, thickness: number, transparency: number): UIStroke
-		return GW2Components.AddTextStroke(label, color, thickness, transparency)
+		return PetSimMenuTheme.AddTextStroke(label, color, thickness, transparency)
 	end
 
 	-- Crée un label enfant dédié sur un TextButton (`btn.Text = ""`) pour contrôler
-	-- proprement `TextOnGold` (stroke OFF sur `"Gold"`) vs `TextPrimary` (stroke ON sur `"Slate"`/`"Green"`).
+	-- proprement les variantes Pet Sim 99 (`Gold` / `InactiveTab` / `Green` / `Muted`).
 	local function attachButtonLabel(
 		btn: TextButton,
 		text: string,
@@ -104,38 +110,43 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 		maxSize: number,
 		zIndex: number
 	): (TextLabel, UIStroke)
-		return GW2Components.AttachButtonLabel(
-			btn,
-			text,
-			minSize,
-			maxSize,
-			zIndex,
-			GW2,
-			UDim2.fromScale(0.88, 0.72),
-			1.6
-		)
+		btn.Text = ""
+		local lbl = Instance.new("TextLabel")
+		lbl.Name = "ButtonLabel"
+		lbl.BackgroundTransparency = 1
+		lbl.BorderSizePixel = 0
+		lbl.AnchorPoint = Vector2.new(0.5, 0.5)
+		lbl.Position = UDim2.fromScale(0.5, 0.5)
+		lbl.Size = UDim2.fromScale(0.88, 0.72)
+		lbl.Font = Enum.Font.GothamBlack
+		lbl.TextScaled = true
+		lbl.TextColor3 = ThemePalette.TextDark
+		lbl.Text = text
+		lbl.Active = false
+		lbl.Selectable = false
+		lbl.ZIndex = zIndex
+		lbl.Parent = btn
+		PetSimMenuTheme.AddTextConstraint(lbl, minSize, maxSize)
+		local stroke = PetSimMenuTheme.AddTextStroke(lbl, ThemePalette.InkBorder, 1.8, 0.08)
+		stroke.Enabled = false
+		return lbl, stroke
 	end
 
 	-- ========================================================================
-	-- SECTION 1 : CADRE PRINCIPAL GW2 ACIER-MENTHE RIVETÉ (`Panel_GW2_Steel`)
+	-- SECTION 1 : CADRE PRINCIPAL PET SIMULATOR 99 (Crème lumineux + contour net)
 	-- ========================================================================
 	local QuestsPanel = Instance.new("Frame")
 	QuestsPanel.Name = "QuestsPanel"
 	QuestsPanel.AnchorPoint = Vector2.new(0.5, 0.5)
 	QuestsPanel.Position = UDim2.fromScale(0.5, 0.5)
 	QuestsPanel.Size = UDim2.fromScale(0.84, 0.80)
-	QuestsPanel.BackgroundColor3 = GW2.SlatePanel
+	QuestsPanel.BackgroundColor3 = ThemePalette.WindowTop
 	QuestsPanel.BackgroundTransparency = 0
 	QuestsPanel.ClipsDescendants = false
 	QuestsPanel.Visible = false
 	QuestsPanel.ZIndex = 20
 	QuestsPanel.Parent = ScreenGui
-	UISkinHelper.ApplyPanelSkin(QuestsPanel, { sliceScale = 0.50 })
-
-	-- Touche organique PvZ discrète en haut à gauche
-	if type(UISkinHelper.AttachCornerLeaves) == "function" then
-		UISkinHelper.AttachCornerLeaves(QuestsPanel)
-	end
+	PetSimMenuTheme.ApplyPanelFrame(QuestsPanel, { isCompact = false, cornerRadius = 18, strokeThickness = 3.5 })
 
 	panelTrove:Connect(QuestsPanel.Destroying, function()
 		panelTrove:Clean()
@@ -148,17 +159,16 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 	QuestsSizeConstraint.Parent = QuestsPanel
 
 	-- ========================================================================
-	-- SECTION 2 : RUBAN TITRE `Header_GW2_Slate` & BOUTON `X` ENCASTRÉ (`38×38`)
+	-- SECTION 2 : RUBAN TITRE BOMBÉ « EMERALD » & BOUTON `X` ENCASTRÉ (`38×38`)
 	-- ========================================================================
 	local QuestsHeader = Instance.new("Frame")
 	QuestsHeader.Name = "QuestsHeader"
 	QuestsHeader.AnchorPoint = Vector2.new(0.5, 0)
 	QuestsHeader.Position = UDim2.new(0.5, 0, 0, -6)
 	QuestsHeader.Size = UDim2.new(0.50, 0, 0, 48)
-	QuestsHeader.BackgroundColor3 = GW2.SlatePanel
+	QuestsHeader.BackgroundColor3 = ThemePalette.WindowTop
 	QuestsHeader.ZIndex = 24
 	QuestsHeader.Parent = QuestsPanel
-	UISkinHelper.ApplyHeaderSkin(QuestsHeader)
 
 	local HeaderSizeConstraint = Instance.new("UISizeConstraint")
 	HeaderSizeConstraint.MinSize = Vector2.new(200, 44)
@@ -174,16 +184,19 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 	QuestsTitle.Font = Enum.Font.GothamBlack
 	QuestsTitle.TextScaled = true
 	QuestsTitle.TextXAlignment = Enum.TextXAlignment.Center
-	QuestsTitle.TextColor3 = GW2.TextPrimary
+	QuestsTitle.TextColor3 = ThemePalette.TextWhite
 	QuestsTitle.Text = "QUÊTES & SUCCÈS"
-	QuestsTitle.ZIndex = 25
+	QuestsTitle.ZIndex = 26
 	QuestsTitle.Parent = QuestsHeader
-	addTextStroke(QuestsTitle, GW2.InkOutline, 2.2, 0.12)
 
-	local TitleConstraint = Instance.new("UITextSizeConstraint")
-	TitleConstraint.MinTextSize = 14
-	TitleConstraint.MaxTextSize = 22
-	TitleConstraint.Parent = QuestsTitle
+	PetSimMenuTheme.ApplyHeaderRibbon(QuestsHeader, QuestsTitle, "Emerald", {
+		isCompact = false,
+		attachLeaves = true,
+		minTextSize = 14,
+		maxTextSize = 22,
+	})
+
+	local TitleConstraint = QuestsTitle:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint
 
 	-- Bouton fermer `38×38` strictement encastré à l'intérieur du coin haut-droit
 	local QuestsCloseBtn = Instance.new("TextButton")
@@ -191,17 +204,12 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 	QuestsCloseBtn.AnchorPoint = Vector2.new(1, 0)
 	QuestsCloseBtn.Position = UDim2.new(1, -14, 0, 12)
 	QuestsCloseBtn.Size = UDim2.fromOffset(38, 38)
-	QuestsCloseBtn.BackgroundColor3 = GW2.RedBg
-	QuestsCloseBtn.Font = Enum.Font.GothamBlack
-	QuestsCloseBtn.TextSize = 18
-	QuestsCloseBtn.TextColor3 = GW2.TextPrimary
-	QuestsCloseBtn.Text = "X"
 	QuestsCloseBtn.ZIndex = 26
 	QuestsCloseBtn.Parent = QuestsPanel
-	UISkinHelper.ApplyButtonSkin(QuestsCloseBtn, "RedClose")
+	PetSimMenuTheme.ApplyCloseButton(QuestsCloseBtn, false)
 
 	-- ========================================================================
-	-- SECTION 3 : BARRE SOUS-EN-TÊTE ALIGNÉE (RESET UTC + 2 ONGLETS GW2)
+	-- SECTION 3 : BARRE SOUS-EN-TÊTE ALIGNÉE (RESET UTC + 2 ONGLETS PET SIM)
 	-- ========================================================================
 	local QuestsSubHeaderBar = Instance.new("Frame")
 	QuestsSubHeaderBar.Name = "QuestsSubHeaderBar"
@@ -211,26 +219,32 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 	QuestsSubHeaderBar.ZIndex = 21
 	QuestsSubHeaderBar.Parent = QuestsPanel
 
-	-- Encart sombre du compte à rebours UTC aligné à gauche sur le même axe Y que les onglets
+	-- Pilule lumineuse du compte à rebours UTC alignée à gauche sur le même axe Y que les onglets
 	local QuestsResetBar = Instance.new("Frame")
 	QuestsResetBar.Name = "QuestsResetBar"
 	QuestsResetBar.Position = UDim2.fromOffset(0, 0)
 	QuestsResetBar.Size = UDim2.new(0.32, -6, 1, 0)
-	QuestsResetBar.BackgroundColor3 = GW2.SlateDeep
+	QuestsResetBar.BackgroundColor3 = ThemePalette.SkyPillBg
 	QuestsResetBar.BorderSizePixel = 0
 	QuestsResetBar.ZIndex = 22
 	QuestsResetBar.Parent = QuestsSubHeaderBar
-	UISkinHelper.ApplyInsetSkin(QuestsResetBar)
+	PetSimMenuTheme.ApplyInsetTray(QuestsResetBar, {
+		cornerRadius = 999,
+		strokeThickness = 2.2,
+		bgColor = ThemePalette.SkyPillBg,
+		bgBottomColor = ThemePalette.InsetBg,
+		borderColor = ThemePalette.SkyPillBorder,
+	})
 
 	local QuestsResetLabel = Instance.new("TextLabel")
 	QuestsResetLabel.Name = "QuestsResetLabel"
 	QuestsResetLabel.BackgroundTransparency = 1
-	QuestsResetLabel.Position = UDim2.fromOffset(8, 2)
-	QuestsResetLabel.Size = UDim2.new(1, -16, 1, -4)
-	QuestsResetLabel.Font = Enum.Font.GothamBold
+	QuestsResetLabel.Position = UDim2.fromOffset(10, 2)
+	QuestsResetLabel.Size = UDim2.new(1, -20, 1, -4)
+	QuestsResetLabel.Font = Enum.Font.GothamBlack
 	QuestsResetLabel.TextScaled = true
 	QuestsResetLabel.TextXAlignment = Enum.TextXAlignment.Center
-	QuestsResetLabel.TextColor3 = GW2.GoldText
+	QuestsResetLabel.TextColor3 = ThemePalette.TextDark
 	QuestsResetLabel.Text = "Reset UTC : --h --m"
 	QuestsResetLabel.ZIndex = 23
 	QuestsResetLabel.Parent = QuestsResetBar
@@ -244,33 +258,31 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 	TabDailyQuestsBtn.Name = "TabDailyQuestsBtn"
 	TabDailyQuestsBtn.Position = UDim2.new(0.32, 2, 0, 0)
 	TabDailyQuestsBtn.Size = UDim2.new(0.34, -5, 1, 0)
-	TabDailyQuestsBtn.BackgroundColor3 = GW2.SlateCard
 	TabDailyQuestsBtn.AutoButtonColor = false
 	TabDailyQuestsBtn.ZIndex = 22
 	TabDailyQuestsBtn.Parent = QuestsSubHeaderBar
-	local dailyTabLabel, dailyTabStroke = attachButtonLabel(TabDailyQuestsBtn, "Journalières (UTC)", 10, 13, 23)
+	local dailyTabLabel, dailyTabStroke = attachButtonLabel(TabDailyQuestsBtn, "Journalières (UTC)", 10, 13, 25)
 
 	local TabAchievementsBtn = Instance.new("TextButton")
 	TabAchievementsBtn.Name = "TabAchievementsBtn"
 	TabAchievementsBtn.Position = UDim2.new(0.66, 3, 0, 0)
 	TabAchievementsBtn.Size = UDim2.new(0.34, -3, 1, 0)
-	TabAchievementsBtn.BackgroundColor3 = GW2.SlateCard
 	TabAchievementsBtn.AutoButtonColor = false
 	TabAchievementsBtn.ZIndex = 22
 	TabAchievementsBtn.Parent = QuestsSubHeaderBar
-	local achTabLabel, achTabStroke = attachButtonLabel(TabAchievementsBtn, "Succès de Ferme", 10, 13, 23)
+	local achTabLabel, achTabStroke = attachButtonLabel(TabAchievementsBtn, "Succès de Ferme", 10, 13, 25)
 
 	-- ========================================================================
-	-- SECTION 4 : CUVE ENCASTRÉE `ApplyInsetSkin` & ZONE DÉFILANTE (`Y = 94`)
+	-- SECTION 4 : CUVE ENCASTRÉE PASTEL & ZONE DÉFILANTE (`Y = 94`)
 	-- ========================================================================
 	local QuestsScrollTray = Instance.new("Frame")
 	QuestsScrollTray.Name = "QuestsScrollTray"
 	QuestsScrollTray.Position = UDim2.fromOffset(20, 94)
 	QuestsScrollTray.Size = UDim2.new(1, -40, 1, -110)
-	QuestsScrollTray.BackgroundColor3 = GW2.SlateDeep
+	QuestsScrollTray.BackgroundColor3 = ThemePalette.InsetBg
 	QuestsScrollTray.ZIndex = 21
 	QuestsScrollTray.Parent = QuestsPanel
-	UISkinHelper.ApplyInsetSkin(QuestsScrollTray)
+	PetSimMenuTheme.ApplyInsetTray(QuestsScrollTray, { cornerRadius = 14, strokeThickness = 2.2 })
 
 	-- Adapte la fenêtre, le ruban titre et les marges sur mobile compact (`800×360` / `vpY < 450`)
 	local function updateQuestsResponsiveLayout()
@@ -328,7 +340,7 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 	QuestsScroll.BackgroundTransparency = 1
 	QuestsScroll.BorderSizePixel = 0
 	QuestsScroll.ScrollBarThickness = 6
-	QuestsScroll.ScrollBarImageColor3 = GW2.SteelMid
+	QuestsScroll.ScrollBarImageColor3 = ThemePalette.InsetBorder
 	QuestsScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	QuestsScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
 	QuestsScroll.ZIndex = 22
@@ -380,32 +392,46 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 		QuestsResetLabel.Text = string.format("Reset UTC : %02dh %02dm", hours, mins)
 	end
 
-	-- Applique le skin GW2 des 2 onglets (`"Gold"` + `TextOnGold` actif, `"Slate"` + `TextPrimary` inactif)
+	-- Applique le style Pet Sim 99 des 2 onglets (`"Gold"` actif, `"InactiveTab"` inactif)
 	local function updateTabsVisuals()
 		local isDaily = (activeTab == "daily")
 
 		if isDaily then
-			dailyTabLabel.TextColor3 = GW2.TextOnGold
+			PetSimMenuTheme.ApplyChunkyButton(TabDailyQuestsBtn, "Gold", {
+				label = dailyTabLabel,
+				cornerRadius = 11,
+				strokeThickness = 2.4,
+				enableBounce = true,
+			})
 			dailyTabLabel.Font = Enum.Font.GothamBlack
 			dailyTabStroke.Enabled = false
-			UISkinHelper.ApplyButtonSkin(TabDailyQuestsBtn, "Gold")
 
-			achTabLabel.TextColor3 = GW2.TextPrimary
+			PetSimMenuTheme.ApplyChunkyButton(TabAchievementsBtn, "InactiveTab", {
+				label = achTabLabel,
+				cornerRadius = 11,
+				strokeThickness = 2.2,
+				enableBounce = true,
+			})
 			achTabLabel.Font = Enum.Font.GothamBold
-			achTabStroke.Color = GW2.InkOutline
-			achTabStroke.Enabled = true
-			UISkinHelper.ApplyButtonSkin(TabAchievementsBtn, "Slate")
+			achTabStroke.Enabled = false
 		else
-			dailyTabLabel.TextColor3 = GW2.TextPrimary
+			PetSimMenuTheme.ApplyChunkyButton(TabDailyQuestsBtn, "InactiveTab", {
+				label = dailyTabLabel,
+				cornerRadius = 11,
+				strokeThickness = 2.2,
+				enableBounce = true,
+			})
 			dailyTabLabel.Font = Enum.Font.GothamBold
-			dailyTabStroke.Color = GW2.InkOutline
-			dailyTabStroke.Enabled = true
-			UISkinHelper.ApplyButtonSkin(TabDailyQuestsBtn, "Slate")
+			dailyTabStroke.Enabled = false
 
-			achTabLabel.TextColor3 = GW2.TextOnGold
+			PetSimMenuTheme.ApplyChunkyButton(TabAchievementsBtn, "Gold", {
+				label = achTabLabel,
+				cornerRadius = 11,
+				strokeThickness = 2.4,
+				enableBounce = true,
+			})
 			achTabLabel.Font = Enum.Font.GothamBlack
 			achTabStroke.Enabled = false
-			UISkinHelper.ApplyButtonSkin(TabAchievementsBtn, "Gold")
 		end
 	end
 
@@ -445,7 +471,7 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 	emptyQuestsLabel.Size = UDim2.new(1, 0, 0, 48)
 	emptyQuestsLabel.Font = Enum.Font.GothamBold
 	emptyQuestsLabel.TextSize = 13
-	emptyQuestsLabel.TextColor3 = GW2.TextMuted
+	emptyQuestsLabel.TextColor3 = ThemePalette.TextMuted
 	emptyQuestsLabel.Text = "Synchronisation des quêtes avec le serveur..."
 	emptyQuestsLabel.Visible = false
 	emptyQuestsLabel.ZIndex = 23
@@ -458,11 +484,11 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 		local card = Instance.new("Frame")
 		card.Name = "QuestCard_" .. qId
 		card.Size = UDim2.new(1, -4, 0, 104)
-		card.BackgroundColor3 = GW2.SlateCard
+		card.BackgroundColor3 = ThemePalette.CardTop
 		card.ZIndex = 23
 		card.Parent = QuestsScroll
 
-		-- Conteneur interne dédié aux marges (pour laisser `__UISkinBg` couvrir 100 % du cadre)
+		-- Conteneur interne dédié aux marges (compatible décorations Pet Sim)
 		local content = Instance.new("Frame")
 		content.Name = "Content"
 		content.BackgroundTransparency = 1
@@ -480,23 +506,23 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 		titleLbl.TextSize = 14
 		titleLbl.TextXAlignment = Enum.TextXAlignment.Left
 		titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
-		titleLbl.TextColor3 = GW2.TextPrimary
+		titleLbl.TextColor3 = ThemePalette.TextDark
 		titleLbl.ZIndex = 25
 		titleLbl.Parent = content
 
-		-- Pilule sombre `SlateDeep` garantissant le contraste doré `GW2.GoldText` + icône sur tout état de carte
+		-- Pilule dorée lumineuse garantissant un contraste ultra net + icônes PNG
 		local rewardPill = Instance.new("Frame")
 		rewardPill.Name = "RewardGroup"
 		rewardPill.AnchorPoint = Vector2.new(1, 0)
 		rewardPill.Position = UDim2.new(0.67, -8, 0, -1)
 		rewardPill.Size = UDim2.fromOffset(0, 24)
 		rewardPill.AutomaticSize = Enum.AutomaticSize.X
-		rewardPill.BackgroundColor3 = GW2.SlateDeep
+		rewardPill.BackgroundColor3 = ThemePalette.GoldPillBg
 		rewardPill.BorderSizePixel = 0
 		rewardPill.ZIndex = 25
 		rewardPill.Parent = content
 		UIHelpers.addCorner(rewardPill, 999)
-		local rewardPillStroke = UIHelpers.addStroke(rewardPill, GW2.SteelDark, 1.2, 0.15)
+		local rewardPillStroke = UIHelpers.addStroke(rewardPill, ThemePalette.GoldPillBorder, 1.8, 0)
 		UIHelpers.addPadding(rewardPill, 0, 8, 0, 8)
 
 		local rewardLayout = Instance.new("UIListLayout")
@@ -524,7 +550,7 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 		rewardLbl.Font = Enum.Font.GothamBlack
 		rewardLbl.TextSize = 12
 		rewardLbl.TextXAlignment = Enum.TextXAlignment.Right
-		rewardLbl.TextColor3 = GW2.GoldText
+		rewardLbl.TextColor3 = ThemePalette.TextDark
 		rewardLbl.Text = "+0 $"
 		rewardLbl.ZIndex = 26
 		rewardLbl.Parent = rewardPill
@@ -546,7 +572,7 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 		partsLbl.Font = Enum.Font.GothamBlack
 		partsLbl.TextSize = 12
 		partsLbl.TextXAlignment = Enum.TextXAlignment.Right
-		partsLbl.TextColor3 = GW2.CyanText
+		partsLbl.TextColor3 = ThemePalette.CyanText
 		partsLbl.Text = "+0"
 		partsLbl.ZIndex = 26
 		partsLbl.Parent = rewardPill
@@ -556,35 +582,35 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 		descLbl.BackgroundTransparency = 1
 		descLbl.Position = UDim2.fromOffset(0, 25)
 		descLbl.Size = UDim2.new(0.67, -8, 0, 18)
-		descLbl.Font = Enum.Font.GothamMedium
+		descLbl.Font = Enum.Font.GothamBold
 		descLbl.TextSize = 11
 		descLbl.TextXAlignment = Enum.TextXAlignment.Left
 		descLbl.TextTruncate = Enum.TextTruncate.AtEnd
-		descLbl.TextColor3 = GW2.TextSecondary
+		descLbl.TextColor3 = ThemePalette.TextBody
 		descLbl.ZIndex = 25
 		descLbl.Parent = content
 
-		-- Piste de progression sombre `SlateDeep` + barre de remplissage verte `GW2.GreenBg`
+		-- Piste de progression pastel ciel + barre de remplissage verte vive
 		local progressBg = Instance.new("Frame")
 		progressBg.Name = "ProgressBarBg"
 		progressBg.Position = UDim2.fromOffset(0, 50)
 		progressBg.Size = UDim2.new(0.67, -8, 0, 24)
-		progressBg.BackgroundColor3 = GW2.SlateDeep
+		progressBg.BackgroundColor3 = ThemePalette.InsetBg
 		progressBg.BorderSizePixel = 0
 		progressBg.ClipsDescendants = true
 		progressBg.ZIndex = 25
 		progressBg.Parent = content
-		UIHelpers.addCorner(progressBg, 8)
-		local progressBgStroke = UIHelpers.addStroke(progressBg, GW2.SteelDark, 1.2, 0.15)
+		UIHelpers.addCorner(progressBg, 10)
+		local progressBgStroke = UIHelpers.addStroke(progressBg, ThemePalette.InsetBorder, 1.8, 0)
 
 		local progressFill = Instance.new("Frame")
 		progressFill.Name = "ProgressBarFill"
 		progressFill.Size = UDim2.fromScale(0, 1)
-		progressFill.BackgroundColor3 = GW2.GreenBg
+		progressFill.BackgroundColor3 = ThemePalette.GreenAccent
 		progressFill.BorderSizePixel = 0
 		progressFill.ZIndex = 26
 		progressFill.Parent = progressBg
-		UIHelpers.addCorner(progressFill, 8)
+		UIHelpers.addCorner(progressFill, 10)
 
 		local progressText = Instance.new("TextLabel")
 		progressText.Name = "ProgressText"
@@ -592,13 +618,13 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 		progressText.Size = UDim2.fromScale(1, 1)
 		progressText.Font = Enum.Font.GothamBlack
 		progressText.TextSize = 11
-		progressText.TextColor3 = GW2.TextPrimary
+		progressText.TextColor3 = ThemePalette.TextWhite
 		progressText.Text = "0 / 1"
 		progressText.ZIndex = 27
 		progressText.Parent = progressBg
-		addTextStroke(progressText, GW2.InkOutline, 1.6, 0.12)
+		addTextStroke(progressText, ThemePalette.InkBorder, 1.8, 0.08)
 
-		-- Bouton statut/action aligné à droite (`"Green"` si prête, `"Slate"` / `"Muted"` sinon)
+		-- Bouton statut/action aligné à droite (`"Green"` si prête, `"InactiveTab"` / `"Muted"` sinon)
 		local claimBtn = Instance.new("TextButton")
 		claimBtn.Name = "ClaimQuestBtn"
 		claimBtn.AnchorPoint = Vector2.new(1, 0.5)
@@ -607,7 +633,7 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 		claimBtn.AutoButtonColor = false
 		claimBtn.ZIndex = 25
 		claimBtn.Parent = content
-		local claimLbl, claimStroke = attachButtonLabel(claimBtn, "", 10, 14, 26)
+		local claimLbl, claimStroke = attachButtonLabel(claimBtn, "", 10, 14, 28)
 
 		local handle: QuestCardHandle = {
 			key = key,
@@ -690,20 +716,25 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 		handle.card.LayoutOrder = orderIndex
 		handle.card.Visible = true
 
-		if handle.lastSkinReady ~= isReadyToClaim then
-			handle.lastSkinReady = isReadyToClaim
-			handle.card.BackgroundColor3 = if isReadyToClaim then GW2.GoldBg else GW2.SlateCard
-			-- Fond ardoise sombre `Slot_GW2_Slate` en cours, `Slot_GW2_Gold` lorsqu'une prime est prête
-			UISkinHelper.ApplySlotSkin(
-				handle.card,
-				isReadyToClaim,
-				if isReadyToClaim then nil else { imageColor3 = SLOT_SLATE_TINT }
-			)
-			handle.titleLbl.TextColor3 = if isReadyToClaim then GW2.TextOnGold else GW2.TextPrimary
-			handle.descLbl.TextColor3 = if isReadyToClaim then GOLD_CARD_BODY_INK else GW2.TextSecondary
-			local strokeColor = if isReadyToClaim then GW2.GoldStroke else GW2.SteelDark
+		local skinState = if isReadyToClaim then "ready" elseif claimed then "claimed" else "normal"
+		if handle.lastSkinReady ~= (skinState :: any) then
+			handle.lastSkinReady = skinState :: any
+			PetSimMenuTheme.ApplyCardStyle(handle.card, {
+				isSelected = isReadyToClaim,
+				accentColor = if claimed then ThemePalette.GreenAccent else nil,
+				cornerRadius = 12,
+				strokeThickness = if isReadyToClaim then 3.0 else 2.4,
+			})
+			handle.titleLbl.TextColor3 = ThemePalette.TextDark
+			handle.descLbl.TextColor3 = ThemePalette.TextBody
+			local strokeColor = if isReadyToClaim
+				then ThemePalette.SelectedBorder
+				elseif claimed then ThemePalette.GreenAccent
+				else ThemePalette.GoldPillBorder
 			handle.rewardPillStroke.Color = strokeColor
-			handle.progressBgStroke.Color = strokeColor
+			handle.progressBgStroke.Color = if isReadyToClaim
+				then ThemePalette.SelectedBorder
+				else ThemePalette.InsetBorder
 		end
 
 		local fullTitle = if iconText ~= "" then string.format("%s %s", iconText, titleText) else titleText
@@ -744,29 +775,40 @@ function QuestsUI.Init(ctx: QuestsUIContext)
 		if handle.lastBtnMode ~= nextBtnMode then
 			handle.lastBtnMode = nextBtnMode
 			if nextBtnMode == "claimed" then
-				handle.claimLbl.Text = "✅ Réclamé"
-				handle.claimLbl.TextColor3 = GW2.GreenText
-				handle.claimLbl.Font = Enum.Font.GothamBlack
-				handle.claimStroke.Enabled = false
 				handle.claimBtn.Active = false
-				UISkinHelper.ApplyButtonSkin(handle.claimBtn, "Muted", {
-					enableHoverFeedback = false,
+				PetSimMenuTheme.ApplyChunkyButton(handle.claimBtn, "Muted", {
+					label = handle.claimLbl,
+					text = "Réclamé ✓",
+					cornerRadius = 12,
+					strokeThickness = 2.2,
+					enableBounce = false,
 				})
-			elseif nextBtnMode == "ready" then
-				handle.claimLbl.Text = "Réclamer"
-				handle.claimLbl.TextColor3 = GW2.TextPrimary
 				handle.claimLbl.Font = Enum.Font.GothamBlack
-				handle.claimStroke.Color = COLOR_GREEN_STROKE
+				handle.claimLbl.TextColor3 = ThemePalette.TextWhite
 				handle.claimStroke.Enabled = true
+			elseif nextBtnMode == "ready" then
 				handle.claimBtn.Active = true
-				UISkinHelper.ApplyButtonSkin(handle.claimBtn, "Green")
+				PetSimMenuTheme.ApplyChunkyButton(handle.claimBtn, "Green", {
+					label = handle.claimLbl,
+					text = "Réclamer",
+					cornerRadius = 12,
+					strokeThickness = 2.6,
+					enableBounce = true,
+				})
+				handle.claimLbl.Font = Enum.Font.GothamBlack
+				handle.claimStroke.Enabled = true
 			else
-				handle.claimLbl.Text = "En cours"
-				handle.claimLbl.TextColor3 = GW2.TextSecondary
-				handle.claimLbl.Font = Enum.Font.GothamBold
-				handle.claimStroke.Enabled = false
 				handle.claimBtn.Active = true
-				UISkinHelper.ApplyButtonSkin(handle.claimBtn, "Slate")
+				PetSimMenuTheme.ApplyChunkyButton(handle.claimBtn, "InactiveTab", {
+					label = handle.claimLbl,
+					text = "En cours",
+					cornerRadius = 12,
+					strokeThickness = 2.2,
+					enableBounce = true,
+				})
+				handle.claimLbl.Font = Enum.Font.GothamBold
+				handle.claimLbl.TextColor3 = ThemePalette.TextBody
+				handle.claimStroke.Enabled = false
 			end
 		end
 

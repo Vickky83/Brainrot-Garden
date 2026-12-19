@@ -31,6 +31,7 @@ local DefaultUIThemeAssets: any = (require :: any)(SharedFolder:WaitForChild("UI
 local ScriptModules = script.Parent
 local DefaultUISkinHelper: any = (require :: any)(ScriptModules:WaitForChild("UISkinHelper"))
 local GW2Components = (require :: any)(ScriptModules:WaitForChild("GW2Components"))
+local PetSimMenuTheme: any = (require :: any)(ScriptModules:WaitForChild("PetSimMenuTheme"))
 local AudioManager: any = (require :: any)(ScriptModules:WaitForChild("AudioManager"))
 
 export type CounterSpec = {
@@ -104,7 +105,10 @@ function GameOverUI.Init(ctx: GameOverUIContext): GameOverController
 	local GameConfig = ctx.GameConfig or DefaultGameConfig
 	local UISkinHelper = ctx.UISkinHelper or DefaultUISkinHelper
 	local UIThemeAssets = ctx.UIThemeAssets or DefaultUIThemeAssets
+	local ThemePalette = PetSimMenuTheme.GetPalette()
 	local GW2 = GW2Components.GetPalette(UIThemeAssets)
+	local _ = GW2
+	local _ = UISkinHelper
 
 	local uiTrove = Trove.new()
 	local lastActionAt = 0
@@ -127,27 +131,18 @@ function GameOverUI.Init(ctx: GameOverUIContext): GameOverController
 		uiTrove:Clean()
 	end)
 
-	-- Cadre principal GW2 Moderne 2026 (strictement <= 0.86 largeur et <= 0.84 hauteur, compatible 800×360)
+	-- Cadre principal Pet Sim 99 (strictement <= 0.86 largeur et <= 0.84 hauteur, compatible 800×360)
 	local Panel = Instance.new("Frame")
 	Panel.Name = "GameOverPanel"
 	Panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	Panel.Position = UDim2.fromScale(0.5, 0.5)
 	Panel.Size = UDim2.fromScale(0.80, 0.84)
-	Panel.BackgroundColor3 = GW2.SlatePanel
-	Panel.BackgroundTransparency = 1
+	Panel.BackgroundColor3 = ThemePalette.WindowTop
+	Panel.BackgroundTransparency = 0
 	Panel.BorderSizePixel = 0
 	Panel.ZIndex = 48
 	Panel.Parent = Backdrop
-	UISkinHelper.ApplyPanelSkin(Panel, {
-		sliceScale = 0.50,
-		fallbackColor = GW2.SlatePanel,
-		fallbackStroke = GW2.SteelMid,
-	})
-	UISkinHelper.AttachCornerLeaves(Panel, {
-		position = UDim2.fromOffset(8, -2),
-		size = UDim2.fromOffset(36, 36),
-		zIndex = 49,
-	})
+	PetSimMenuTheme.ApplyPanelFrame(Panel, { isCompact = false, cornerRadius = 18, strokeThickness = 3.5 })
 
 	local panelConstraint = Instance.new("UISizeConstraint")
 	panelConstraint.MinSize = Vector2.new(300, 280)
@@ -163,19 +158,12 @@ function GameOverUI.Init(ctx: GameOverUIContext): GameOverController
 	Content.Parent = Panel
 	UIHelpers.addPadding(Content, 12, 14, 12, 14)
 
-	-- En-tête danger GW2
+	-- En-tête bombé « CoralRed » Pet Sim 99
 	local HeaderBar = Instance.new("Frame")
 	HeaderBar.Name = "HeaderBar"
-	HeaderBar.Size = UDim2.new(1, 0, 0, 38)
-	HeaderBar.BackgroundColor3 = GW2.SlateDeep
-	HeaderBar.BackgroundTransparency = 1
+	HeaderBar.Size = UDim2.new(1, 0, 0, 40)
 	HeaderBar.ZIndex = 50
 	HeaderBar.Parent = Content
-	UISkinHelper.ApplyHeaderSkin(HeaderBar, {
-		sliceScale = 0.42,
-		fallbackColor = GW2.SlateDeep,
-		fallbackStroke = GW2.RedBg,
-	})
 
 	local HeaderTitle = Instance.new("TextLabel")
 	HeaderTitle.Name = "HeaderTitle"
@@ -185,12 +173,17 @@ function GameOverUI.Init(ctx: GameOverUIContext): GameOverController
 	HeaderTitle.Size = UDim2.fromScale(0.92, 0.78)
 	HeaderTitle.Font = Enum.Font.GothamBlack
 	HeaderTitle.TextScaled = true
-	HeaderTitle.TextColor3 = GW2.RedText
-	HeaderTitle.Text = "💀 DÉFAITE — VAGUE 1"
-	HeaderTitle.ZIndex = 51
+	HeaderTitle.TextColor3 = ThemePalette.TextWhite
+	HeaderTitle.Text = "JARDIN ENVAHI !"
+	HeaderTitle.ZIndex = 52
 	HeaderTitle.Parent = HeaderBar
-	addTextConstraint(HeaderTitle, 13, 21)
-	UIHelpers.addStroke(HeaderTitle, GW2.InkOutline, 1.5, 0.15)
+
+	PetSimMenuTheme.ApplyHeaderRibbon(HeaderBar, HeaderTitle, "CoralRed", {
+		isCompact = true,
+		attachLeaves = true,
+		minTextSize = 13,
+		maxTextSize = 21,
+	})
 
 	-- Zone centrale empilée (Cause + Carte Contre conseillé + Bilan)
 	local BodyFrame = Instance.new("Frame")
@@ -211,15 +204,9 @@ function GameOverUI.Init(ctx: GameOverUIContext): GameOverController
 	CauseBox.Name = "CauseBox"
 	CauseBox.LayoutOrder = 1
 	CauseBox.Size = UDim2.new(1, 0, 0.24, -4)
-	CauseBox.BackgroundColor3 = GW2.SlateDeep
-	CauseBox.BackgroundTransparency = 1
 	CauseBox.ZIndex = 50
 	CauseBox.Parent = BodyFrame
-	UISkinHelper.ApplyInsetSkin(CauseBox, {
-		sliceScale = 0.44,
-		fallbackColor = GW2.SlateDeep,
-		fallbackStroke = GW2.SteelMid,
-	})
+	PetSimMenuTheme.ApplyCardStyle(CauseBox, { cornerRadius = 12, strokeThickness = 2.2 })
 
 	local CauseContent = Instance.new("Frame")
 	CauseContent.Name = "CauseContent"
@@ -233,10 +220,10 @@ function GameOverUI.Init(ctx: GameOverUIContext): GameOverController
 	KillerLabel.Name = "KillerLabel"
 	KillerLabel.BackgroundTransparency = 1
 	KillerLabel.Size = UDim2.fromScale(1, 0.46)
-	KillerLabel.Font = Enum.Font.GothamBold
+	KillerLabel.Font = Enum.Font.GothamBlack
 	KillerLabel.TextScaled = true
 	KillerLabel.TextXAlignment = Enum.TextXAlignment.Left
-	KillerLabel.TextColor3 = GW2.TextPrimary
+	KillerLabel.TextColor3 = ThemePalette.TextDark
 	KillerLabel.Text = "Percée par : Zombie Basique"
 	KillerLabel.ZIndex = 52
 	KillerLabel.Parent = CauseContent
@@ -262,14 +249,13 @@ function GameOverUI.Init(ctx: GameOverUIContext): GameOverController
 	CounterCard.Name = "CounterCard"
 	CounterCard.LayoutOrder = 2
 	CounterCard.Size = UDim2.new(1, 0, 0.48, -4)
-	CounterCard.BackgroundColor3 = GW2.SlateDeep
-	CounterCard.BackgroundTransparency = 1
 	CounterCard.ZIndex = 50
 	CounterCard.Parent = BodyFrame
-	UISkinHelper.ApplyInsetSkin(CounterCard, {
-		sliceScale = 0.44,
-		fallbackColor = GW2.SlateDeep,
-		fallbackStroke = GW2.GoldBg,
+	PetSimMenuTheme.ApplyCardStyle(CounterCard, {
+		isSelected = true,
+		cornerRadius = 12,
+		strokeThickness = 2.6,
+		showSparkles = false,
 	})
 
 	local CounterContent = Instance.new("Frame")
@@ -285,12 +271,12 @@ function GameOverUI.Init(ctx: GameOverUIContext): GameOverController
 	CounterPortraitFrame.AnchorPoint = Vector2.new(0, 0.5)
 	CounterPortraitFrame.Position = UDim2.fromScale(0, 0.5)
 	CounterPortraitFrame.Size = UDim2.fromScale(0.18, 0.88)
-	CounterPortraitFrame.BackgroundColor3 = GW2.SlateCard
+	CounterPortraitFrame.BackgroundColor3 = ThemePalette.InsetBg
 	CounterPortraitFrame.BorderSizePixel = 0
 	CounterPortraitFrame.ZIndex = 52
 	CounterPortraitFrame.Parent = CounterContent
-	UIHelpers.addCorner(CounterPortraitFrame, 8)
-	UIHelpers.addStroke(CounterPortraitFrame, GW2.GoldBg, 1.5, 0.1)
+	UIHelpers.addCorner(CounterPortraitFrame, 10)
+	UIHelpers.addStroke(CounterPortraitFrame, ThemePalette.GoldPillBorder, 2.0, 0)
 
 	local portraitAspect = Instance.new("UIAspectRatioConstraint")
 	portraitAspect.AspectRatio = 1
@@ -313,7 +299,7 @@ function GameOverUI.Init(ctx: GameOverUIContext): GameOverController
 	CounterPortraitFallback.Size = UDim2.fromScale(1, 1)
 	CounterPortraitFallback.Font = Enum.Font.GothamBlack
 	CounterPortraitFallback.TextScaled = true
-	CounterPortraitFallback.TextColor3 = GW2.GoldText
+	CounterPortraitFallback.TextColor3 = ThemePalette.OrangeText
 	CounterPortraitFallback.Text = "🧬"
 	CounterPortraitFallback.ZIndex = 53
 	CounterPortraitFallback.Parent = CounterPortraitFrame
@@ -334,7 +320,7 @@ function GameOverUI.Init(ctx: GameOverUIContext): GameOverController
 	CounterHeader.Font = Enum.Font.GothamBlack
 	CounterHeader.TextScaled = true
 	CounterHeader.TextXAlignment = Enum.TextXAlignment.Left
-	CounterHeader.TextColor3 = GW2.GoldText
+	CounterHeader.TextColor3 = ThemePalette.OrangeText
 	CounterHeader.Text = "🎯 CONTRE CONSEILLÉ : PISTO SIGMA • MEMBRES"
 	CounterHeader.ZIndex = 52
 	CounterHeader.Parent = CounterTextCol
@@ -350,7 +336,7 @@ function GameOverUI.Init(ctx: GameOverUIContext): GameOverController
 	CounterReasonLabel.TextScaled = true
 	CounterReasonLabel.TextXAlignment = Enum.TextXAlignment.Left
 	CounterReasonLabel.TextYAlignment = Enum.TextYAlignment.Center
-	CounterReasonLabel.TextColor3 = GW2.CyanText
+	CounterReasonLabel.TextColor3 = ThemePalette.TextDark
 	CounterReasonLabel.Text = "Utilise le Labo pour greffer le contre adapté !"
 	CounterReasonLabel.ZIndex = 52
 	CounterReasonLabel.Parent = CounterTextCol
@@ -361,14 +347,12 @@ function GameOverUI.Init(ctx: GameOverUIContext): GameOverController
 	SummaryBox.Name = "SummaryBox"
 	SummaryBox.LayoutOrder = 3
 	SummaryBox.Size = UDim2.new(1, 0, 0.28, -4)
-	SummaryBox.BackgroundColor3 = GW2.SlateDeep
-	SummaryBox.BackgroundTransparency = 1
 	SummaryBox.ZIndex = 50
 	SummaryBox.Parent = BodyFrame
-	UISkinHelper.ApplyInsetSkin(SummaryBox, {
-		sliceScale = 0.44,
-		fallbackColor = GW2.SlateDeep,
-		fallbackStroke = GW2.SteelMid,
+	PetSimMenuTheme.ApplyCardStyle(SummaryBox, {
+		accentColor = ThemePalette.GreenAccent,
+		cornerRadius = 12,
+		strokeThickness = 2.2,
 	})
 
 	local SummaryContent = Instance.new("Frame")
@@ -383,10 +367,10 @@ function GameOverUI.Init(ctx: GameOverUIContext): GameOverController
 	SummaryTopLabel.Name = "SummaryTopLabel"
 	SummaryTopLabel.BackgroundTransparency = 1
 	SummaryTopLabel.Size = UDim2.fromScale(1, 0.48)
-	SummaryTopLabel.Font = Enum.Font.GothamBold
+	SummaryTopLabel.Font = Enum.Font.GothamBlack
 	SummaryTopLabel.TextScaled = true
 	SummaryTopLabel.TextXAlignment = Enum.TextXAlignment.Left
-	SummaryTopLabel.TextColor3 = GW2.GreenText
+	SummaryTopLabel.TextColor3 = ThemePalette.GreenText
 	SummaryTopLabel.Text = "🌱 Pelouse conservée : 0 plantes soignées à 100 %"
 	SummaryTopLabel.ZIndex = 52
 	SummaryTopLabel.Parent = SummaryContent
@@ -397,10 +381,10 @@ function GameOverUI.Init(ctx: GameOverUIContext): GameOverController
 	SummaryBottomLabel.BackgroundTransparency = 1
 	SummaryBottomLabel.Position = UDim2.fromScale(0, 0.50)
 	SummaryBottomLabel.Size = UDim2.fromScale(1, 0.50)
-	SummaryBottomLabel.Font = Enum.Font.GothamMedium
+	SummaryBottomLabel.Font = Enum.Font.GothamBold
 	SummaryBottomLabel.TextScaled = true
 	SummaryBottomLabel.TextXAlignment = Enum.TextXAlignment.Left
-	SummaryBottomLabel.TextColor3 = GW2.TextSecondary
+	SummaryBottomLabel.TextColor3 = ThemePalette.TextBody
 	SummaryBottomLabel.Text = "💰 Remboursement (50 % pertes) : +0 $  •  Plancher garanti : >= 75 $"
 	SummaryBottomLabel.ZIndex = 52
 	SummaryBottomLabel.Parent = SummaryContent
@@ -424,12 +408,17 @@ function GameOverUI.Init(ctx: GameOverUIContext): GameOverController
 	RetryButton.Position = UDim2.fromScale(0, 0)
 	RetryButton.Font = Enum.Font.GothamBlack
 	RetryButton.TextScaled = true
-	RetryButton.TextColor3 = GW2.TextPrimary
 	RetryButton.Text = "🔄 Réessayer cette vague"
 	RetryButton.ZIndex = 51
 	RetryButton.Parent = ActionsRow
-	addTextConstraint(RetryButton, 11, 16)
-	UISkinHelper.ApplyButtonSkin(RetryButton, "Green", { sliceScale = 0.40 })
+	PetSimMenuTheme.ApplyChunkyButton(RetryButton, "Green", {
+		text = "🔄 Réessayer cette vague",
+		cornerRadius = 12,
+		strokeThickness = 2.6,
+		enableBounce = true,
+		minTextSize = 11,
+		maxTextSize = 16,
+	})
 
 	local LabButton = Instance.new("TextButton")
 	LabButton.Name = "GoToLabButton"
@@ -439,12 +428,17 @@ function GameOverUI.Init(ctx: GameOverUIContext): GameOverController
 	LabButton.Position = UDim2.new(0.52, 6, 0, 0)
 	LabButton.Font = Enum.Font.GothamBlack
 	LabButton.TextScaled = true
-	LabButton.TextColor3 = GW2.TextOnGold
-	LabButton.Text = "🧬 Greffer le contre au Labo"
+	LabButton.Text = "Aller au Labo"
 	LabButton.ZIndex = 51
 	LabButton.Parent = ActionsRow
-	addTextConstraint(LabButton, 11, 15)
-	UISkinHelper.ApplyButtonSkin(LabButton, "Gold", { sliceScale = 0.40 })
+	PetSimMenuTheme.ApplyChunkyButton(LabButton, "Cyan", {
+		text = "Aller au Labo",
+		cornerRadius = 12,
+		strokeThickness = 2.6,
+		enableBounce = true,
+		minTextSize = 11,
+		maxTextSize = 15,
+	})
 
 	local function clearMutationsRow()
 		for _, child in ipairs(MutationsRow:GetChildren()) do
@@ -464,7 +458,7 @@ function GameOverUI.Init(ctx: GameOverUIContext): GameOverController
 			noneLbl.Font = Enum.Font.GothamMedium
 			noneLbl.TextScaled = true
 			noneLbl.TextXAlignment = Enum.TextXAlignment.Left
-			noneLbl.TextColor3 = GW2.TextMuted
+			noneLbl.TextColor3 = ThemePalette.TextMuted
 			noneLbl.Text = "Mutations actives : Aucune (vague standard)"
 			noneLbl.ZIndex = 53
 			noneLbl.Parent = MutationsRow
@@ -482,20 +476,20 @@ function GameOverUI.Init(ctx: GameOverUIContext): GameOverController
 			badge.LayoutOrder = idx
 			badge.AutomaticSize = Enum.AutomaticSize.X
 			badge.Size = UDim2.fromScale(0, 0.86)
-			badge.BackgroundColor3 = GW2.SlateCard
+			badge.BackgroundColor3 = ThemePalette.InsetBg
 			badge.ZIndex = 53
 			badge.Parent = MutationsRow
-			UIHelpers.addCorner(badge, 6)
-			UIHelpers.addStroke(badge, col, 1.5, 0.1)
+			UIHelpers.addCorner(badge, 8)
+			UIHelpers.addStroke(badge, col, 2.0, 0)
 			UIHelpers.addPadding(badge, 2, 8, 2, 8)
 
 			local badgeLbl = Instance.new("TextLabel")
 			badgeLbl.BackgroundTransparency = 1
 			badgeLbl.AutomaticSize = Enum.AutomaticSize.X
 			badgeLbl.Size = UDim2.fromScale(0, 1)
-			badgeLbl.Font = Enum.Font.GothamBold
+			badgeLbl.Font = Enum.Font.GothamBlack
 			badgeLbl.TextScaled = true
-			badgeLbl.TextColor3 = col
+			badgeLbl.TextColor3 = ThemePalette.TextDark
 			badgeLbl.Text = text
 			badgeLbl.ZIndex = 54
 			badgeLbl.Parent = badge

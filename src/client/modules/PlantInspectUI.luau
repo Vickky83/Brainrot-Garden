@@ -30,6 +30,7 @@ local Workspace = game:GetService("Workspace")
 
 local SharedFolder = ReplicatedStorage:WaitForChild("Shared")
 local Trove = (require :: any)(SharedFolder:WaitForChild("Trove"))
+local PetSimMenuTheme: any = (require :: any)(script.Parent:WaitForChild("PetSimMenuTheme"))
 local AudioManager = (require :: any)(script.Parent:WaitForChild("AudioManager"))
 
 export type UpgradeSlotKey = "Degats" | "Cadence" | "Vitalite" | "Rendement"
@@ -139,8 +140,8 @@ local UPGRADE_SLOTS: { UpgradeSlotMeta } = {
 	},
 }
 
-local INSPECT_ACCENT = Color3.fromRGB(85, 220, 255)
-local MAXED_BTN_COLOR = Color3.fromRGB(46, 132, 78)
+local INSPECT_ACCENT = Color3.fromRGB(42, 168, 232)
+local MAXED_BTN_COLOR = Color3.fromRGB(54, 210, 74)
 
 local PlantInspectUI = {}
 
@@ -154,6 +155,9 @@ function PlantInspectUI.Init(ctx: PlantInspectContext): PlantInspectHandle
 	local ScreenGui = ctx.ScreenGui
 	local UIHelpers = ctx.UIHelpers
 	local COLORS = UIHelpers.COLORS
+	local ThemePalette = PetSimMenuTheme.GetPalette()
+	local _ = INSPECT_ACCENT
+	local _ = MAXED_BTN_COLOR
 	local Remotes = ctx.Remotes or {}
 	local InspectPlantRemote = Remotes.InspectPlant
 	local UpgradePlacedPlantRemote = Remotes.UpgradePlacedPlant
@@ -167,21 +171,25 @@ function PlantInspectUI.Init(ctx: PlantInspectContext): PlantInspectHandle
 	local wateredTickerToken = 0
 
 	-- ========================================================================
-	-- SECTION 1 : CADRE PRINCIPAL DE LA CARTE D'INSPECTION
+	-- SECTION 1 : CADRE PRINCIPAL PET SIM 99 DE LA CARTE D'INSPECTION
 	-- ========================================================================
 	local PlantInspectCard = Instance.new("Frame")
 	PlantInspectCard.Name = "PlantInspectCard"
 	PlantInspectCard.AnchorPoint = Vector2.new(1, 1)
 	PlantInspectCard.Position = UDim2.new(1, -14, 1, -104)
 	PlantInspectCard.Size = UDim2.fromOffset(338, 326)
-	PlantInspectCard.BackgroundColor3 = COLORS.PanelBg
-	PlantInspectCard.BackgroundTransparency = 0.04
+	PlantInspectCard.BackgroundColor3 = ThemePalette.WindowTop
+	PlantInspectCard.BackgroundTransparency = 0
 	PlantInspectCard.Visible = false
 	PlantInspectCard.ZIndex = 18
 	PlantInspectCard.Parent = ScreenGui
 	uiTrove:Add(PlantInspectCard)
-	UIHelpers.addCorner(PlantInspectCard, 14)
-	UIHelpers.addStroke(PlantInspectCard, INSPECT_ACCENT, 2)
+	PetSimMenuTheme.ApplyPanelFrame(PlantInspectCard, {
+		isCompact = true,
+		cornerRadius = 16,
+		strokeThickness = 3.0,
+		withShadow = false,
+	})
 
 	-- Contrainte responsive pour rester compact sur mobile (`< 360 px`) et lisible sur PC
 	local cardSizeConstraint = Instance.new("UISizeConstraint")
@@ -232,144 +240,150 @@ function PlantInspectUI.Init(ctx: PlantInspectContext): PlantInspectHandle
 	end)
 
 	-- ========================================================================
-	-- SECTION 2 : EN-TÊTE (Nom, Coordonnées, Badge Rareté & Bouton Fermer)
+	-- SECTION 2 : EN-TÊTE « SKY » (Nom, Coordonnées, Badge Rareté & Fermer)
 	-- ========================================================================
 	local InspectHeader = Instance.new("Frame")
 	InspectHeader.Name = "InspectHeader"
-	InspectHeader.Size = UDim2.new(1, 0, 0, 44)
-	InspectHeader.BackgroundColor3 = COLORS.PanelBgAlt
+	InspectHeader.Position = UDim2.fromOffset(6, 6)
+	InspectHeader.Size = UDim2.new(1, -12, 0, 42)
 	InspectHeader.ZIndex = 19
 	InspectHeader.Parent = PlantInspectCard
-	UIHelpers.addCorner(InspectHeader, 14)
+	PetSimMenuTheme.ApplyHeaderRibbon(InspectHeader, nil, "Sky", {
+		isCompact = true,
+		cornerRadius = 11,
+		strokeThickness = 2.2,
+	})
 
 	local InspectTitleLabel = Instance.new("TextLabel")
 	InspectTitleLabel.Name = "InspectTitleLabel"
 	InspectTitleLabel.BackgroundTransparency = 1
 	InspectTitleLabel.Position = UDim2.fromOffset(10, 3)
-	InspectTitleLabel.Size = UDim2.new(1, -46, 0, 20)
-	InspectTitleLabel.Font = Enum.Font.GothamBold
+	InspectTitleLabel.Size = UDim2.new(1, -46, 0, 19)
+	InspectTitleLabel.Font = Enum.Font.GothamBlack
 	InspectTitleLabel.TextSize = 13
 	InspectTitleLabel.TextXAlignment = Enum.TextXAlignment.Left
 	InspectTitleLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	InspectTitleLabel.TextColor3 = COLORS.TextPrimary
+	InspectTitleLabel.TextColor3 = ThemePalette.TextWhite
 	InspectTitleLabel.Text = "🔍 Plante (1, 1)"
-	InspectTitleLabel.ZIndex = 20
+	InspectTitleLabel.ZIndex = 22
 	InspectTitleLabel.Parent = InspectHeader
+	PetSimMenuTheme.AddTextStroke(InspectTitleLabel, ThemePalette.InkBorder, 1.6, 0.08)
 
 	local InspectBadgeLabel = Instance.new("TextLabel")
 	InspectBadgeLabel.Name = "InspectBadgeLabel"
 	InspectBadgeLabel.BackgroundTransparency = 1
-	InspectBadgeLabel.Position = UDim2.fromOffset(10, 23)
-	InspectBadgeLabel.Size = UDim2.new(1, -46, 0, 16)
-	InspectBadgeLabel.Font = Enum.Font.GothamMedium
+	InspectBadgeLabel.Position = UDim2.fromOffset(10, 22)
+	InspectBadgeLabel.Size = UDim2.new(1, -46, 0, 15)
+	InspectBadgeLabel.Font = Enum.Font.GothamBold
 	InspectBadgeLabel.TextSize = 10
 	InspectBadgeLabel.TextXAlignment = Enum.TextXAlignment.Left
 	InspectBadgeLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	InspectBadgeLabel.TextColor3 = INSPECT_ACCENT
+	InspectBadgeLabel.TextColor3 = Color3.fromRGB(255, 248, 198)
 	InspectBadgeLabel.Text = "Commune • Base"
-	InspectBadgeLabel.ZIndex = 20
+	InspectBadgeLabel.ZIndex = 22
 	InspectBadgeLabel.Parent = InspectHeader
+	PetSimMenuTheme.AddTextStroke(InspectBadgeLabel, ThemePalette.InkBorder, 1.3, 0.14)
 
 	local InspectCloseBtn = Instance.new("TextButton")
 	InspectCloseBtn.Name = "InspectCloseBtn"
 	InspectCloseBtn.AnchorPoint = Vector2.new(1, 0.5)
-	InspectCloseBtn.Position = UDim2.new(1, -8, 0.5, 0)
+	InspectCloseBtn.Position = UDim2.new(1, -7, 0.5, 0)
 	InspectCloseBtn.Size = UDim2.fromOffset(28, 28)
-	InspectCloseBtn.BackgroundColor3 = COLORS.AccentRed
-	InspectCloseBtn.Font = Enum.Font.GothamBlack
-	InspectCloseBtn.TextSize = 14
-	InspectCloseBtn.TextColor3 = COLORS.TextPrimary
-	InspectCloseBtn.Text = "✕"
-	InspectCloseBtn.ZIndex = 21
+	InspectCloseBtn.ZIndex = 23
 	InspectCloseBtn.Parent = InspectHeader
-	UIHelpers.addCorner(InspectCloseBtn, 8)
+	PetSimMenuTheme.ApplyCloseButton(InspectCloseBtn, true)
 
 	-- ========================================================================
-	-- SECTION 3 : BLOC STATISTIQUES (PV, Barre de vie, DPS/Récolte, Statuts)
+	-- SECTION 3 : BLOC STATISTIQUES PASTEL (PV, Barre, DPS/Récolte, Statuts)
 	-- ========================================================================
 	local InspectStatsBox = Instance.new("Frame")
 	InspectStatsBox.Name = "InspectStatsBox"
-	InspectStatsBox.Position = UDim2.fromOffset(10, 50)
-	InspectStatsBox.Size = UDim2.new(1, -20, 0, 96)
-	InspectStatsBox.BackgroundColor3 = COLORS.PanelBgAlt
+	InspectStatsBox.Position = UDim2.fromOffset(10, 52)
+	InspectStatsBox.Size = UDim2.new(1, -20, 0, 94)
 	InspectStatsBox.ZIndex = 19
 	InspectStatsBox.Parent = PlantInspectCard
-	UIHelpers.addCorner(InspectStatsBox, 10)
-	UIHelpers.addStroke(InspectStatsBox, COLORS.Border, 1, 0.45)
-	UIHelpers.addPadding(InspectStatsBox, 6, 8, 6, 8)
+	PetSimMenuTheme.ApplyInsetTray(InspectStatsBox, { cornerRadius = 11, strokeThickness = 1.8 })
+	local statsContent = Instance.new("Frame")
+	statsContent.Name = "Content"
+	statsContent.BackgroundTransparency = 1
+	statsContent.Size = UDim2.fromScale(1, 1)
+	statsContent.ZIndex = 20
+	statsContent.Parent = InspectStatsBox
+	UIHelpers.addPadding(statsContent, 6, 8, 6, 8)
 
 	local InspectHpLabel = Instance.new("TextLabel")
 	InspectHpLabel.Name = "InspectHpLabel"
 	InspectHpLabel.BackgroundTransparency = 1
 	InspectHpLabel.Position = UDim2.fromOffset(0, 0)
 	InspectHpLabel.Size = UDim2.new(1, 0, 0, 16)
-	InspectHpLabel.Font = Enum.Font.GothamBold
+	InspectHpLabel.Font = Enum.Font.GothamBlack
 	InspectHpLabel.TextSize = 11
 	InspectHpLabel.TextXAlignment = Enum.TextXAlignment.Left
 	InspectHpLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	InspectHpLabel.TextColor3 = COLORS.TextPrimary
+	InspectHpLabel.TextColor3 = ThemePalette.TextDark
 	InspectHpLabel.Text = "❤️ PV : 100 / 100"
-	InspectHpLabel.ZIndex = 20
-	InspectHpLabel.Parent = InspectStatsBox
+	InspectHpLabel.ZIndex = 21
+	InspectHpLabel.Parent = statsContent
 
 	local HpBarBg = Instance.new("Frame")
 	HpBarBg.Name = "HpBarBg"
 	HpBarBg.Position = UDim2.fromOffset(0, 18)
-	HpBarBg.Size = UDim2.new(1, 0, 0, 8)
-	HpBarBg.BackgroundColor3 = COLORS.CardBg
-	HpBarBg.ZIndex = 20
-	HpBarBg.Parent = InspectStatsBox
-	UIHelpers.addCorner(HpBarBg, 4)
+	HpBarBg.Size = UDim2.new(1, 0, 0, 9)
+	HpBarBg.BackgroundColor3 = ThemePalette.WindowBottom
+	HpBarBg.ZIndex = 21
+	HpBarBg.Parent = statsContent
+	UIHelpers.addCorner(HpBarBg, 5)
+	UIHelpers.addStroke(HpBarBg, ThemePalette.InsetBorder, 1.4, 0)
 
 	local HpBarFill = Instance.new("Frame")
 	HpBarFill.Name = "HpBarFill"
 	HpBarFill.Size = UDim2.fromScale(1, 1)
-	HpBarFill.BackgroundColor3 = COLORS.AccentGreen
-	HpBarFill.ZIndex = 21
+	HpBarFill.BackgroundColor3 = ThemePalette.GreenAccent
+	HpBarFill.ZIndex = 22
 	HpBarFill.Parent = HpBarBg
-	UIHelpers.addCorner(HpBarFill, 4)
+	UIHelpers.addCorner(HpBarFill, 5)
 
 	local InspectDpsLabel = Instance.new("TextLabel")
 	InspectDpsLabel.Name = "InspectDpsLabel"
 	InspectDpsLabel.BackgroundTransparency = 1
 	InspectDpsLabel.Position = UDim2.fromOffset(0, 30)
 	InspectDpsLabel.Size = UDim2.new(1, 0, 0, 17)
-	InspectDpsLabel.Font = Enum.Font.GothamMedium
+	InspectDpsLabel.Font = Enum.Font.GothamBold
 	InspectDpsLabel.TextSize = 11
 	InspectDpsLabel.TextXAlignment = Enum.TextXAlignment.Left
 	InspectDpsLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	InspectDpsLabel.TextColor3 = COLORS.AccentGold
+	InspectDpsLabel.TextColor3 = ThemePalette.OrangeText
 	InspectDpsLabel.Text = "⚔️ Dégâts : 0"
-	InspectDpsLabel.ZIndex = 20
-	InspectDpsLabel.Parent = InspectStatsBox
+	InspectDpsLabel.ZIndex = 21
+	InspectDpsLabel.Parent = statsContent
 
 	local InspectStatusLabel = Instance.new("TextLabel")
 	InspectStatusLabel.Name = "InspectStatusLabel"
 	InspectStatusLabel.BackgroundTransparency = 1
 	InspectStatusLabel.Position = UDim2.fromOffset(0, 48)
 	InspectStatusLabel.Size = UDim2.new(1, 0, 0, 16)
-	InspectStatusLabel.Font = Enum.Font.GothamMedium
+	InspectStatusLabel.Font = Enum.Font.GothamBold
 	InspectStatusLabel.TextSize = 11
 	InspectStatusLabel.TextXAlignment = Enum.TextXAlignment.Left
 	InspectStatusLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	InspectStatusLabel.TextColor3 = COLORS.AccentBlue
+	InspectStatusLabel.TextColor3 = ThemePalette.CyanText
 	InspectStatusLabel.Text = "Statut : Standard"
-	InspectStatusLabel.ZIndex = 20
-	InspectStatusLabel.Parent = InspectStatsBox
+	InspectStatusLabel.ZIndex = 21
+	InspectStatusLabel.Parent = statsContent
 
 	local InspectTraitsLabel = Instance.new("TextLabel")
 	InspectTraitsLabel.Name = "InspectTraitsLabel"
 	InspectTraitsLabel.BackgroundTransparency = 1
 	InspectTraitsLabel.Position = UDim2.fromOffset(0, 65)
 	InspectTraitsLabel.Size = UDim2.new(1, 0, 0, 16)
-	InspectTraitsLabel.Font = Enum.Font.GothamMedium
+	InspectTraitsLabel.Font = Enum.Font.GothamBold
 	InspectTraitsLabel.TextSize = 11
 	InspectTraitsLabel.TextXAlignment = Enum.TextXAlignment.Left
 	InspectTraitsLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	InspectTraitsLabel.TextColor3 = COLORS.AccentPurple
+	InspectTraitsLabel.TextColor3 = ThemePalette.PurpleText
 	InspectTraitsLabel.Text = "🧬 Neutre • ✨ Aucun"
-	InspectTraitsLabel.ZIndex = 20
-	InspectTraitsLabel.Parent = InspectStatsBox
+	InspectTraitsLabel.ZIndex = 21
+	InspectTraitsLabel.Parent = statsContent
 
 	-- ========================================================================
 	-- SECTION 4 : LISTE DES 4 AMÉLIORATIONS LOCALES SUR LA CASE
@@ -394,17 +408,19 @@ function PlantInspectUI.Init(ctx: PlantInspectContext): PlantInspectHandle
 	JuiceSurvoltBtn.AnchorPoint = Vector2.new(0, 1)
 	JuiceSurvoltBtn.Position = UDim2.new(0, 10, 1, -8)
 	JuiceSurvoltBtn.Size = UDim2.new(1, -20, 0, 28)
-	JuiceSurvoltBtn.BackgroundColor3 = COLORS.AccentGold
-	JuiceSurvoltBtn.Font = Enum.Font.GothamBlack
-	JuiceSurvoltBtn.TextSize = 12
-	JuiceSurvoltBtn.TextColor3 = Color3.fromRGB(32, 20, 6)
 	JuiceSurvoltBtn.Text = "⚡ Survolter (4s)"
 	JuiceSurvoltBtn.Visible = false
 	JuiceSurvoltBtn.Active = false
 	JuiceSurvoltBtn.ZIndex = 21
 	JuiceSurvoltBtn.Parent = PlantInspectCard
-	UIHelpers.addCorner(JuiceSurvoltBtn, 8)
-	UIHelpers.addStroke(JuiceSurvoltBtn, Color3.fromRGB(162, 102, 12), 1.5)
+	PetSimMenuTheme.ApplyChunkyButton(JuiceSurvoltBtn, "Gold", {
+		text = "⚡ Survolter (4s)",
+		cornerRadius = 9,
+		strokeThickness = 2.0,
+		enableBounce = true,
+		minTextSize = 10,
+		maxTextSize = 13,
+	})
 
 	local function refreshJuiceButton()
 		local state = ctx.GetState()
@@ -434,25 +450,39 @@ function PlantInspectUI.Init(ctx: PlantInspectContext): PlantInspectHandle
 		return currentCash
 	end
 
-	-- Helper interne : met à jour la couleur et le libellé d'un bouton d'amélioration selon le cash
+	-- Helper interne : met à jour le style Pet Sim 99 d'un bouton d'amélioration selon le cash
 	local function refreshUpgradeButtonsVisuals()
 		local cash = getEffectiveCash()
 		for _, slotMeta in ipairs(UPGRADE_SLOTS) do
 			local rowRef = upgradeRows[slotMeta.key]
 			if rowRef then
 				if rowRef.isMaxed then
-					rowRef.upgradeBtn.Text = "✅ MAX"
-					rowRef.upgradeBtn.BackgroundColor3 = MAXED_BTN_COLOR
-					rowRef.upgradeBtn.TextColor3 = COLORS.TextPrimary
+					PetSimMenuTheme.ApplyChunkyButton(rowRef.upgradeBtn, "Green", {
+						text = "MAX ✓",
+						cornerRadius = 8,
+						strokeThickness = 1.8,
+						enableBounce = false,
+						minTextSize = 9,
+						maxTextSize = 12,
+					})
+				elseif cash >= rowRef.cost then
+					PetSimMenuTheme.ApplyChunkyButton(rowRef.upgradeBtn, "Green", {
+						text = string.format("▲ %d $", math.floor(rowRef.cost)),
+						cornerRadius = 8,
+						strokeThickness = 2.0,
+						enableBounce = true,
+						minTextSize = 9,
+						maxTextSize = 12,
+					})
 				else
-					rowRef.upgradeBtn.Text = string.format("⬆️ %d $", math.floor(rowRef.cost))
-					if cash >= rowRef.cost then
-						rowRef.upgradeBtn.BackgroundColor3 = COLORS.AccentGreen
-						rowRef.upgradeBtn.TextColor3 = COLORS.TextPrimary
-					else
-						rowRef.upgradeBtn.BackgroundColor3 = COLORS.PanelBgAlt
-						rowRef.upgradeBtn.TextColor3 = COLORS.TextMuted
-					end
+					PetSimMenuTheme.ApplyChunkyButton(rowRef.upgradeBtn, "Muted", {
+						text = string.format("▲ %d $", math.floor(rowRef.cost)),
+						cornerRadius = 8,
+						strokeThickness = 1.8,
+						enableBounce = false,
+						minTextSize = 9,
+						maxTextSize = 12,
+					})
 				end
 			end
 		end
@@ -464,40 +494,43 @@ function PlantInspectUI.Init(ctx: PlantInspectContext): PlantInspectHandle
 		row.Name = "InspectUpgradeRow_" .. slotMeta.key
 		row.LayoutOrder = idx
 		row.Size = UDim2.new(1, 0, 0.25, -3)
-		row.BackgroundColor3 = COLORS.CardBg
 		row.ZIndex = 19
 		row.Parent = InspectUpgradesBox
-		UIHelpers.addCorner(row, 8)
-		UIHelpers.addStroke(row, COLORS.Border, 1, 0.55)
-		UIHelpers.addPadding(row, 3, 6, 3, 8)
+		PetSimMenuTheme.ApplyCardStyle(row, { cornerRadius = 9, strokeThickness = 2.0 })
+
+		local rowContent = Instance.new("Frame")
+		rowContent.Name = "Content"
+		rowContent.BackgroundTransparency = 1
+		rowContent.Size = UDim2.fromScale(1, 1)
+		rowContent.ZIndex = 20
+		rowContent.Parent = row
+		UIHelpers.addPadding(rowContent, 3, 6, 3, 8)
 
 		local infoLabel = Instance.new("TextLabel")
 		infoLabel.Name = "InfoLabel"
 		infoLabel.BackgroundTransparency = 1
 		infoLabel.Size = UDim2.new(1, -86, 1, 0)
-		infoLabel.Font = Enum.Font.GothamMedium
+		infoLabel.Font = Enum.Font.GothamBold
 		infoLabel.TextSize = 10
 		infoLabel.TextXAlignment = Enum.TextXAlignment.Left
 		infoLabel.TextWrapped = true
 		infoLabel.TextTruncate = Enum.TextTruncate.AtEnd
-		infoLabel.TextColor3 = COLORS.TextPrimary
+		infoLabel.TextColor3 = ThemePalette.TextDark
 		infoLabel.Text = string.format("%s %s Nv.1", slotMeta.icon, slotMeta.label)
-		infoLabel.ZIndex = 20
-		infoLabel.Parent = row
+		infoLabel.ZIndex = 21
+		infoLabel.Parent = rowContent
 
 		local upgradeBtn = Instance.new("TextButton")
 		upgradeBtn.Name = "UpgradeBtn"
 		upgradeBtn.AnchorPoint = Vector2.new(1, 0.5)
 		upgradeBtn.Position = UDim2.fromScale(1, 0.5)
 		upgradeBtn.Size = UDim2.new(0, 78, 1, -4)
-		upgradeBtn.BackgroundColor3 = COLORS.AccentGreen
-		upgradeBtn.Font = Enum.Font.GothamBold
+		upgradeBtn.Font = Enum.Font.GothamBlack
 		upgradeBtn.TextSize = 11
-		upgradeBtn.TextColor3 = COLORS.TextPrimary
-		upgradeBtn.Text = "⬆️ 0 $"
-		upgradeBtn.ZIndex = 21
-		upgradeBtn.Parent = row
-		UIHelpers.addCorner(upgradeBtn, 7)
+		upgradeBtn.TextColor3 = ThemePalette.TextWhite
+		upgradeBtn.Text = "▲ 0 $"
+		upgradeBtn.ZIndex = 22
+		upgradeBtn.Parent = rowContent
 
 		local btnConstraint = Instance.new("UISizeConstraint")
 		btnConstraint.MaxSize = Vector2.new(82, 30)
@@ -677,7 +710,7 @@ function PlantInspectUI.Init(ctx: PlantInspectContext): PlantInspectHandle
 				else "Base"
 		)
 		InspectBadgeLabel.Text = table.concat(badgeParts, " • ")
-		InspectBadgeLabel.TextColor3 = UIHelpers.getRarityBadgeColor(ctx.GameConfig, rarity)
+		InspectBadgeLabel.TextColor3 = Color3.fromRGB(255, 248, 198)
 
 		-- Points de vie et barre de progression HP
 		local hp = if typeof(data.hp) == "number" then math.max(0, data.hp) else 0
@@ -722,10 +755,10 @@ function PlantInspectUI.Init(ctx: PlantInspectContext): PlantInspectHandle
 		if #statSegments == 0 then
 			local roleLabel = if typeof(data.role) == "string" and data.role ~= "" then data.role else "Défense / Tank"
 			InspectDpsLabel.Text = "🛡️ Rôle : " .. roleLabel
-			InspectDpsLabel.TextColor3 = COLORS.TextPrimary
+			InspectDpsLabel.TextColor3 = ThemePalette.TextDark
 		else
 			InspectDpsLabel.Text = table.concat(statSegments, "  |  ")
-			InspectDpsLabel.TextColor3 = COLORS.AccentGold
+			InspectDpsLabel.TextColor3 = ThemePalette.OrangeText
 		end
 
 		-- Élément & Trait spécial

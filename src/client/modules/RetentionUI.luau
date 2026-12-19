@@ -40,6 +40,7 @@ local UIThemeAssets: any = (require :: any)(SharedFolder:WaitForChild("UIThemeAs
 local Trove: any = (require :: any)(SharedFolder:WaitForChild("Trove"))
 local DefaultSkinHelper: any = (require :: any)(script.Parent:WaitForChild("UISkinHelper"))
 local GW2Components = (require :: any)(script.Parent:WaitForChild("GW2Components"))
+local PetSimMenuTheme: any = (require :: any)(script.Parent:WaitForChild("PetSimMenuTheme"))
 local AudioManager: any = (require :: any)(script.Parent:WaitForChild("AudioManager"))
 
 export type RetentionTab = "Login" | "Offline" | "Rebirth"
@@ -146,10 +147,10 @@ local function createGW2ResourcePlaque(
 	)
 end
 
--- Crée un bouton GW2 avec `Content` interne (contraste garanti par rôle : Gold / Green / Slate / Danger / Muted)
+-- Crée un bouton Pet Sim 99 dodu avec `Content` interne (contraste garanti : Gold / Green / Cyan / Red / InactiveTab / Muted)
 local function createGW2Button(
-	skinHelper: any,
-	GW2: any,
+	_skinHelper: any,
+	_GW2: any,
 	opts: {
 		name: string,
 		parent: Instance,
@@ -161,7 +162,7 @@ local function createGW2Button(
 		textSize: number?,
 	}
 ): GW2ButtonHandle
-	local handle = GW2Components.CreateVariantButton(skinHelper, GW2, {
+	local handle = PetSimMenuTheme.CreateChunkyButton({
 		name = opts.name,
 		parent = opts.parent,
 		size = opts.size,
@@ -170,13 +171,19 @@ local function createGW2Button(
 		layoutOrder = opts.layoutOrder,
 		zIndex = opts.zIndex,
 		textSize = opts.textSize or 14,
+		cornerRadius = 12,
+		strokeThickness = 2.4,
 	})
 	return {
 		button = handle.button,
 		label = handle.label,
 		stroke = handle.stroke,
 		setStyle = function(variant: GW2ButtonVariant, text: string, textColorOverride: Color3?): ()
-			handle.setStyle(variant, text, false, textColorOverride)
+			local mapped: any = if variant == "Slate"
+				then "InactiveTab"
+				elseif variant == "Danger" then "Red"
+				else variant
+			handle.setStyle(mapped, text, false, textColorOverride)
 		end,
 	}
 end
@@ -188,7 +195,9 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	local UISkinHelper: any = ctx.UISkinHelper or DefaultSkinHelper
 	local ThemeAssets: any = ctx.UIThemeAssets or UIThemeAssets
 	local COLORS = UIHelpers.COLORS
+	local ThemePalette = PetSimMenuTheme.GetPalette()
 	local GW2: { [string]: Color3 } = GW2Components.GetPalette(ThemeAssets) :: any
+	local _ = GW2
 	local addCorner = UIHelpers.addCorner
 	local addStroke = UIHelpers.addStroke
 	local addPadding = UIHelpers.addPadding
@@ -214,14 +223,14 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	local rebirthConfirmSeq = 0
 
 	-- ========================================================================
-	-- SECTION 1 : FENÊTRE PRINCIPALE CENTRÉE (`Panel_GW2_Steel`)
+	-- SECTION 1 : FENÊTRE PRINCIPALE CENTRÉE PET SIMULATOR 99
 	-- ========================================================================
 	local RetentionPanel = Instance.new("Frame")
 	RetentionPanel.Name = "RetentionPanel"
 	RetentionPanel.AnchorPoint = Vector2.new(0.5, 0.5)
 	RetentionPanel.Position = UDim2.fromScale(0.5, 0.52)
 	RetentionPanel.Size = UDim2.fromScale(0.84, 0.80)
-	RetentionPanel.BackgroundColor3 = GW2.SlatePanel
+	RetentionPanel.BackgroundColor3 = ThemePalette.WindowTop
 	RetentionPanel.BackgroundTransparency = 0
 	RetentionPanel.BorderSizePixel = 0
 	RetentionPanel.ClipsDescendants = false
@@ -231,20 +240,11 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 
 	trove:AttachToInstance(RetentionPanel)
 
-	UISkinHelper.ApplyPanelSkin(RetentionPanel, {
-		sliceScale = 0.50,
+	PetSimMenuTheme.ApplyPanelFrame(RetentionPanel, {
+		isCompact = false,
+		cornerRadius = 18,
+		strokeThickness = 3.5,
 	})
-
-	-- Touche organique discrète de feuilles PvZ en haut-gauche du cadre métallique
-	if type(UISkinHelper.AttachCornerLeaves) == "function" then
-		UISkinHelper.AttachCornerLeaves(RetentionPanel, {
-			name = "RetentionCornerLeaves",
-			position = UDim2.fromOffset(10, -4),
-			size = UDim2.fromOffset(42, 42),
-			rotation = -14,
-			zIndex = 19,
-		})
-	end
 
 	local RetentionSizeConstraint = Instance.new("UISizeConstraint")
 	RetentionSizeConstraint.MaxSize = Vector2.new(900, 600)
@@ -252,14 +252,14 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	RetentionSizeConstraint.Parent = RetentionPanel
 
 	-- ========================================================================
-	-- SECTION 2 : RUBAN TITRE ARDOISE (`Header_GW2_Slate`) CENTRÉ EN HAUT (Y = -6)
+	-- SECTION 2 : RUBAN TITRE BOMBÉ « GOLD » CENTRÉ EN HAUT (Y = -6)
 	-- ========================================================================
 	local RetentionHeaderRibbon = Instance.new("Frame")
 	RetentionHeaderRibbon.Name = "RetentionHeader"
 	RetentionHeaderRibbon.AnchorPoint = Vector2.new(0.5, 0.5)
 	RetentionHeaderRibbon.Position = UDim2.new(0.5, 0, 0, -6)
 	RetentionHeaderRibbon.Size = UDim2.new(0.46, 0, 0, 48)
-	RetentionHeaderRibbon.BackgroundTransparency = 1
+	RetentionHeaderRibbon.BackgroundColor3 = ThemePalette.WindowTop
 	RetentionHeaderRibbon.BorderSizePixel = 0
 	RetentionHeaderRibbon.ZIndex = 29
 	RetentionHeaderRibbon.Parent = RetentionPanel
@@ -269,15 +269,11 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	RibbonConstraint.MaxSize = Vector2.new(350, 50)
 	RibbonConstraint.Parent = RetentionHeaderRibbon
 
-	UISkinHelper.ApplyHeaderSkin(RetentionHeaderRibbon, {
-		sliceScale = 0.45,
-	})
-
 	local RibbonContent = Instance.new("Frame")
 	RibbonContent.Name = "Content"
 	RibbonContent.Size = UDim2.fromScale(1, 1)
 	RibbonContent.BackgroundTransparency = 1
-	RibbonContent.ZIndex = 30
+	RibbonContent.ZIndex = 31
 	RibbonContent.Parent = RetentionHeaderRibbon
 
 	local RibbonLayout = Instance.new("UIListLayout")
@@ -292,7 +288,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 		name = "RetentionHeaderIcon",
 		size = UDim2.fromOffset(24, 24),
 		layoutOrder = 1,
-		zIndex = 31,
+		zIndex = 32,
 		parent = RibbonContent,
 	})
 
@@ -304,11 +300,17 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	RetentionTitle.Size = UDim2.fromScale(0, 0.85)
 	RetentionTitle.Font = Enum.Font.GothamBlack
 	RetentionTitle.TextSize = 19
-	RetentionTitle.TextColor3 = GW2.TextPrimary
+	RetentionTitle.TextColor3 = ThemePalette.TextDark
 	RetentionTitle.Text = "BONUS & PRESTIGE"
-	RetentionTitle.ZIndex = 31
+	RetentionTitle.ZIndex = 32
 	RetentionTitle.Parent = RibbonContent
-	addTextOutline(RetentionTitle, GW2.InkOutline, 1.8, 0.15)
+
+	PetSimMenuTheme.ApplyHeaderRibbon(RetentionHeaderRibbon, RetentionTitle, "Gold", {
+		isCompact = false,
+		attachLeaves = true,
+		minTextSize = 13,
+		maxTextSize = 21,
+	})
 
 	-- ========================================================================
 	-- BOUTON FERMER (`38×38`) ENCASTRÉ À L'INTÉRIEUR DU COIN HAUT-DROIT
@@ -318,15 +320,9 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	RetentionCloseBtn.AnchorPoint = Vector2.new(1, 0)
 	RetentionCloseBtn.Position = UDim2.new(1, -14, 0, 12)
 	RetentionCloseBtn.Size = UDim2.fromOffset(38, 38)
-	RetentionCloseBtn.BackgroundColor3 = GW2.RedBg
-	RetentionCloseBtn.BorderSizePixel = 0
-	RetentionCloseBtn.Font = Enum.Font.GothamBlack
-	RetentionCloseBtn.TextSize = 18
-	RetentionCloseBtn.TextColor3 = GW2.TextPrimary
-	RetentionCloseBtn.Text = "X"
 	RetentionCloseBtn.ZIndex = 31
 	RetentionCloseBtn.Parent = RetentionPanel
-	UISkinHelper.ApplyButtonSkin(RetentionCloseBtn, "RedClose")
+	PetSimMenuTheme.ApplyCloseButton(RetentionCloseBtn, false)
 
 	-- ========================================================================
 	-- BARRE SOUS-EN-TÊTE UNIQUE ALIGNÉE (`40 px`, `Y = 46`, marges `X = 20`)
@@ -358,44 +354,57 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	HeaderBalanceLayout.Padding = UDim.new(0, 6)
 	HeaderBalanceLayout.Parent = HeaderBalanceRow
 
-	local BalanceCashValue, cashPad, cashIcon = createGW2ResourcePlaque(
-		UISkinHelper,
-		UIHelpers,
-		HeaderBalanceRow,
-		"CashPlaque",
-		1,
-		"Hud",
-		"BrainCash",
-		"0 $",
-		GW2.GoldText,
-		23
-	)
+	local cashPillHandle = PetSimMenuTheme.CreateResourcePill({
+		name = "CashPlaque",
+		parent = HeaderBalanceRow,
+		kind = "BrainCash",
+		initialText = "0 $",
+		layoutOrder = 1,
+		zIndex = 23,
+		minWidth = 58,
+		height = 34,
+		iconSize = 18,
+		textSize = 13,
+		padLeft = 7,
+		padRight = 9,
+	})
+	local BalanceCashValue, cashPad, cashIcon = cashPillHandle.valueLabel, cashPillHandle.pad, cashPillHandle.icon
 
-	local BalancePartsValue, partsPad, partsIcon = createGW2ResourcePlaque(
-		UISkinHelper,
-		UIHelpers,
-		HeaderBalanceRow,
-		"OrganPartsPlaque",
-		2,
-		"Hud",
-		"OrganParts",
-		"0",
-		GW2.TextPrimary,
-		23
-	)
+	local partsPillHandle = PetSimMenuTheme.CreateResourcePill({
+		name = "OrganPartsPlaque",
+		parent = HeaderBalanceRow,
+		kind = "OrganParts",
+		initialText = "0",
+		layoutOrder = 2,
+		zIndex = 23,
+		minWidth = 54,
+		height = 34,
+		iconSize = 18,
+		textSize = 13,
+		padLeft = 7,
+		padRight = 9,
+	})
+	local BalancePartsValue, partsPad, partsIcon = partsPillHandle.valueLabel, partsPillHandle.pad, partsPillHandle.icon
 
-	local BalanceRebirthValue, rebirthPad, rebirthIcon = createGW2ResourcePlaque(
-		UISkinHelper,
-		UIHelpers,
-		HeaderBalanceRow,
-		"RebirthPlaque",
-		3,
-		"Hud",
-		"Bonus",
-		"R0",
-		GW2.CyanText,
-		23
-	)
+	local rebirthPillHandle = PetSimMenuTheme.CreateResourcePill({
+		name = "RebirthPlaque",
+		parent = HeaderBalanceRow,
+		kind = "Timer",
+		iconCategory = "Hud",
+		iconKey = "Bonus",
+		initialText = "R0",
+		layoutOrder = 3,
+		zIndex = 23,
+		minWidth = 54,
+		height = 34,
+		iconSize = 18,
+		textSize = 13,
+		padLeft = 7,
+		padRight = 9,
+	})
+	local BalanceRebirthValue, rebirthPad, rebirthIcon =
+		rebirthPillHandle.valueLabel, rebirthPillHandle.pad, rebirthPillHandle.icon
+	local _ = createGW2ResourcePlaque
 
 	local TabBar = Instance.new("Frame")
 	TabBar.Name = "RetentionTabBar"
@@ -517,19 +526,17 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	trove:Connect(SubHeaderBar:GetPropertyChangedSignal("AbsoluteSize"), updateSubHeaderResponsive)
 
 	-- ========================================================================
-	-- SECTION 3 : CUVE CONTENU SOMBRE (`ApplyInsetSkin`, Y = 94 à Height - 16)
+	-- SECTION 3 : CUVE CONTENU PASTEL (`Y = 94 à Height - 16`)
 	-- ========================================================================
 	local ContentTub = Instance.new("Frame")
 	ContentTub.Name = "ContentTub"
 	ContentTub.Position = UDim2.fromOffset(20, 94)
 	ContentTub.Size = UDim2.new(1, -40, 1, -110)
-	ContentTub.BackgroundColor3 = GW2.SlateDeep
+	ContentTub.BackgroundColor3 = ThemePalette.InsetBg
 	ContentTub.BorderSizePixel = 0
 	ContentTub.ZIndex = 21
 	ContentTub.Parent = RetentionPanel
-	UISkinHelper.ApplyInsetSkin(ContentTub, {
-		sliceScale = 0.45,
-	})
+	PetSimMenuTheme.ApplyInsetTray(ContentTub, { cornerRadius = 14, strokeThickness = 2.2 })
 
 	-- Adapte la fenêtre, le ruban titre et les marges sur mobile compact (`800×360` / `vpY < 450`)
 	local function updateRetentionResponsiveLayout()
@@ -613,7 +620,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	LoginStreakLabel.TextSize = 13
 	LoginStreakLabel.TextXAlignment = Enum.TextXAlignment.Left
 	LoginStreakLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	LoginStreakLabel.TextColor3 = GW2.GreenText
+	LoginStreakLabel.TextColor3 = ThemePalette.GreenText
 	LoginStreakLabel.Text = "Série : 0 / 7 jours"
 	LoginStreakLabel.ZIndex = 25
 	LoginStreakLabel.Parent = LoginTopBar
@@ -628,7 +635,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	LoginResetLabel.TextSize = 12
 	LoginResetLabel.TextXAlignment = Enum.TextXAlignment.Right
 	LoginResetLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	LoginResetLabel.TextColor3 = GW2.GoldText
+	LoginResetLabel.TextColor3 = ThemePalette.OrangeText
 	LoginResetLabel.Text = "Reset UTC : --h --m"
 	LoginResetLabel.ZIndex = 25
 	LoginResetLabel.Parent = LoginTopBar
@@ -640,7 +647,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	LoginEmptyLabel.Size = UDim2.new(1, 0, 1, -82)
 	LoginEmptyLabel.Font = Enum.Font.GothamBold
 	LoginEmptyLabel.TextSize = 14
-	LoginEmptyLabel.TextColor3 = GW2.TextMuted
+	LoginEmptyLabel.TextColor3 = ThemePalette.TextMuted
 	LoginEmptyLabel.Text = "Synchronisation du calendrier 7 jours avec le serveur..."
 	LoginEmptyLabel.Visible = false
 	LoginEmptyLabel.ZIndex = 25
@@ -653,7 +660,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	LoginScroll.BackgroundTransparency = 1
 	LoginScroll.BorderSizePixel = 0
 	LoginScroll.ScrollBarThickness = 5
-	LoginScroll.ScrollBarImageColor3 = GW2.SteelMid
+	LoginScroll.ScrollBarImageColor3 = ThemePalette.InsetBorder
 	LoginScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	LoginScroll.CanvasSize = UDim2.fromOffset(0, 0)
 	LoginScroll.ZIndex = 24
@@ -710,7 +717,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	OfflineScroll.BackgroundTransparency = 1
 	OfflineScroll.BorderSizePixel = 0
 	OfflineScroll.ScrollBarThickness = 5
-	OfflineScroll.ScrollBarImageColor3 = GW2.SteelMid
+	OfflineScroll.ScrollBarImageColor3 = ThemePalette.InsetBorder
 	OfflineScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	OfflineScroll.CanvasSize = UDim2.fromOffset(0, 0)
 	OfflineScroll.ZIndex = 24
@@ -721,18 +728,16 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	OfflineLayout.Padding = UDim.new(0, 10)
 	OfflineLayout.Parent = OfflineScroll
 
-	-- Carte Temps d'absence & Plafond 8h (`Slot_GW2_Slate`)
+	-- Carte Temps d'absence & Plafond 8h (Pet Sim 99)
 	local OfflineTimeCard = Instance.new("Frame")
 	OfflineTimeCard.Name = "OfflineTimeCard"
 	OfflineTimeCard.LayoutOrder = 1
 	OfflineTimeCard.Size = UDim2.new(1, -4, 0, 114)
-	OfflineTimeCard.BackgroundColor3 = GW2.SlateCard
+	OfflineTimeCard.BackgroundColor3 = ThemePalette.CardTop
 	OfflineTimeCard.BorderSizePixel = 0
 	OfflineTimeCard.ZIndex = 24
 	OfflineTimeCard.Parent = OfflineScroll
-	UISkinHelper.ApplySlotSkin(OfflineTimeCard, false, {
-		sliceScale = 0.36,
-	})
+	PetSimMenuTheme.ApplyCardStyle(OfflineTimeCard, { cornerRadius = 14, strokeThickness = 2.4 })
 
 	local OfflineTimeContent = Instance.new("Frame")
 	OfflineTimeContent.Name = "Content"
@@ -748,7 +753,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	OfflineTimeTitle.Font = Enum.Font.GothamBold
 	OfflineTimeTitle.TextSize = 13
 	OfflineTimeTitle.TextXAlignment = Enum.TextXAlignment.Left
-	OfflineTimeTitle.TextColor3 = GW2.CyanText
+	OfflineTimeTitle.TextColor3 = ThemePalette.CyanText
 	OfflineTimeTitle.Text = "Temps d'absence cumulé"
 	OfflineTimeTitle.ZIndex = 26
 	OfflineTimeTitle.Parent = OfflineTimeContent
@@ -760,7 +765,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	OfflineTimeValue.Font = Enum.Font.GothamBlack
 	OfflineTimeValue.TextSize = 18
 	OfflineTimeValue.TextXAlignment = Enum.TextXAlignment.Left
-	OfflineTimeValue.TextColor3 = GW2.TextPrimary
+	OfflineTimeValue.TextColor3 = ThemePalette.TextDark
 	OfflineTimeValue.Text = "0s (plafond max 8h)"
 	OfflineTimeValue.ZIndex = 26
 	OfflineTimeValue.Parent = OfflineTimeContent
@@ -768,43 +773,45 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	local OfflineBarBg = Instance.new("Frame")
 	OfflineBarBg.Position = UDim2.fromOffset(0, 60)
 	OfflineBarBg.Size = UDim2.new(1, 0, 0, 24)
-	OfflineBarBg.BackgroundColor3 = GW2.SlateDeep
+	OfflineBarBg.BackgroundColor3 = ThemePalette.InsetBg
 	OfflineBarBg.BorderSizePixel = 0
 	OfflineBarBg.ZIndex = 26
 	OfflineBarBg.Parent = OfflineTimeContent
-	addCorner(OfflineBarBg, 8)
-	addStroke(OfflineBarBg, GW2.SteelDark, 1.4)
+	addCorner(OfflineBarBg, 10)
+	addStroke(OfflineBarBg, ThemePalette.InsetBorder, 1.8)
 
 	local OfflineBarFill = Instance.new("Frame")
 	OfflineBarFill.Size = UDim2.fromScale(0, 1)
-	OfflineBarFill.BackgroundColor3 = GW2.GreenBg
+	OfflineBarFill.BackgroundColor3 = ThemePalette.GreenAccent
 	OfflineBarFill.BorderSizePixel = 0
 	OfflineBarFill.ZIndex = 27
 	OfflineBarFill.Parent = OfflineBarBg
-	addCorner(OfflineBarFill, 8)
+	addCorner(OfflineBarFill, 10)
 
 	local OfflineBarText = Instance.new("TextLabel")
 	OfflineBarText.BackgroundTransparency = 1
 	OfflineBarText.Size = UDim2.fromScale(1, 1)
-	OfflineBarText.Font = Enum.Font.GothamBold
+	OfflineBarText.Font = Enum.Font.GothamBlack
 	OfflineBarText.TextSize = 11
-	OfflineBarText.TextColor3 = GW2.TextPrimary
+	OfflineBarText.TextColor3 = ThemePalette.TextWhite
 	OfflineBarText.Text = "Plafond de stockage : 0% (max 8h)"
 	OfflineBarText.ZIndex = 28
 	OfflineBarText.Parent = OfflineBarBg
-	addTextOutline(OfflineBarText, GW2.InkOutline, 1.4, 0.25)
+	addTextOutline(OfflineBarText, ThemePalette.InkBorder, 1.8, 0.08)
 
-	-- Carte Armée Réelle enregistrée pour le calcul Hors-Ligne (`Slot_GW2_Slate`)
+	-- Carte Armée Réelle enregistrée pour le calcul Hors-Ligne (Pet Sim 99)
 	local OfflineArmyCard = Instance.new("Frame")
 	OfflineArmyCard.Name = "OfflineArmyCard"
 	OfflineArmyCard.LayoutOrder = 2
 	OfflineArmyCard.Size = UDim2.new(1, -4, 0, 96)
-	OfflineArmyCard.BackgroundColor3 = GW2.SlateCard
+	OfflineArmyCard.BackgroundColor3 = ThemePalette.CardTop
 	OfflineArmyCard.BorderSizePixel = 0
 	OfflineArmyCard.ZIndex = 24
 	OfflineArmyCard.Parent = OfflineScroll
-	UISkinHelper.ApplySlotSkin(OfflineArmyCard, false, {
-		sliceScale = 0.36,
+	PetSimMenuTheme.ApplyCardStyle(OfflineArmyCard, {
+		accentColor = ThemePalette.CyanPillBorder,
+		cornerRadius = 14,
+		strokeThickness = 2.4,
 	})
 
 	local OfflineArmyContent = Instance.new("Frame")
@@ -822,7 +829,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	OfflineArmyTitle.Font = Enum.Font.GothamBlack
 	OfflineArmyTitle.TextSize = 12
 	OfflineArmyTitle.TextXAlignment = Enum.TextXAlignment.Left
-	OfflineArmyTitle.TextColor3 = GW2.CyanText
+	OfflineArmyTitle.TextColor3 = ThemePalette.CyanText
 	OfflineArmyTitle.Text = "🌿 ARMÉE ACTIVE SUR TA PARCELLE"
 	OfflineArmyTitle.ZIndex = 26
 	OfflineArmyTitle.Parent = OfflineArmyContent
@@ -836,7 +843,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	OfflineArmyStatsLabel.TextSize = 13
 	OfflineArmyStatsLabel.TextWrapped = true
 	OfflineArmyStatsLabel.TextXAlignment = Enum.TextXAlignment.Left
-	OfflineArmyStatsLabel.TextColor3 = GW2.GoldText
+	OfflineArmyStatsLabel.TextColor3 = ThemePalette.OrangeText
 	OfflineArmyStatsLabel.Text = "🌱 Plantes : 0   •   🧬 Hybrides : 0   •   ⚡ Bonus : ×1.00"
 	OfflineArmyStatsLabel.ZIndex = 26
 	OfflineArmyStatsLabel.Parent = OfflineArmyContent
@@ -851,23 +858,25 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	OfflineArmyHeadlineLabel.TextWrapped = true
 	OfflineArmyHeadlineLabel.TextXAlignment = Enum.TextXAlignment.Left
 	OfflineArmyHeadlineLabel.TextYAlignment = Enum.TextYAlignment.Top
-	OfflineArmyHeadlineLabel.TextColor3 = GW2.TextSecondary
+	OfflineArmyHeadlineLabel.TextColor3 = ThemePalette.TextBody
 	OfflineArmyHeadlineLabel.Text =
 		"Pose des plantes et des hybrides sur ta parcelle pour multiplier ta récolte hors-ligne !"
 	OfflineArmyHeadlineLabel.ZIndex = 26
 	OfflineArmyHeadlineLabel.Parent = OfflineArmyContent
 
-	-- Carte Gains en attente (`Slot_GW2_Slate` + icônes PNG)
+	-- Carte Gains en attente (Pet Sim 99 + icônes PNG)
 	local OfflineRewardCard = Instance.new("Frame")
 	OfflineRewardCard.Name = "OfflineRewardCard"
 	OfflineRewardCard.LayoutOrder = 3
 	OfflineRewardCard.Size = UDim2.new(1, -4, 0, 152)
-	OfflineRewardCard.BackgroundColor3 = GW2.SlateCard
+	OfflineRewardCard.BackgroundColor3 = ThemePalette.CardTop
 	OfflineRewardCard.BorderSizePixel = 0
 	OfflineRewardCard.ZIndex = 24
 	OfflineRewardCard.Parent = OfflineScroll
-	UISkinHelper.ApplySlotSkin(OfflineRewardCard, false, {
-		sliceScale = 0.36,
+	PetSimMenuTheme.ApplyCardStyle(OfflineRewardCard, {
+		accentColor = ThemePalette.GoldPillBorder,
+		cornerRadius = 14,
+		strokeThickness = 2.6,
 	})
 
 	local OfflineRewardContent = Instance.new("Frame")
@@ -884,7 +893,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	OfflineRewardTitle.Font = Enum.Font.GothamBlack
 	OfflineRewardTitle.TextSize = 14
 	OfflineRewardTitle.TextXAlignment = Enum.TextXAlignment.Left
-	OfflineRewardTitle.TextColor3 = GW2.TextPrimary
+	OfflineRewardTitle.TextColor3 = ThemePalette.TextDark
 	OfflineRewardTitle.Text = "Gains en attente dans ton jardin"
 	OfflineRewardTitle.ZIndex = 26
 	OfflineRewardTitle.Parent = OfflineRewardContent
@@ -922,7 +931,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	OfflineCashGainLabel.TextSize = 20
 	OfflineCashGainLabel.TextTruncate = Enum.TextTruncate.None
 	OfflineCashGainLabel.TextXAlignment = Enum.TextXAlignment.Left
-	OfflineCashGainLabel.TextColor3 = GW2.GoldText
+	OfflineCashGainLabel.TextColor3 = ThemePalette.OrangeText
 	OfflineCashGainLabel.Text = "+0 $"
 	OfflineCashGainLabel.ZIndex = 27
 	OfflineCashGainLabel.Parent = OfflineCashRow
@@ -960,7 +969,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	OfflinePartsGainLabel.TextSize = 15
 	OfflinePartsGainLabel.TextTruncate = Enum.TextTruncate.None
 	OfflinePartsGainLabel.TextXAlignment = Enum.TextXAlignment.Left
-	OfflinePartsGainLabel.TextColor3 = GW2.GreenText
+	OfflinePartsGainLabel.TextColor3 = ThemePalette.GreenText
 	OfflinePartsGainLabel.Text = "+0 Pièce d'Organe"
 	OfflinePartsGainLabel.ZIndex = 27
 	OfflinePartsGainLabel.Parent = OfflinePartsRow
@@ -973,7 +982,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	OfflineInfoHint.TextSize = 11
 	OfflineInfoHint.TextWrapped = true
 	OfflineInfoHint.TextXAlignment = Enum.TextXAlignment.Left
-	OfflineInfoHint.TextColor3 = GW2.TextSecondary
+	OfflineInfoHint.TextColor3 = ThemePalette.TextBody
 	OfflineInfoHint.Text =
 		"Tes plantes récoltent automatiquement jusqu'à 8h hors-ligne selon ta parcelle, tes espèces et ton Rebirth !"
 	OfflineInfoHint.ZIndex = 26
@@ -1006,7 +1015,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	RebirthScroll.BackgroundTransparency = 1
 	RebirthScroll.BorderSizePixel = 0
 	RebirthScroll.ScrollBarThickness = 5
-	RebirthScroll.ScrollBarImageColor3 = GW2.SteelMid
+	RebirthScroll.ScrollBarImageColor3 = ThemePalette.InsetBorder
 	RebirthScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	RebirthScroll.CanvasSize = UDim2.fromOffset(0, 0)
 	RebirthScroll.ZIndex = 24
@@ -1017,18 +1026,20 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	RebirthLayout.Padding = UDim.new(0, 8)
 	RebirthLayout.Parent = RebirthScroll
 
-	-- Carte Rang Actuel & Bonus Actifs / Suivant (`Slot_GW2_Slate`)
+	-- Carte Rang Actuel & Bonus Actifs / Suivant (Pet Sim 99)
 	local RebirthRankCard = Instance.new("Frame")
 	RebirthRankCard.Name = "RebirthRankCard"
 	RebirthRankCard.LayoutOrder = 1
 	RebirthRankCard.Size = UDim2.new(1, -4, 0, 0)
 	RebirthRankCard.AutomaticSize = Enum.AutomaticSize.Y
-	RebirthRankCard.BackgroundColor3 = GW2.SlateCard
+	RebirthRankCard.BackgroundColor3 = ThemePalette.CardTop
 	RebirthRankCard.BorderSizePixel = 0
 	RebirthRankCard.ZIndex = 24
 	RebirthRankCard.Parent = RebirthScroll
-	UISkinHelper.ApplySlotSkin(RebirthRankCard, false, {
-		sliceScale = 0.36,
+	PetSimMenuTheme.ApplyCardStyle(RebirthRankCard, {
+		accentColor = ThemePalette.GoldPillBorder,
+		cornerRadius = 14,
+		strokeThickness = 2.6,
 	})
 
 	local RebirthRankContent = Instance.new("Frame")
@@ -1076,7 +1087,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	RebirthRankTitle.Font = Enum.Font.GothamBlack
 	RebirthRankTitle.TextSize = 17
 	RebirthRankTitle.TextXAlignment = Enum.TextXAlignment.Left
-	RebirthRankTitle.TextColor3 = GW2.GoldText
+	RebirthRankTitle.TextColor3 = ThemePalette.OrangeText
 	RebirthRankTitle.Text = "Rebirth 0 / 10"
 	RebirthRankTitle.ZIndex = 27
 	RebirthRankTitle.Parent = RebirthTitleRow
@@ -1090,7 +1101,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	RebirthCurrentBonusLabel.TextSize = 12
 	RebirthCurrentBonusLabel.TextWrapped = true
 	RebirthCurrentBonusLabel.TextXAlignment = Enum.TextXAlignment.Left
-	RebirthCurrentBonusLabel.TextColor3 = GW2.TextPrimary
+	RebirthCurrentBonusLabel.TextColor3 = ThemePalette.TextDark
 	RebirthCurrentBonusLabel.Text = "Bonus actifs : x1.00 Cash • +0% Chance • 12 Slots graines custom"
 	RebirthCurrentBonusLabel.ZIndex = 26
 	RebirthCurrentBonusLabel.Parent = RebirthRankContent
@@ -1104,7 +1115,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	RebirthNextBonusLabel.TextSize = 12
 	RebirthNextBonusLabel.TextWrapped = true
 	RebirthNextBonusLabel.TextXAlignment = Enum.TextXAlignment.Left
-	RebirthNextBonusLabel.TextColor3 = GW2.GreenText
+	RebirthNextBonusLabel.TextColor3 = ThemePalette.GreenText
 	RebirthNextBonusLabel.Text = "Prochain palier : x1.25 Cash • +5% Chance • 14 Slots"
 	RebirthNextBonusLabel.ZIndex = 26
 	RebirthNextBonusLabel.Parent = RebirthRankContent
@@ -1140,24 +1151,22 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	RebirthPartsRewardLabel.Font = Enum.Font.GothamBlack
 	RebirthPartsRewardLabel.TextSize = 12
 	RebirthPartsRewardLabel.TextXAlignment = Enum.TextXAlignment.Left
-	RebirthPartsRewardLabel.TextColor3 = GW2.CyanText
+	RebirthPartsRewardLabel.TextColor3 = ThemePalette.CyanText
 	RebirthPartsRewardLabel.Text = "Bonus immédiat : +4 Pièces d'Organes"
 	RebirthPartsRewardLabel.ZIndex = 27
 	RebirthPartsRewardLabel.Parent = RebirthPartsRewardRow
 
-	-- Carte Checklist Prérequis (`Slot_GW2_Slate`)
+	-- Carte Checklist Prérequis (Pet Sim 99)
 	local RebirthReqCard = Instance.new("Frame")
 	RebirthReqCard.Name = "RebirthReqCard"
 	RebirthReqCard.LayoutOrder = 2
 	RebirthReqCard.Size = UDim2.new(1, -4, 0, 0)
 	RebirthReqCard.AutomaticSize = Enum.AutomaticSize.Y
-	RebirthReqCard.BackgroundColor3 = GW2.SlateCard
+	RebirthReqCard.BackgroundColor3 = ThemePalette.CardTop
 	RebirthReqCard.BorderSizePixel = 0
 	RebirthReqCard.ZIndex = 24
 	RebirthReqCard.Parent = RebirthScroll
-	UISkinHelper.ApplySlotSkin(RebirthReqCard, false, {
-		sliceScale = 0.36,
-	})
+	PetSimMenuTheme.ApplyCardStyle(RebirthReqCard, { cornerRadius = 14, strokeThickness = 2.4 })
 
 	local RebirthReqContent = Instance.new("Frame")
 	RebirthReqContent.Name = "Content"
@@ -1180,7 +1189,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	RebirthReqHeader.Font = Enum.Font.GothamBlack
 	RebirthReqHeader.TextSize = 13
 	RebirthReqHeader.TextXAlignment = Enum.TextXAlignment.Left
-	RebirthReqHeader.TextColor3 = GW2.TextPrimary
+	RebirthReqHeader.TextColor3 = ThemePalette.TextDark
 	RebirthReqHeader.Text = "Prérequis du prochain Rebirth"
 	RebirthReqHeader.ZIndex = 26
 	RebirthReqHeader.Parent = RebirthReqContent
@@ -1192,7 +1201,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	RebirthReqParcelLabel.Font = Enum.Font.GothamBold
 	RebirthReqParcelLabel.TextSize = 12
 	RebirthReqParcelLabel.TextXAlignment = Enum.TextXAlignment.Left
-	RebirthReqParcelLabel.TextColor3 = GW2.RedText
+	RebirthReqParcelLabel.TextColor3 = ThemePalette.RedText
 	RebirthReqParcelLabel.Text = "[NON] Parcelle 1 / 5"
 	RebirthReqParcelLabel.ZIndex = 26
 	RebirthReqParcelLabel.Parent = RebirthReqContent
@@ -1204,24 +1213,22 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	RebirthReqWaveLabel.Font = Enum.Font.GothamBold
 	RebirthReqWaveLabel.TextSize = 12
 	RebirthReqWaveLabel.TextXAlignment = Enum.TextXAlignment.Left
-	RebirthReqWaveLabel.TextColor3 = GW2.RedText
+	RebirthReqWaveLabel.TextColor3 = ThemePalette.RedText
 	RebirthReqWaveLabel.Text = "[NON] Meilleure Vague 0 / 5"
 	RebirthReqWaveLabel.ZIndex = 26
 	RebirthReqWaveLabel.Parent = RebirthReqContent
 
-	-- Carte Récapitulatif Conservé vs Réinitialisé (`Slot_GW2_Slate`)
+	-- Carte Récapitulatif Conservé vs Réinitialisé (Pet Sim 99)
 	local RebirthSummaryCard = Instance.new("Frame")
 	RebirthSummaryCard.Name = "RebirthSummaryCard"
 	RebirthSummaryCard.LayoutOrder = 3
 	RebirthSummaryCard.Size = UDim2.new(1, -4, 0, 0)
 	RebirthSummaryCard.AutomaticSize = Enum.AutomaticSize.Y
-	RebirthSummaryCard.BackgroundColor3 = GW2.SlateCard
+	RebirthSummaryCard.BackgroundColor3 = ThemePalette.CardTop
 	RebirthSummaryCard.BorderSizePixel = 0
 	RebirthSummaryCard.ZIndex = 24
 	RebirthSummaryCard.Parent = RebirthScroll
-	UISkinHelper.ApplySlotSkin(RebirthSummaryCard, false, {
-		sliceScale = 0.36,
-	})
+	PetSimMenuTheme.ApplyCardStyle(RebirthSummaryCard, { cornerRadius = 14, strokeThickness = 2.4 })
 
 	local RebirthSummaryContent = Instance.new("Frame")
 	RebirthSummaryContent.Name = "Content"
@@ -1240,7 +1247,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 	RebirthSummaryLabel.TextSize = 12
 	RebirthSummaryLabel.TextWrapped = true
 	RebirthSummaryLabel.TextXAlignment = Enum.TextXAlignment.Left
-	RebirthSummaryLabel.TextColor3 = GW2.TextSecondary
+	RebirthSummaryLabel.TextColor3 = ThemePalette.TextBody
 	RebirthSummaryLabel.Text =
 		"Conservé : Plantes, Graines Custom, Codex, Outils, Organes  |  Réinitialisé : Cash & Parcelle"
 	RebirthSummaryLabel.ZIndex = 26
@@ -1379,7 +1386,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 		local card = Instance.new("Frame")
 		card.Name = "LoginDayCard_" .. tostring(slotIndex)
 		card.LayoutOrder = slotIndex
-		card.BackgroundColor3 = GW2.SlateCard
+		card.BackgroundColor3 = ThemePalette.CardTop
 		card.BorderSizePixel = 0
 		card.ZIndex = 24
 		card.Parent = LoginScroll
@@ -1407,7 +1414,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 		dayLbl.Font = Enum.Font.GothamBlack
 		dayLbl.TextSize = 11
 		dayLbl.TextXAlignment = Enum.TextXAlignment.Left
-		dayLbl.TextColor3 = GW2.TextSecondary
+		dayLbl.TextColor3 = ThemePalette.TextBody
 		dayLbl.Text = string.format("JOUR %d", slotIndex)
 		dayLbl.ZIndex = 27
 		dayLbl.Parent = topRow
@@ -1425,18 +1432,18 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 		addCorner(statusBadge, 5)
 		addPadding(statusBadge, 0, 5, 0, 5)
 
-		-- CENTRE : fenêtre sombre encastrée (`SlateDeep`, coins 8) + hôte icône + hôte rareté
+		-- CENTRE : fenêtre pastel ciel encastrée + hôte icône + hôte rareté
 		local iconBox = Instance.new("Frame")
 		iconBox.Name = "DayIconBox"
 		iconBox.AnchorPoint = Vector2.new(0.5, 0)
 		iconBox.Position = UDim2.new(0.5, 0, 0, 22)
 		iconBox.Size = UDim2.fromOffset(60, 60)
-		iconBox.BackgroundColor3 = GW2.SlateDeep
+		iconBox.BackgroundColor3 = ThemePalette.InsetBg
 		iconBox.BorderSizePixel = 0
 		iconBox.ZIndex = 26
 		iconBox.Parent = cardContent
-		addCorner(iconBox, 8)
-		local iconBoxStroke = addStroke(iconBox, GW2.SteelDark, 1.4)
+		addCorner(iconBox, 12)
+		local iconBoxStroke = addStroke(iconBox, ThemePalette.InsetBorder, 1.8)
 
 		local mainIconHost = Instance.new("Frame")
 		mainIconHost.Name = "MainIconHost"
@@ -1466,7 +1473,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 		mainAmountLbl.TextSize = 13
 		mainAmountLbl.TextXAlignment = Enum.TextXAlignment.Center
 		mainAmountLbl.TextTruncate = Enum.TextTruncate.AtEnd
-		mainAmountLbl.TextColor3 = GW2.TextPrimary
+		mainAmountLbl.TextColor3 = ThemePalette.TextDark
 		mainAmountLbl.Text = ""
 		mainAmountLbl.ZIndex = 27
 		mainAmountLbl.Parent = cardContent
@@ -1480,7 +1487,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 		subLbl.TextSize = 10
 		subLbl.TextXAlignment = Enum.TextXAlignment.Center
 		subLbl.TextTruncate = Enum.TextTruncate.AtEnd
-		subLbl.TextColor3 = GW2.TextSecondary
+		subLbl.TextColor3 = ThemePalette.TextBody
 		subLbl.Text = ""
 		subLbl.Visible = false
 		subLbl.ZIndex = 27
@@ -1527,55 +1534,56 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 		local skinMode = if isReady then "ready" elseif claimed then "claimed" else "normal"
 		if handle.lastSkinMode ~= skinMode then
 			handle.lastSkinMode = skinMode
-			handle.card.BackgroundColor3 = if isReady
-				then GW2.GoldBg
-				elseif claimed then GW2.SlateMuted
-				else GW2.SlateCard
 			if isReady then
-				UISkinHelper.ApplySlotSkin(handle.card, true, {
-					sliceScale = 0.36,
+				PetSimMenuTheme.ApplyCardStyle(handle.card, {
+					isSelected = true,
+					cornerRadius = 14,
+					strokeThickness = 3.0,
 				})
 			elseif claimed then
-				UISkinHelper.ApplySlotSkin(handle.card, false, {
-					sliceScale = 0.36,
-					imageColor3 = Color3.fromRGB(162, 178, 194),
-					fallbackColor = GW2.SlateMuted,
-					fallbackStroke = GW2.GreenBg,
+				PetSimMenuTheme.ApplyCardStyle(handle.card, {
+					accentColor = ThemePalette.GreenAccent,
+					cornerRadius = 14,
+					strokeThickness = 2.4,
 				})
 			else
-				UISkinHelper.ApplySlotSkin(handle.card, false, {
-					sliceScale = 0.36,
+				PetSimMenuTheme.ApplyCardStyle(handle.card, {
+					cornerRadius = 14,
+					strokeThickness = 2.2,
 				})
 			end
 		end
 
 		handle.dayLbl.Text = string.format("JOUR %d", dayNum)
 		handle.dayLbl.TextColor3 = if isReady
-			then GW2.TextOnGold
-			elseif claimed then GW2.GreenText
-			else GW2.TextSecondary
+			then ThemePalette.OrangeText
+			elseif claimed then ThemePalette.GreenText
+			else ThemePalette.TextBody
 
 		if claimed then
 			handle.statusBadge.Visible = true
 			handle.statusBadge.Text = "✓ REÇU"
-			handle.statusBadge.BackgroundColor3 = GW2.GreenBg
-			handle.statusBadge.TextColor3 = GW2.TextPrimary
+			handle.statusBadge.BackgroundColor3 = ThemePalette.GreenAccent
+			handle.statusBadge.TextColor3 = ThemePalette.TextWhite
 		elseif isReady then
 			handle.statusBadge.Visible = true
 			handle.statusBadge.Text = "PRÊT !"
-			handle.statusBadge.BackgroundColor3 = GW2.GreenBg
-			handle.statusBadge.TextColor3 = GW2.TextPrimary
+			handle.statusBadge.BackgroundColor3 = ThemePalette.GreenAccent
+			handle.statusBadge.TextColor3 = ThemePalette.TextWhite
 		elseif isCurrent then
 			handle.statusBadge.Visible = true
 			handle.statusBadge.Text = "AUJ."
-			handle.statusBadge.BackgroundColor3 = GW2.SlateDeep
-			handle.statusBadge.TextColor3 = GW2.TextSecondary
+			handle.statusBadge.BackgroundColor3 = ThemePalette.SkyPillBg
+			handle.statusBadge.TextColor3 = ThemePalette.CyanText
 		else
 			handle.statusBadge.Text = ""
 			handle.statusBadge.Visible = false
 		end
 
-		handle.iconBoxStroke.Color = if isReady then GW2.GoldStroke elseif claimed then GW2.GreenBg else GW2.SteelDark
+		handle.iconBoxStroke.Color = if isReady
+			then ThemePalette.SelectedBorder
+			elseif claimed then ThemePalette.GreenAccent
+			else ThemePalette.InsetBorder
 
 		local mainCat, mainKey = resolveDayMainIcon(dayInfo, dayNum)
 		local iconSig = mainCat .. ":" .. mainKey
@@ -1617,12 +1625,12 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 
 		-- BAS : montant principal contrasté + bonus secondaire compact
 		local primaryText = "Bonus spécial"
-		local primaryColor = GW2.TextPrimary
+		local primaryColor = ThemePalette.TextDark
 		local extraParts: { string } = {}
 
 		if hasSeed then
 			primaryText = if seedRarity ~= "" then ("Graine " .. seedRarity) else "Graine Bonus"
-			primaryColor = if isReady then GW2.TextOnGold else GW2.CyanText
+			primaryColor = if isReady then ThemePalette.TextDark else ThemePalette.CyanText
 			if rewardCash > 0 then
 				table.insert(extraParts, string.format("+%d $", rewardCash))
 			end
@@ -1634,7 +1642,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 			end
 		elseif rewardCash > 0 then
 			primaryText = string.format("+%d $", rewardCash)
-			primaryColor = if isReady then GW2.TextOnGold else GW2.GoldText
+			primaryColor = if isReady then ThemePalette.TextDark else ThemePalette.OrangeText
 			if rewardOrganParts > 0 then
 				table.insert(extraParts, string.format("+%d Org.", rewardOrganParts))
 			end
@@ -1643,17 +1651,17 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 			end
 		elseif rewardOrganParts > 0 then
 			primaryText = string.format("+%d Organes", rewardOrganParts)
-			primaryColor = if isReady then GW2.TextOnGold else GW2.TextPrimary
+			primaryColor = ThemePalette.TextDark
 			if rewardFert > 0 then
 				table.insert(extraParts, string.format("+%d Engr.", rewardFert))
 			end
 		elseif rewardFert > 0 then
 			primaryText = string.format("+%d Engrais", rewardFert)
-			primaryColor = if isReady then GW2.TextOnGold else GW2.GreenText
+			primaryColor = if isReady then ThemePalette.TextDark else ThemePalette.GreenText
 		end
 
 		if claimed then
-			primaryColor = GW2.TextMuted
+			primaryColor = ThemePalette.TextMuted
 		end
 
 		handle.mainAmountLbl.TextColor3 = primaryColor
@@ -1662,9 +1670,9 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 		if #extraParts > 0 then
 			handle.subLbl.Visible = true
 			handle.subLbl.TextColor3 = if isReady
-				then GW2.TextOnGold
-				elseif claimed then GW2.TextMuted
-				else GW2.TextSecondary
+				then ThemePalette.TextBody
+				elseif claimed then ThemePalette.TextMuted
+				else ThemePalette.TextBody
 			handle.subLbl.Text = table.concat(extraParts, " • ")
 		else
 			handle.subLbl.Visible = false
@@ -1711,10 +1719,10 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 			ClaimLoginHandle.setStyle("Green", string.format("Réclamer Jour %d", nextDayIndex))
 		elseif claimedToday then
 			ClaimLoginHandle.button.Active = false
-			ClaimLoginHandle.setStyle("Muted", "Réclamé aujourd'hui (Reviens demain !)", GW2.GreenText)
+			ClaimLoginHandle.setStyle("Muted", "Réclamé aujourd'hui (Reviens demain !)", ThemePalette.TextWhite)
 		else
 			ClaimLoginHandle.button.Active = false
-			ClaimLoginHandle.setStyle("Muted", "En attente du serveur...", GW2.TextMuted)
+			ClaimLoginHandle.setStyle("Muted", "En attente du serveur...", ThemePalette.TextWhite)
 		end
 	end
 
@@ -1774,7 +1782,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 			ClaimOfflineHandle.setStyle("Green", "Récupérer la récolte")
 		else
 			ClaimOfflineHandle.button.Active = true
-			ClaimOfflineHandle.setStyle("Muted", "Reviens après 2+ min hors-ligne", GW2.TextMuted)
+			ClaimOfflineHandle.setStyle("Muted", "Reviens après 2+ min hors-ligne", ThemePalette.TextWhite)
 		end
 	end
 
@@ -1787,14 +1795,14 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 		if rCount >= maxR then
 			rebirthConfirmDeadline = 0
 			RebirthActionHandle.button.Active = false
-			RebirthActionHandle.setStyle("Muted", "Rebirth Maximum Atteint", GW2.GoldText)
+			RebirthActionHandle.setStyle("Muted", "Rebirth Maximum Atteint", ThemePalette.TextWhite)
 			return
 		end
 
 		if not canRebirth then
 			rebirthConfirmDeadline = 0
 			RebirthActionHandle.button.Active = true
-			RebirthActionHandle.setStyle("Muted", "Prérequis incomplets pour Rebirth", GW2.TextMuted)
+			RebirthActionHandle.setStyle("Muted", "Prérequis incomplets pour Rebirth", ThemePalette.TextWhite)
 		elseif os.clock() < rebirthConfirmDeadline then
 			RebirthActionHandle.button.Active = true
 			RebirthActionHandle.setStyle("Danger", "CONFIRMER REBIRTH ?")
@@ -1829,7 +1837,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 
 		if rCount >= maxR then
 			RebirthNextBonusLabel.Text = "Palier Prestige maximal atteint !"
-			RebirthNextBonusLabel.TextColor3 = GW2.GoldText
+			RebirthNextBonusLabel.TextColor3 = ThemePalette.OrangeText
 			RebirthPartsRewardRow.Visible = false
 		else
 			local nextCashMult = if rb
@@ -1848,7 +1856,7 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 				nextLuckPct,
 				nextSlots
 			)
-			RebirthNextBonusLabel.TextColor3 = GW2.GreenText
+			RebirthNextBonusLabel.TextColor3 = ThemePalette.GreenText
 			RebirthPartsRewardLabel.Text = string.format("Bonus immédiat : +%d Pièces d'Organes", rewardParts)
 			RebirthPartsRewardRow.Visible = true
 		end
@@ -1867,11 +1875,11 @@ function RetentionUI.Init(ctx: RetentionUIContext): RetentionController
 
 		RebirthReqParcelLabel.Text =
 			string.format("%s Parcelle %d / %d", if tierOk then "[OK]" else "[NON]", curTier, reqTier)
-		RebirthReqParcelLabel.TextColor3 = if tierOk then GW2.GreenText else GW2.RedText
+		RebirthReqParcelLabel.TextColor3 = if tierOk then ThemePalette.GreenText else ThemePalette.RedText
 
 		RebirthReqWaveLabel.Text =
 			string.format("%s Meilleure Vague %d / %d", if waveOk then "[OK]" else "[NON]", curWave, reqWave)
-		RebirthReqWaveLabel.TextColor3 = if waveOk then GW2.GreenText else GW2.RedText
+		RebirthReqWaveLabel.TextColor3 = if waveOk then ThemePalette.GreenText else ThemePalette.RedText
 
 		updateRebirthButtonVisual(rb)
 	end

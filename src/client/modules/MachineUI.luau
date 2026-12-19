@@ -1,34 +1,32 @@
 --!strict
 --[[
 	================================================================================
-	MachineUI.luau — ORGAN LAB « PvZ Garden Warfare Moderne 2026 — PROMOTIONS »
+	MachineUI.luau — ORGAN LAB « Pet Sim 99 / TDAH-Friendly (Mix A + touches B & C) »
 	================================================================================
 	NOTE : Ce module UI inclut des commentaires explicatifs en français pour décrire
-	son architecture modulaire, mobile-first et 100 % habillée via `UISkinHelper`
-	(compatible en direct avec la bascule `UIThemeAssets.USE_SKIN_ASSETS`).
+	son architecture modulaire, mobile-first (`800×360` & `1920×1080`) et habillée
+	via `PetSimMenuTheme` (strictement découplé du HUD v298 et des 9-slices GW2).
 
-	Architecture visuelle verrouillée (fidèle à `docs/ui_ref_gw2_labo.jpg`) :
-	  1. Cadre principal acier-menthe riveté `Panel_GW2_Steel` centré (`0.84 × 0.80`,
-	     `MinSize 320×300`, `MaxSize 940×610`) + feuilles organiques `LeafSprig_GW2`
-	     en coin haut-gauche, ruban titre ardoise `Header_GW2_Slate` ("ORGAN LAB")
-	     et bouton fermer `RedClose` ("X") ENCASTRÉ À L'INTÉRIEUR du coin haut-droit.
-	  2. Barre sous-en-tête unique alignée (`SubHeaderBar`, hauteur `40 px`) :
-	     - Gauche : 2 plaques sombres encastrées (`BrainCash` or + `OrganParts` cyan).
-	     - Droite (même axe Y) : 3 onglets (`Greffer`, `Gènes`, `Fusion ???`) — actif
-	       en `Gold` (`TextOnGold`, sans contour), inactifs en `Slate` (blanc net).
-	  3. Corps 2 colonnes strict (`Y = 94` à `Height - 16`, marges `X = 20`, gap `12 px`) :
-	     - Colonne gauche (`28 %`, `Panel_GW2_Inset`) : liste verticale de plantes
-	       style GW2 *Promotions* (`46 px` par ligne : portrait 3D `34×34`, nom,
-	       sous-libellé rareté/Base, flèche `▸` + `Slot_GW2_Gold` sur sélection)
-	       + barre contextuelle basse (`⭐`, `✏️`, `♻️`) sur graines custom.
-	     - Scène droite (`72 %`, `Panel_GW2_Inset` + `Sunburst_GW2`) :
-	       * Onglet `Greffer` : titre centré + bannière thème Lot 4 + bouton `360°`,
-	         6 slots organes unifiés ardoise/or (`HAT/HEAD/STEM` à gauche,
-	         `ARMS/CORE/ROOTS` à droite) reliés par pointillés au Viewport 3D posé
-	         sur `HoloPedestal_GW2`, et gros bouton vert `GREFFER / FUSER` intégré
-	         À L'INTÉRIEUR du pied de scène (jamais coupé hors cadre).
-	       * Onglets `Gènes` & `Fusion ???` + Pop-over Donneur : même charte sombre
-	         GW2 (`SlateDeep` / `SlateCard` / `Gold` / `Green`), zéro fond blanc.
+	Architecture visuelle :
+	  1. Cadre principal lumineux crème-ciel `PetSimMenuTheme.ApplyPanelFrame`
+	     (`0.84 × 0.80` PC / `0.95 × 0.96` mobile), ruban titre cyan bombé
+	     `ApplyHeaderRibbon` ("ORGAN LAB") + feuilles discrètes en coin, et
+	     bouton fermer rouge dodu `ApplyCloseButton` ("X") encastré à l'intérieur.
+	  2. Barre sous-en-tête alignée (`SubHeaderBar`) :
+	     - Gauche : 2 pilules ressources lumineuses `CreateResourcePill` (`BrainCash`
+	       or + `OrganParts` cyan, `TextTruncate.None`).
+	     - Droite : 3 onglets dodus (`Greffer`, `Gènes`, `Fusion ???`) — actif
+	       en `Gold`, inactifs en `InactiveTab` (bleu ciel doux).
+	  3. Corps 2 colonnes (`LeftPlantsCol` + `RightStageHost`) :
+	     - Colonne gauche (`ApplyInsetTray`) : cartes horizontales arrondies avec
+	       portrait 3D dans un carré ciel doux, nom `TextDark`, losange rareté
+	       et sous-libellé, bordure or + lueur chaude sur sélection.
+	     - Scène droite (`Greffer`) : ciel lumineux + rayons sunburst doux
+	       (`AttachSkySunburst`), aperçu 3D `OrganViewportPreview` transparent avec
+	       pilules françaises lumineuses, 6 slots organes clairs à icône + nom
+	       français (`Coiffe`, `Pétales`, `Tige`, `Bras`, `Cœur`, `Racines`),
+	       connecteurs blanc/or, barre comparative pastel `#EFF7FF` lisible et
+	       gros CTA `GREFFER / FUSER`.
 	================================================================================
 ]]
 
@@ -42,7 +40,7 @@ local JuiceConfig: any = (require :: any)(SharedFolder:WaitForChild("JuiceConfig
 local Trove: any = (require :: any)(SharedFolder:WaitForChild("Trove"))
 
 local ScriptModules = script.Parent
-local GW2Components = (require :: any)(ScriptModules:WaitForChild("GW2Components"))
+local PetSimMenuTheme = (require :: any)(ScriptModules:WaitForChild("PetSimMenuTheme"))
 local OrganViewportPreview: any = (require :: any)(ScriptModules:WaitForChild("OrganViewportPreview"))
 local DefaultUISkinHelper: any = (require :: any)(ScriptModules:WaitForChild("UISkinHelper"))
 local AudioManager: any = (require :: any)(ScriptModules:WaitForChild("AudioManager"))
@@ -59,13 +57,13 @@ type GeneRowRef = MachineUIHelpers.GeneRowRef
 
 local MachineUI = {}
 
+local THEME = PetSimMenuTheme.Colors
 local WHITE_TEXT = MachineUIHelpers.WHITE_TEXT
-local SUBTEXT_ON_GOLD = MachineUIHelpers.SUBTEXT_ON_GOLD
-local CONNECTOR_STEEL_BLUE = MachineUIHelpers.CONNECTOR_STEEL_BLUE
+local CONNECTOR_WHITE = MachineUIHelpers.CONNECTOR_WHITE
+local CONNECTOR_GOLD = MachineUIHelpers.CONNECTOR_GOLD
 local RADIAL_SLOT_SPECS = MachineUIHelpers.RADIAL_SLOT_SPECS
 local DEFAULT_ORGAN_INFO = MachineUIHelpers.DEFAULT_ORGAN_INFO
 local addTextSizeConstraint = MachineUIHelpers.AddTextSizeConstraint
-local addTextOutline = MachineUIHelpers.AddTextOutline
 
 -- État interne persistant entre les rafraîchissements du panneau
 local selectedMachineSeedKey: string? = nil
@@ -81,7 +79,7 @@ local renameBarOpen: boolean = false
 local activeCounterSpec: CounterSpec? = nil
 local recycleConfirmSeedKey: string? = nil
 local recycleConfirmDeadline: number = 0
--- Initialise et câble tout le Labo d'Organes « GW2 Moderne 2026 » (`MachineUI`)
+-- Initialise et câble tout le Labo d'Organes « Pet Sim 99 / TDAH-Friendly » (`MachineUI`)
 function MachineUI.Init(ctx: ClientContext): MachineController
 	selectedMachineSeedKey = nil
 	selectedOrganSlot = "Core"
@@ -97,7 +95,6 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	local UIHelpers = ctx.UIHelpers
 	local Skin: any = ctx.UISkinHelper or DefaultUISkinHelper
 	local ThemeAssets: any = ctx.UIThemeAssets or DefaultUIThemeAssets
-	local GW2: any = GW2Components.GetPalette(ThemeAssets)
 	local COLORS = UIHelpers.COLORS
 	local GENE_SLOTS = UIHelpers.GENE_SLOTS
 	local addCorner = UIHelpers.addCorner
@@ -112,7 +109,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		UIHelpers = UIHelpers,
 		Skin = Skin,
 		ThemeAssets = ThemeAssets,
-		GW2 = GW2,
+		PetSim = PetSimMenuTheme,
 		addCorner = addCorner,
 		addStroke = addStroke,
 		addPadding = addPadding,
@@ -124,7 +121,6 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		end,
 	})
 	local applyButtonVariant = H.applyButtonVariant
-	local applySlotActive = H.applySlotActive
 	local createPaddedContent = H.createPaddedContent
 	local createElementCircleSafe = H.createElementCircleSafe
 	local createRarityDiamondSafe = H.createRarityDiamondSafe
@@ -144,7 +140,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	local buildPreviewDiffText = H.buildPreviewDiffText
 
 	-- ========================================================================
-	-- 1. CADRE PRINCIPAL ACIER-MENTHE RIVETÉ (`Panel_GW2_Steel`, ZÉRO COUPE)
+	-- 1. CADRE PRINCIPAL PET SIM 99 CRÈME-CIEL (`MachinePanel`, ZÉRO COUPE)
 	-- ========================================================================
 
 	local MachinePanel = Instance.new("Frame")
@@ -152,39 +148,28 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	MachinePanel.AnchorPoint = Vector2.new(0.5, 0.5)
 	MachinePanel.Position = UDim2.fromScale(0.5, 0.5)
 	MachinePanel.Size = UDim2.fromScale(0.84, 0.80)
-	MachinePanel.BackgroundColor3 = GW2.SlatePanel
+	MachinePanel.BackgroundColor3 = THEME.WindowTop
 	MachinePanel.BackgroundTransparency = 0
 	MachinePanel.ClipsDescendants = false
 	MachinePanel.Visible = false
 	MachinePanel.ZIndex = 20
 	MachinePanel.Parent = ctx.ScreenGui
-	Skin.ApplyPanelSkin(MachinePanel, { sliceScale = 0.50 })
+	PetSimMenuTheme.ApplyPanelFrame(MachinePanel, { isCompact = false })
 
 	local MachineSizeConstraint = Instance.new("UISizeConstraint")
 	MachineSizeConstraint.MinSize = Vector2.new(320, 300)
 	MachineSizeConstraint.MaxSize = Vector2.new(940, 610)
 	MachineSizeConstraint.Parent = MachinePanel
 
-	-- Touche organique PvZ discrète au coin haut-gauche du cadre acier
-	if typeof(Skin.AttachCornerLeaves) == "function" then
-		Skin.AttachCornerLeaves(MachinePanel, {
-			position = UDim2.fromOffset(10, -4),
-			size = UDim2.fromOffset(42, 42),
-			rotation = -16,
-			zIndex = 19,
-		})
-	end
-
-	-- Ruban titre `Header_GW2_Slate` centré en haut (`Y = -6`, jusqu'à `270×44`)
+	-- Ruban titre cyan bombé centré en haut (`Y = -6`, jusqu'à `270×44`) + feuilles discrètes
 	local HeaderRibbon = Instance.new("Frame")
 	HeaderRibbon.Name = "HeaderRibbon"
 	HeaderRibbon.AnchorPoint = Vector2.new(0.5, 0)
 	HeaderRibbon.Position = UDim2.new(0.5, 0, 0, -6)
 	HeaderRibbon.Size = UDim2.new(0.42, 0, 0, 44)
-	HeaderRibbon.BackgroundColor3 = GW2.SlatePanel
+	HeaderRibbon.BackgroundColor3 = Color3.fromRGB(38, 189, 255)
 	HeaderRibbon.ZIndex = 29
 	HeaderRibbon.Parent = MachinePanel
-	Skin.ApplyHeaderSkin(HeaderRibbon)
 
 	local HeaderRibbonConstraint = Instance.new("UISizeConstraint")
 	HeaderRibbonConstraint.MinSize = Vector2.new(150, 36)
@@ -199,27 +184,31 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	HeaderTitle.Size = UDim2.fromScale(0.88, 0.72)
 	HeaderTitle.Font = Enum.Font.GothamBlack
 	HeaderTitle.TextScaled = true
-	HeaderTitle.TextColor3 = GW2.TextPrimary
+	HeaderTitle.TextColor3 = THEME.TextWhite
 	HeaderTitle.Text = "ORGAN LAB"
 	HeaderTitle.ZIndex = 31
 	HeaderTitle.Parent = HeaderRibbon
-	addTextSizeConstraint(HeaderTitle, 13, 22)
-	addTextOutline(HeaderTitle, 2.0, GW2.InkOutline)
+
+	PetSimMenuTheme.ApplyHeaderRibbon(HeaderRibbon, HeaderTitle, "Cyan", {
+		attachLeaves = true,
+		titleText = "ORGAN LAB",
+		isCompact = false,
+	})
 
 	-- Bouton fermer `CloseButton` (`38×38`) ENCASTRÉ À L'INTÉRIEUR du coin haut-droit
 	local CloseButton = Instance.new("TextButton")
 	CloseButton.Name = "CloseButton"
 	CloseButton.AnchorPoint = Vector2.new(1, 0)
-	CloseButton.Position = UDim2.new(1, -14, 0, 12)
-	CloseButton.Size = UDim2.fromOffset(38, 38)
-	CloseButton.BackgroundColor3 = GW2.RedBg
+	CloseButton.Position = UDim2.new(1, -14, 0, 10)
+	CloseButton.Size = UDim2.fromOffset(36, 36)
+	CloseButton.BackgroundColor3 = Color3.fromRGB(255, 88, 94)
 	CloseButton.Font = Enum.Font.GothamBlack
 	CloseButton.TextSize = 18
 	CloseButton.TextColor3 = WHITE_TEXT
 	CloseButton.Text = "X"
 	CloseButton.ZIndex = 32
 	CloseButton.Parent = MachinePanel
-	applyButtonVariant(CloseButton, "RedClose")
+	PetSimMenuTheme.ApplyCloseButton(CloseButton, false)
 	panelTrove:Connect(CloseButton.MouseButton1Click, function()
 		AudioManager.PlayLab("Close")
 		ctx.CloseAllPanels()
@@ -237,12 +226,12 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	SubHeaderBar.ZIndex = 22
 	SubHeaderBar.Parent = MachinePanel
 
-	-- Gauche : 2 plaques sombres encastrées (`BrainCash` or + `OrganParts` cyan)
+	-- Gauche : 2 pilules ressources lumineuses (`BrainCash` or + `OrganParts` cyan)
 	local ResourcesRow = Instance.new("Frame")
 	ResourcesRow.Name = "ResourcesRow"
 	ResourcesRow.AnchorPoint = Vector2.new(0, 0.5)
 	ResourcesRow.Position = UDim2.fromScale(0, 0.5)
-	ResourcesRow.Size = UDim2.new(0.34, -6, 0, 34)
+	ResourcesRow.Size = UDim2.new(0.35, -6, 0, 34)
 	ResourcesRow.BackgroundTransparency = 1
 	ResourcesRow.ZIndex = 23
 	ResourcesRow.Parent = SubHeaderBar
@@ -254,92 +243,44 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	ResourcesLayout.Padding = UDim.new(0, 8)
 	ResourcesLayout.Parent = ResourcesRow
 
-	local CashPill = Instance.new("Frame")
-	CashPill.Name = "CashPill"
-	CashPill.LayoutOrder = 1
-	CashPill.Size = UDim2.new(0.58, -4, 1, 0)
-	CashPill.BackgroundColor3 = GW2.SlateDeep
-	CashPill.ZIndex = 23
-	CashPill.Parent = ResourcesRow
-	Skin.ApplyInsetSkin(CashPill, { sliceScale = 0.35 })
-
-	local CashPillConstraint = Instance.new("UISizeConstraint")
-	CashPillConstraint.MinSize = Vector2.new(76, 30)
-	CashPillConstraint.MaxSize = Vector2.new(132, 34)
-	CashPillConstraint.Parent = CashPill
-
-	local CashPillContent = createPaddedContent(CashPill, 2, 8, 2, 6)
-	Skin.CreateIcon("Hud", "BrainCash", {
-		name = "CashIcon",
-		size = UDim2.fromOffset(20, 20),
-		position = UDim2.fromScale(0, 0.5),
-		anchorPoint = Vector2.new(0, 0.5),
-		zIndex = 25,
-		parent = CashPillContent,
+	local cashPillHandle = PetSimMenuTheme.CreateResourcePill({
+		name = "CashPill",
+		parent = ResourcesRow,
+		kind = "BrainCash",
+		initialText = "75 $",
+		layoutOrder = 1,
+		zIndex = 23,
+		minWidth = 76,
+		height = 34,
+		iconSize = 20,
+		textSize = 14,
 	})
+	local CashPill = cashPillHandle.frame
+	local CashValueLabel = cashPillHandle.valueLabel
+	local CashPillConstraint = CashPill:FindFirstChildOfClass("UISizeConstraint") :: UISizeConstraint
 
-	local CashValueLabel = Instance.new("TextLabel")
-	CashValueLabel.Name = "CashValueLabel"
-	CashValueLabel.BackgroundTransparency = 1
-	CashValueLabel.Position = UDim2.fromOffset(24, 0)
-	CashValueLabel.Size = UDim2.new(1, -24, 1, 0)
-	CashValueLabel.Font = Enum.Font.GothamBlack
-	CashValueLabel.TextScaled = true
-	CashValueLabel.TextXAlignment = Enum.TextXAlignment.Left
-	CashValueLabel.TextTruncate = Enum.TextTruncate.None
-	CashValueLabel.TextColor3 = GW2.GoldText
-	CashValueLabel.Text = "75 $"
-	CashValueLabel.ZIndex = 25
-	CashValueLabel.Parent = CashPillContent
-	addTextSizeConstraint(CashValueLabel, 10, 15)
-	addTextOutline(CashValueLabel, 1.4, GW2.InkOutline)
-
-	local PartsPill = Instance.new("Frame")
-	PartsPill.Name = "PartsPill"
-	PartsPill.LayoutOrder = 2
-	PartsPill.Size = UDim2.new(0.40, -4, 1, 0)
-	PartsPill.BackgroundColor3 = GW2.SlateDeep
-	PartsPill.ZIndex = 23
-	PartsPill.Parent = ResourcesRow
-	Skin.ApplyInsetSkin(PartsPill, { sliceScale = 0.35 })
-
-	local PartsPillConstraint = Instance.new("UISizeConstraint")
-	PartsPillConstraint.MinSize = Vector2.new(54, 30)
-	PartsPillConstraint.MaxSize = Vector2.new(90, 34)
-	PartsPillConstraint.Parent = PartsPill
-
-	local PartsPillContent = createPaddedContent(PartsPill, 2, 8, 2, 6)
-	Skin.CreateIcon("Hud", "OrganParts", {
-		name = "PartsIcon",
-		size = UDim2.fromOffset(20, 20),
-		position = UDim2.fromScale(0, 0.5),
-		anchorPoint = Vector2.new(0, 0.5),
-		zIndex = 25,
-		parent = PartsPillContent,
+	local partsPillHandle = PetSimMenuTheme.CreateResourcePill({
+		name = "PartsPill",
+		parent = ResourcesRow,
+		kind = "OrganParts",
+		initialText = "0",
+		layoutOrder = 2,
+		zIndex = 23,
+		minWidth = 54,
+		height = 34,
+		iconSize = 20,
+		textSize = 14,
 	})
-
-	local PartsValueLabel = Instance.new("TextLabel")
-	PartsValueLabel.Name = "PartsValueLabel"
-	PartsValueLabel.BackgroundTransparency = 1
-	PartsValueLabel.Position = UDim2.fromOffset(24, 0)
-	PartsValueLabel.Size = UDim2.new(1, -24, 1, 0)
-	PartsValueLabel.Font = Enum.Font.GothamBlack
-	PartsValueLabel.TextScaled = true
-	PartsValueLabel.TextXAlignment = Enum.TextXAlignment.Left
-	PartsValueLabel.TextTruncate = Enum.TextTruncate.None
-	PartsValueLabel.TextColor3 = GW2.CyanText
-	PartsValueLabel.Text = "0"
-	PartsValueLabel.ZIndex = 25
-	PartsValueLabel.Parent = PartsPillContent
-	addTextSizeConstraint(PartsValueLabel, 10, 15)
-	addTextOutline(PartsValueLabel, 1.4, GW2.InkOutline)
+	local PartsPill = partsPillHandle.frame
+	local PartsValueLabel = partsPillHandle.valueLabel
+	local PartsPillConstraint = PartsPill:FindFirstChildOfClass("UISizeConstraint") :: UISizeConstraint
 
 	-- Droite (même axe Y) : 3 onglets alignés côte à côte (`Greffer`, `Gènes`, `Fusion ???`)
 	local TabBar = Instance.new("Frame")
 	TabBar.Name = "TabBar"
 	TabBar.AnchorPoint = Vector2.new(1, 0.5)
 	TabBar.Position = UDim2.fromScale(1, 0.5)
-	TabBar.Size = UDim2.new(0.65, 0, 0, 34)
+	TabBar.Size = UDim2.new(0.64, 0, 0, 34)
 	TabBar.BackgroundTransparency = 1
 	TabBar.ZIndex = 23
 	TabBar.Parent = SubHeaderBar
@@ -352,41 +293,41 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	TabGraftBtn.Name = "TabGraftBtn"
 	TabGraftBtn.Position = UDim2.fromScale(0, 0)
 	TabGraftBtn.Size = UDim2.new(0.333, -4, 1, 0)
-	TabGraftBtn.BackgroundColor3 = GW2.GoldBg
+	TabGraftBtn.BackgroundColor3 = THEME.GoldAccent
 	TabGraftBtn.Font = Enum.Font.GothamBlack
 	TabGraftBtn.TextScaled = true
-	TabGraftBtn.TextColor3 = GW2.TextOnGold
+	TabGraftBtn.TextColor3 = THEME.TextDark
 	TabGraftBtn.Text = "Greffer"
 	TabGraftBtn.ZIndex = 24
 	TabGraftBtn.Parent = TabBar
-	addTextSizeConstraint(TabGraftBtn, 10, 14)
+	addTextSizeConstraint(TabGraftBtn, 9, 14)
 
 	local TabGenesBtn = Instance.new("TextButton")
 	TabGenesBtn.Name = "TabGenesBtn"
 	TabGenesBtn.Position = UDim2.new(0.333, 2, 0, 0)
 	TabGenesBtn.Size = UDim2.new(0.333, -4, 1, 0)
-	TabGenesBtn.BackgroundColor3 = GW2.SlateCard
+	TabGenesBtn.BackgroundColor3 = THEME.InsetBg
 	TabGenesBtn.Font = Enum.Font.GothamBlack
 	TabGenesBtn.TextScaled = true
-	TabGenesBtn.TextColor3 = GW2.TextPrimary
+	TabGenesBtn.TextColor3 = THEME.TextDark
 	TabGenesBtn.Text = "Gènes"
 	TabGenesBtn.ZIndex = 24
 	TabGenesBtn.Parent = TabBar
-	addTextSizeConstraint(TabGenesBtn, 10, 14)
+	addTextSizeConstraint(TabGenesBtn, 9, 14)
 
 	local TabFusionBtn = Instance.new("TextButton")
 	TabFusionBtn.Name = "TabFusionBtn"
 	TabFusionBtn.AnchorPoint = Vector2.new(1, 0)
 	TabFusionBtn.Position = UDim2.fromScale(1, 0)
 	TabFusionBtn.Size = UDim2.new(0.333, -4, 1, 0)
-	TabFusionBtn.BackgroundColor3 = GW2.SlateCard
+	TabFusionBtn.BackgroundColor3 = THEME.InsetBg
 	TabFusionBtn.Font = Enum.Font.GothamBlack
 	TabFusionBtn.TextScaled = true
-	TabFusionBtn.TextColor3 = GW2.TextPrimary
+	TabFusionBtn.TextColor3 = THEME.TextDark
 	TabFusionBtn.Text = "Fusion ???"
 	TabFusionBtn.ZIndex = 24
 	TabFusionBtn.Parent = TabBar
-	addTextSizeConstraint(TabFusionBtn, 10, 14)
+	addTextSizeConstraint(TabFusionBtn, 9, 14)
 
 	-- ========================================================================
 	-- 3. CORPS 2 COLONNES STRICT (Y = 94 à Height - 16, MARGES X = 20, GAP 12)
@@ -401,17 +342,17 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	BodyContainer.Parent = MachinePanel
 
 	-- ------------------------------------------------------------------------
-	-- 3A. COLONNE GAUCHE (28 % — Liste verticale de plantes style GW2 Promotions)
+	-- 3A. COLONNE GAUCHE (28 % — Liste verticale de cartes horizontales)
 	-- ------------------------------------------------------------------------
 
 	local LeftPlantsCol = Instance.new("Frame")
 	LeftPlantsCol.Name = "LeftPlantsCol"
 	LeftPlantsCol.Position = UDim2.fromOffset(0, 0)
 	LeftPlantsCol.Size = UDim2.fromScale(0.28, 1)
-	LeftPlantsCol.BackgroundColor3 = GW2.SlateDeep
+	LeftPlantsCol.BackgroundColor3 = THEME.InsetBg
 	LeftPlantsCol.ZIndex = 22
 	LeftPlantsCol.Parent = BodyContainer
-	Skin.ApplyInsetSkin(LeftPlantsCol, { sliceScale = 0.45 })
+	PetSimMenuTheme.ApplyInsetTray(LeftPlantsCol, { cornerRadius = 14, strokeThickness = 2.0 })
 
 	local LeftColContent = createPaddedContent(LeftPlantsCol, 8, 8, 8, 8)
 
@@ -423,7 +364,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	SeedListScroll.BorderSizePixel = 0
 	SeedListScroll.ScrollingDirection = Enum.ScrollingDirection.Y
 	SeedListScroll.ScrollBarThickness = 4
-	SeedListScroll.ScrollBarImageColor3 = GW2.SteelMid
+	SeedListScroll.ScrollBarImageColor3 = THEME.InsetBorder
 	SeedListScroll.AutomaticCanvasSize = Enum.AutomaticSize.None
 	SeedListScroll.CanvasSize = UDim2.fromOffset(0, 0)
 	SeedListScroll.ZIndex = 23
@@ -444,19 +385,19 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	RenameSeedInput.Name = "RenameSeedInput"
 	RenameSeedInput.Position = UDim2.fromScale(0, 0)
 	RenameSeedInput.Size = UDim2.new(1, -44, 1, 0)
-	RenameSeedInput.BackgroundColor3 = GW2.SlatePanel
+	RenameSeedInput.BackgroundColor3 = THEME.WindowTop
 	RenameSeedInput.ClearTextOnFocus = false
 	RenameSeedInput.PlaceholderText = "Nouveau nom..."
-	RenameSeedInput.PlaceholderColor3 = GW2.TextMuted
+	RenameSeedInput.PlaceholderColor3 = THEME.TextMuted
 	RenameSeedInput.Font = Enum.Font.GothamBold
 	RenameSeedInput.TextSize = 11
 	RenameSeedInput.TextXAlignment = Enum.TextXAlignment.Left
-	RenameSeedInput.TextColor3 = GW2.TextPrimary
+	RenameSeedInput.TextColor3 = THEME.TextDark
 	RenameSeedInput.Text = ""
 	RenameSeedInput.ZIndex = 26
 	RenameSeedInput.Parent = RenameInlineBar
-	addCorner(RenameSeedInput, 6)
-	addStroke(RenameSeedInput, GW2.SteelDark, 1.4, 0.1)
+	addCorner(RenameSeedInput, 8)
+	addStroke(RenameSeedInput, THEME.InsetBorder, 1.8, 0)
 	addPadding(RenameSeedInput, 0, 6, 0, 6)
 
 	local RenameConfirmBtn = Instance.new("TextButton")
@@ -464,7 +405,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	RenameConfirmBtn.AnchorPoint = Vector2.new(1, 0)
 	RenameConfirmBtn.Position = UDim2.fromScale(1, 0)
 	RenameConfirmBtn.Size = UDim2.new(0, 40, 1, 0)
-	RenameConfirmBtn.BackgroundColor3 = GW2.GreenBg
+	RenameConfirmBtn.BackgroundColor3 = THEME.GreenAccent
 	RenameConfirmBtn.Font = Enum.Font.GothamBlack
 	RenameConfirmBtn.TextScaled = true
 	RenameConfirmBtn.TextColor3 = WHITE_TEXT
@@ -472,7 +413,11 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	RenameConfirmBtn.ZIndex = 26
 	RenameConfirmBtn.Parent = RenameInlineBar
 	addTextSizeConstraint(RenameConfirmBtn, 9, 12)
-	applyButtonVariant(RenameConfirmBtn, "Green", { sliceScale = 0.28 })
+	applyButtonVariant(
+		RenameConfirmBtn,
+		"Green",
+		{ cornerRadius = 8, strokeThickness = 2.0, minTextSize = 9, maxTextSize = 12 }
+	)
 
 	-- Mini barre d'actions basse (hauteur 32 px, visible uniquement sur une graine custom)
 	local CustomSeedActionsBar = Instance.new("Frame")
@@ -489,37 +434,45 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	FavoriteSeedBtn.Name = "FavoriteSeedBtn"
 	FavoriteSeedBtn.Position = UDim2.fromScale(0, 0)
 	FavoriteSeedBtn.Size = UDim2.new(0.22, -2, 1, 0)
-	FavoriteSeedBtn.BackgroundColor3 = GW2.SlateCard
+	FavoriteSeedBtn.BackgroundColor3 = THEME.InsetBg
 	FavoriteSeedBtn.Font = Enum.Font.GothamBlack
 	FavoriteSeedBtn.TextScaled = true
-	FavoriteSeedBtn.TextColor3 = GW2.TextPrimary
+	FavoriteSeedBtn.TextColor3 = THEME.TextDark
 	FavoriteSeedBtn.Text = "☆"
 	FavoriteSeedBtn.ZIndex = 26
 	FavoriteSeedBtn.Parent = CustomSeedActionsBar
 	addTextSizeConstraint(FavoriteSeedBtn, 10, 14)
-	applyButtonVariant(FavoriteSeedBtn, "Slate", { sliceScale = 0.28 })
+	applyButtonVariant(
+		FavoriteSeedBtn,
+		"InactiveTab",
+		{ cornerRadius = 8, strokeThickness = 2.0, minTextSize = 10, maxTextSize = 14 }
+	)
 
 	local RenameToggleBtn = Instance.new("TextButton")
 	RenameToggleBtn.Name = "RenameToggleBtn"
 	RenameToggleBtn.AnchorPoint = Vector2.new(0, 0)
 	RenameToggleBtn.Position = UDim2.fromScale(0.23, 0)
 	RenameToggleBtn.Size = UDim2.new(0.22, -2, 1, 0)
-	RenameToggleBtn.BackgroundColor3 = GW2.SlateCard
+	RenameToggleBtn.BackgroundColor3 = THEME.InsetBg
 	RenameToggleBtn.Font = Enum.Font.GothamBlack
 	RenameToggleBtn.TextScaled = true
-	RenameToggleBtn.TextColor3 = GW2.TextPrimary
+	RenameToggleBtn.TextColor3 = THEME.TextDark
 	RenameToggleBtn.Text = "✏️"
 	RenameToggleBtn.ZIndex = 26
 	RenameToggleBtn.Parent = CustomSeedActionsBar
 	addTextSizeConstraint(RenameToggleBtn, 10, 14)
-	applyButtonVariant(RenameToggleBtn, "Slate", { sliceScale = 0.28 })
+	applyButtonVariant(
+		RenameToggleBtn,
+		"InactiveTab",
+		{ cornerRadius = 8, strokeThickness = 2.0, minTextSize = 10, maxTextSize = 14 }
+	)
 
 	local RecycleSeedBtn = Instance.new("TextButton")
 	RecycleSeedBtn.Name = "RecycleSeedBtn"
 	RecycleSeedBtn.AnchorPoint = Vector2.new(1, 0)
 	RecycleSeedBtn.Position = UDim2.fromScale(1, 0)
 	RecycleSeedBtn.Size = UDim2.new(0.54, -2, 1, 0)
-	RecycleSeedBtn.BackgroundColor3 = GW2.RedBg
+	RecycleSeedBtn.BackgroundColor3 = Color3.fromRGB(255, 96, 106)
 	RecycleSeedBtn.Font = Enum.Font.GothamBlack
 	RecycleSeedBtn.TextScaled = true
 	RecycleSeedBtn.TextColor3 = WHITE_TEXT
@@ -527,7 +480,11 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	RecycleSeedBtn.ZIndex = 26
 	RecycleSeedBtn.Parent = CustomSeedActionsBar
 	addTextSizeConstraint(RecycleSeedBtn, 7, 12)
-	applyButtonVariant(RecycleSeedBtn, "Red", { sliceScale = 0.28 })
+	applyButtonVariant(
+		RecycleSeedBtn,
+		"Red",
+		{ cornerRadius = 8, strokeThickness = 2.0, minTextSize = 7, maxTextSize = 12 }
+	)
 
 	-- ------------------------------------------------------------------------
 	-- 3B. HÔTE SCÈNE DROITE (72 % largeur, gap 12 px) — Onglets Greffer / Gènes / Fusion
@@ -548,38 +505,38 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	local RightStage = Instance.new("Frame")
 	RightStage.Name = "RightStage"
 	RightStage.Size = UDim2.fromScale(1, 1)
-	RightStage.BackgroundColor3 = GW2.SlateDeep
+	RightStage.BackgroundColor3 = THEME.SkyTop
+	RightStage.BackgroundTransparency = 1
+	RightStage.BorderSizePixel = 0
 	RightStage.ClipsDescendants = true
 	RightStage.Visible = true
 	RightStage.ZIndex = 22
 	RightStage.Parent = RightStageHost
-	Skin.ApplyInsetSkin(RightStage, { sliceScale = 0.45 })
+	addCorner(RightStage, 14)
+	addStroke(RightStage, Color3.fromRGB(82, 162, 232), 2.2, 0)
 
-	-- Rayons radiaux subtils `Sunburst_GW2` en fond de scène 3D
-	if typeof(Skin.AttachSunburst) == "function" then
-		Skin.AttachSunburst(RightStage, {
-			name = "StageSunburst",
-			transparency = 0.14,
-			zIndex = 23,
-			color = Color3.fromRGB(168, 222, 255),
-		})
-	end
+	-- Fond ciel dégradé + rayons sunburst doux derrière la scène 3D
+	PetSimMenuTheme.AttachSkySunburst(RightStage, {
+		cornerRadius = 14,
+		zIndex = 23,
+	})
 
 	local RightStageContent, RightStagePadding = createPaddedContent(RightStage, 8, 12, 8, 12)
+	RightStageContent.ZIndex = 25
 
-	-- Voile flash de confirmation lors d'une greffe ou naissance hybride réussie (GW2 Or/Vert, jamais blanc)
+	-- Voile flash de confirmation lors d'une greffe ou naissance hybride réussie (Or/Vert lumineux)
 	local GraftSuccessFlash = Instance.new("Frame")
 	GraftSuccessFlash.Name = "GraftSuccessFlash"
 	GraftSuccessFlash.Size = UDim2.fromScale(1, 1)
-	GraftSuccessFlash.BackgroundColor3 = GW2.GreenBg
+	GraftSuccessFlash.BackgroundColor3 = THEME.GreenAccent
 	GraftSuccessFlash.BackgroundTransparency = 1
 	GraftSuccessFlash.BorderSizePixel = 0
 	GraftSuccessFlash.Visible = false
 	GraftSuccessFlash.ZIndex = 33
 	GraftSuccessFlash.Parent = RightStage
-	addCorner(GraftSuccessFlash, 12)
+	addCorner(GraftSuccessFlash, 14)
 
-	-- Bordures lumineuses GW2 synchronisées sur les séquences du Labo (sans toucher ModalAnimScale)
+	-- Bordures lumineuses synchronisées sur les séquences du Labo (sans toucher ModalAnimScale)
 	local LabBorderGlow = Instance.new("Frame")
 	LabBorderGlow.Name = "LabBorderGlow"
 	LabBorderGlow.Size = UDim2.fromScale(1, 1)
@@ -588,8 +545,8 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	LabBorderGlow.Visible = false
 	LabBorderGlow.ZIndex = 34
 	LabBorderGlow.Parent = RightStage
-	addCorner(LabBorderGlow, 12)
-	local LabBorderStroke = addStroke(LabBorderGlow, GW2.GoldBg, 0, 1)
+	addCorner(LabBorderGlow, 14)
+	local LabBorderStroke = addStroke(LabBorderGlow, THEME.GoldAccent, 0, 1)
 
 	local MachineBorderGlow = Instance.new("Frame")
 	MachineBorderGlow.Name = "MachineBorderGlow"
@@ -599,16 +556,16 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	MachineBorderGlow.Visible = false
 	MachineBorderGlow.ZIndex = 34
 	MachineBorderGlow.Parent = MachinePanel
-	addCorner(MachineBorderGlow, 14)
-	local MachineBorderStroke = addStroke(MachineBorderGlow, GW2.GoldBg, 0, 1)
+	addCorner(MachineBorderGlow, 18)
+	local MachineBorderStroke = addStroke(MachineBorderGlow, THEME.GoldAccent, 0, 1)
 
-	-- En-tête scène (48 px nominal, 40 px compact mobile) : Titre + Bannière Thème + Éclater + 360°
+	-- En-tête scène (48 px nominal, 26 px compact mobile) : Titre + Bannière Thème + Éclater + 360°
 	local StageHeader = Instance.new("Frame")
 	StageHeader.Name = "StageHeader"
 	StageHeader.Position = UDim2.fromOffset(0, 0)
 	StageHeader.Size = UDim2.new(1, 0, 0, 48)
 	StageHeader.BackgroundTransparency = 1
-	StageHeader.ZIndex = 28
+	StageHeader.ZIndex = 29
 	StageHeader.Parent = RightStageContent
 
 	local ViewportSeedTitle = Instance.new("TextLabel")
@@ -621,42 +578,50 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	ViewportSeedTitle.TextScaled = true
 	ViewportSeedTitle.TextXAlignment = Enum.TextXAlignment.Center
 	ViewportSeedTitle.TextTruncate = Enum.TextTruncate.AtEnd
-	ViewportSeedTitle.TextColor3 = GW2.TextPrimary
+	ViewportSeedTitle.TextColor3 = THEME.TextWhite
 	ViewportSeedTitle.Text = "-"
-	ViewportSeedTitle.ZIndex = 29
+	ViewportSeedTitle.ZIndex = 30
 	ViewportSeedTitle.Parent = StageHeader
 	addTextSizeConstraint(ViewportSeedTitle, 11, 21)
-	addTextOutline(ViewportSeedTitle, 1.8, GW2.InkOutline)
+	PetSimMenuTheme.AddTextStroke(ViewportSeedTitle, THEME.InkBorder, 2.2, 0.04)
 
 	local ExplodeToggleBtn = Instance.new("TextButton")
 	ExplodeToggleBtn.Name = "ExplodeToggleBtn"
 	ExplodeToggleBtn.AnchorPoint = Vector2.new(1, 0)
 	ExplodeToggleBtn.Position = UDim2.new(1, -54, 0, 2)
 	ExplodeToggleBtn.Size = UDim2.fromOffset(92, 24)
-	ExplodeToggleBtn.BackgroundColor3 = GW2.SlateCard
+	ExplodeToggleBtn.BackgroundColor3 = THEME.InsetBg
 	ExplodeToggleBtn.Font = Enum.Font.GothamBlack
 	ExplodeToggleBtn.TextScaled = true
-	ExplodeToggleBtn.TextColor3 = GW2.TextPrimary
+	ExplodeToggleBtn.TextColor3 = THEME.TextDark
 	ExplodeToggleBtn.Text = "🧩 Éclater"
 	ExplodeToggleBtn.ZIndex = 30
 	ExplodeToggleBtn.Parent = StageHeader
 	addTextSizeConstraint(ExplodeToggleBtn, 8, 11)
-	applyButtonVariant(ExplodeToggleBtn, "Slate", { sliceScale = 0.28 })
+	applyButtonVariant(
+		ExplodeToggleBtn,
+		"InactiveTab",
+		{ cornerRadius = 9, strokeThickness = 2.2, minTextSize = 8, maxTextSize = 11 }
+	)
 
 	local SpinToggleBtn = Instance.new("TextButton")
 	SpinToggleBtn.Name = "SpinToggleBtn"
 	SpinToggleBtn.AnchorPoint = Vector2.new(1, 0)
 	SpinToggleBtn.Position = UDim2.new(1, 0, 0, 2)
 	SpinToggleBtn.Size = UDim2.fromOffset(48, 24)
-	SpinToggleBtn.BackgroundColor3 = GW2.SlateCard
+	SpinToggleBtn.BackgroundColor3 = Color3.fromRGB(56, 202, 255)
 	SpinToggleBtn.Font = Enum.Font.GothamBlack
 	SpinToggleBtn.TextScaled = true
-	SpinToggleBtn.TextColor3 = GW2.TextPrimary
+	SpinToggleBtn.TextColor3 = THEME.TextWhite
 	SpinToggleBtn.Text = "360°"
 	SpinToggleBtn.ZIndex = 30
 	SpinToggleBtn.Parent = StageHeader
 	addTextSizeConstraint(SpinToggleBtn, 9, 12)
-	applyButtonVariant(SpinToggleBtn, "Slate", { sliceScale = 0.28 })
+	applyButtonVariant(
+		SpinToggleBtn,
+		"Cyan",
+		{ cornerRadius = 9, strokeThickness = 2.2, minTextSize = 9, maxTextSize = 12 }
+	)
 
 	local CenterBadgesRow = Instance.new("Frame")
 	CenterBadgesRow.Name = "CenterBadgesRow"
@@ -699,19 +664,19 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	CenterRarityHost.ZIndex = 30
 	CenterRarityHost.Parent = CenterBadgesRow
 
-	-- Pilule compacte affichant le nombre et le nom des synergies actives sur la plante
+	-- Pilule dorée lumineuse affichant le nombre et le nom des synergies actives
 	local SynergyBadgePill = Instance.new("Frame")
 	SynergyBadgePill.Name = "SynergyBadgePill"
 	SynergyBadgePill.LayoutOrder = 4
 	SynergyBadgePill.Size = UDim2.fromOffset(0, 18)
 	SynergyBadgePill.AutomaticSize = Enum.AutomaticSize.X
-	SynergyBadgePill.BackgroundColor3 = GW2.SlateCard
+	SynergyBadgePill.BackgroundColor3 = THEME.GoldPillBg
 	SynergyBadgePill.BorderSizePixel = 0
 	SynergyBadgePill.Visible = false
 	SynergyBadgePill.ZIndex = 30
 	SynergyBadgePill.Parent = CenterBadgesRow
 	addCorner(SynergyBadgePill, 999)
-	addStroke(SynergyBadgePill, GW2.GoldBg, 1.3, 0.1)
+	addStroke(SynergyBadgePill, THEME.GoldPillBorder, 1.6, 0)
 	addPadding(SynergyBadgePill, 0, 7, 0, 7)
 
 	local SynergyBadgeLabel = Instance.new("TextLabel")
@@ -721,26 +686,26 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	SynergyBadgeLabel.AutomaticSize = Enum.AutomaticSize.X
 	SynergyBadgeLabel.Font = Enum.Font.GothamBlack
 	SynergyBadgeLabel.TextSize = 10
-	SynergyBadgeLabel.TextColor3 = GW2.GoldText
+	SynergyBadgeLabel.TextColor3 = THEME.TextDark
 	SynergyBadgeLabel.Text = ""
 	SynergyBadgeLabel.ZIndex = 31
 	SynergyBadgeLabel.Parent = SynergyBadgePill
 
-	-- Zone centrale : 3 slots gauche + Viewport 3D sur HoloPedestal_GW2 + 3 slots droite
+	-- Zone centrale : 3 slots gauche + Viewport 3D transparent sur ciel sunburst + 3 slots droite
 	local StageMiddle = Instance.new("Frame")
 	StageMiddle.Name = "StageMiddle"
 	StageMiddle.Position = UDim2.fromOffset(0, 50)
 	StageMiddle.Size = UDim2.new(1, 0, 1, -138)
 	StageMiddle.BackgroundTransparency = 1
-	StageMiddle.ZIndex = 24
+	StageMiddle.ZIndex = 25
 	StageMiddle.Parent = RightStageContent
 
-	-- Calque des 6 connecteurs pointillés fins bleu-acier (ou or sur le slot actif)
+	-- Calque des 6 connecteurs pointillés blancs (ou or sur le slot actif)
 	local ConnectorsLayer = Instance.new("Frame")
 	ConnectorsLayer.Name = "ConnectorsLayer"
 	ConnectorsLayer.Size = UDim2.fromScale(1, 1)
 	ConnectorsLayer.BackgroundTransparency = 1
-	ConnectorsLayer.ZIndex = 24
+	ConnectorsLayer.ZIndex = 25
 	ConnectorsLayer.Parent = StageMiddle
 
 	local LeftSlotsCol = Instance.new("Frame")
@@ -748,7 +713,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	LeftSlotsCol.Position = UDim2.fromScale(0.01, 0)
 	LeftSlotsCol.Size = UDim2.fromScale(0.22, 1)
 	LeftSlotsCol.BackgroundTransparency = 1
-	LeftSlotsCol.ZIndex = 26
+	LeftSlotsCol.ZIndex = 27
 	LeftSlotsCol.Parent = StageMiddle
 
 	local RightSlotsCol = Instance.new("Frame")
@@ -757,48 +722,27 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	RightSlotsCol.Position = UDim2.fromScale(0.99, 0)
 	RightSlotsCol.Size = UDim2.fromScale(0.22, 1)
 	RightSlotsCol.BackgroundTransparency = 1
-	RightSlotsCol.ZIndex = 26
+	RightSlotsCol.ZIndex = 27
 	RightSlotsCol.Parent = StageMiddle
 
-	-- Scène 3D centrale : HoloPedestal_GW2 statique + OrganViewportPreview transparent
+	-- Scène 3D centrale transparente sur le ciel + sunburst (sans socle sombre GW2)
 	local CenterStage = Instance.new("Frame")
 	CenterStage.Name = "CenterStage"
 	CenterStage.AnchorPoint = Vector2.new(0.5, 0.5)
 	CenterStage.Position = UDim2.fromScale(0.5, 0.5)
 	CenterStage.Size = UDim2.fromScale(0.56, 1)
 	CenterStage.BackgroundTransparency = 1
-	CenterStage.ZIndex = 25
+	CenterStage.ZIndex = 26
 	CenterStage.Parent = StageMiddle
-
-	local holoPedestalFrame = Skin.ApplyHoloPedestal(CenterStage, {
-		name = "LabHoloPedestal",
-		size = UDim2.new(0.78, 0, 0, 72),
-		position = UDim2.fromScale(0.5, 0.87),
-		anchorPoint = Vector2.new(0.5, 0.5),
-		zIndex = 25,
-		rotationSpeedDeg = 0,
-		imageTransparency = 0.04,
-	})
-	if holoPedestalFrame then
-		local holoConstraint = Instance.new("UISizeConstraint")
-		holoConstraint.MinSize = Vector2.new(108, 36)
-		holoConstraint.MaxSize = Vector2.new(230, 74)
-		holoConstraint.Parent = holoPedestalFrame
-
-		local holoImg = holoPedestalFrame:FindFirstChild("HoloRingImage")
-		if holoImg and holoImg:IsA("ImageLabel") then
-			holoImg.ScaleType = Enum.ScaleType.Stretch
-		end
-	end
 
 	local ViewportCard = Instance.new("Frame")
 	ViewportCard.Name = "ViewportCard"
 	ViewportCard.AnchorPoint = Vector2.new(0.5, 0.5)
-	ViewportCard.Position = UDim2.fromScale(0.5, 0.46)
-	ViewportCard.Size = UDim2.fromScale(1, 0.92)
+	ViewportCard.Position = UDim2.fromScale(0.5, 0.5)
+	ViewportCard.Size = UDim2.fromScale(1, 0.96)
 	ViewportCard.BackgroundTransparency = 1
 	ViewportCard.BorderSizePixel = 0
-	ViewportCard.ZIndex = 26
+	ViewportCard.ZIndex = 27
 	ViewportCard.Parent = CenterStage
 
 	local ViewportCardPulseScale = Instance.new("UIScale")
@@ -806,7 +750,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	ViewportCardPulseScale.Scale = 1
 	ViewportCardPulseScale.Parent = ViewportCard
 
-	local viewportPreview = OrganViewportPreview.Create(ViewportCard)
+	local viewportPreview = OrganViewportPreview.Create(ViewportCard, PetSimMenuTheme.GetViewportStyleOptions())
 	panelTrove:Add(function()
 		if viewportPreview and typeof(viewportPreview.Destroy) == "function" then
 			viewportPreview.Destroy()
@@ -814,20 +758,10 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	end)
 
 	if viewportPreview and viewportPreview.Viewport then
-		viewportPreview.Viewport.BackgroundTransparency = 1
-		viewportPreview.Viewport.Ambient = Color3.fromRGB(205, 218, 236)
-		viewportPreview.Viewport.LightColor = Color3.fromRGB(255, 250, 240)
-		viewportPreview.Viewport.ZIndex = 27
+		viewportPreview.Viewport.ZIndex = 28
 		local previewCam = viewportPreview.Viewport:FindFirstChild("PreviewCamera")
 		if previewCam and previewCam:IsA("Camera") then
 			previewCam.FieldOfView = 30
-		end
-		local previewWorld = viewportPreview.Viewport:FindFirstChild("PreviewWorld")
-		if previewWorld then
-			local internalPedestal = previewWorld:FindFirstChild("LabPedestal")
-			if internalPedestal and internalPedestal:IsA("BasePart") then
-				internalPedestal.Transparency = 1
-			end
 		end
 	end
 
@@ -835,7 +769,12 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	local function syncExplodeButton()
 		local isExp = typeof(viewportPreview.IsExploded) == "function" and viewportPreview.IsExploded()
 		ExplodeToggleBtn.Text = if isExp then "🧩 Assembler" else "🧩 Éclater"
-		applyButtonVariant(ExplodeToggleBtn, if isExp then "Gold" else "Slate", { sliceScale = 0.28 })
+		applyButtonVariant(ExplodeToggleBtn, if isExp then "Gold" else "InactiveTab", {
+			cornerRadius = 9,
+			strokeThickness = 2.2,
+			minTextSize = 8,
+			maxTextSize = 11,
+		})
 	end
 
 	panelTrove:Connect(ExplodeToggleBtn.MouseButton1Click, function()
@@ -854,28 +793,36 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		AudioManager.PlayUI("Click")
 		local nextSpin = not viewportPreview.IsSpinEnabled()
 		viewportPreview.SetSpinEnabled(nextSpin)
-		applyButtonVariant(SpinToggleBtn, if nextSpin then "Slate" else "Muted", { sliceScale = 0.28 })
+		applyButtonVariant(SpinToggleBtn, if nextSpin then "Cyan" else "Muted", {
+			cornerRadius = 9,
+			strokeThickness = 2.2,
+			minTextSize = 9,
+			maxTextSize = 12,
+		})
 	end)
 
-	-- Pied de scène INTÉGRÉ À L'INTÉRIEUR DU CADRE (84 px nominal, 64 px compact mobile)
+	-- Pied de scène INTÉGRÉ À L'INTÉRIEUR DU CADRE (84 px nominal, 42 px compact mobile)
 	local StageFooter = Instance.new("Frame")
 	StageFooter.Name = "StageFooter"
 	StageFooter.AnchorPoint = Vector2.new(0, 1)
 	StageFooter.Position = UDim2.fromScale(0, 1)
 	StageFooter.Size = UDim2.new(1, 0, 0, 84)
 	StageFooter.BackgroundTransparency = 1
-	StageFooter.ZIndex = 28
+	StageFooter.ZIndex = 29
 	StageFooter.Parent = RightStageContent
 
-	-- Barre d'aperçu comparatif `Avant → Après` (au-dessus de `GraftConfirmBtn`)
+	-- Pilule claire pastel crème-ciel `Avant → Après` (au-dessus de `GraftConfirmBtn`)
 	local GraftPreviewBar = Instance.new("Frame")
 	GraftPreviewBar.Name = "GraftPreviewBar"
 	GraftPreviewBar.Position = UDim2.fromOffset(0, 0)
 	GraftPreviewBar.Size = UDim2.new(1, 0, 0, 34)
-	GraftPreviewBar.BackgroundColor3 = GW2.SlateDeep
-	GraftPreviewBar.ZIndex = 28
+	GraftPreviewBar.BackgroundColor3 = Color3.fromRGB(239, 247, 255)
+	GraftPreviewBar.BackgroundTransparency = 0
+	GraftPreviewBar.BorderSizePixel = 0
+	GraftPreviewBar.ZIndex = 29
 	GraftPreviewBar.Parent = StageFooter
-	Skin.ApplyInsetSkin(GraftPreviewBar, { sliceScale = 0.35 })
+	addCorner(GraftPreviewBar, 10)
+	addStroke(GraftPreviewBar, Color3.fromRGB(152, 194, 236), 2.0, 0)
 
 	local GraftPreviewContent = createPaddedContent(GraftPreviewBar, 2, 10, 2, 10)
 
@@ -888,9 +835,9 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	GraftPreviewLabel.TextScaled = true
 	GraftPreviewLabel.TextXAlignment = Enum.TextXAlignment.Center
 	GraftPreviewLabel.TextYAlignment = Enum.TextYAlignment.Center
-	GraftPreviewLabel.TextColor3 = GW2.TextSecondary
+	GraftPreviewLabel.TextColor3 = THEME.TextDark
 	GraftPreviewLabel.Text = "Clique sur un organe pour comparer Avant → Après"
-	GraftPreviewLabel.ZIndex = 29
+	GraftPreviewLabel.ZIndex = 30
 	GraftPreviewLabel.Parent = GraftPreviewContent
 	addTextSizeConstraint(GraftPreviewLabel, 8, 12)
 
@@ -909,13 +856,13 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	DnaVoucherBadge.AnchorPoint = Vector2.new(0, 0.5)
 	DnaVoucherBadge.Position = UDim2.fromScale(0, 0.5)
 	DnaVoucherBadge.Size = UDim2.fromOffset(112, 34)
-	DnaVoucherBadge.BackgroundColor3 = GW2.GoldBg
+	DnaVoucherBadge.BackgroundColor3 = THEME.GoldPillBg
 	DnaVoucherBadge.BorderSizePixel = 0
 	DnaVoucherBadge.Visible = false
 	DnaVoucherBadge.ZIndex = 30
 	DnaVoucherBadge.Parent = GraftActionRow
-	addCorner(DnaVoucherBadge, 8)
-	addStroke(DnaVoucherBadge, GW2.GoldStroke, 1.5, 0.08)
+	addCorner(DnaVoucherBadge, 9)
+	addStroke(DnaVoucherBadge, THEME.GoldPillBorder, 1.8, 0)
 
 	local DnaVoucherLabel = Instance.new("TextLabel")
 	DnaVoucherLabel.Name = "Label"
@@ -925,7 +872,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	DnaVoucherLabel.Size = UDim2.fromScale(0.92, 0.84)
 	DnaVoucherLabel.Font = Enum.Font.GothamBlack
 	DnaVoucherLabel.TextScaled = true
-	DnaVoucherLabel.TextColor3 = GW2.TextOnGold
+	DnaVoucherLabel.TextColor3 = THEME.TextDark
 	DnaVoucherLabel.Text = "🎟️ BON -50% CASH"
 	DnaVoucherLabel.ZIndex = 31
 	DnaVoucherLabel.Parent = DnaVoucherBadge
@@ -936,15 +883,19 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	GraftConfirmBtn.AnchorPoint = Vector2.new(0.5, 0.5)
 	GraftConfirmBtn.Position = UDim2.fromScale(0.5, 0.5)
 	GraftConfirmBtn.Size = UDim2.new(0.76, 0, 0, 42)
-	GraftConfirmBtn.BackgroundColor3 = GW2.SlateCard
+	GraftConfirmBtn.BackgroundColor3 = Color3.fromRGB(56, 202, 255)
 	GraftConfirmBtn.Font = Enum.Font.GothamBlack
 	GraftConfirmBtn.TextScaled = true
-	GraftConfirmBtn.TextColor3 = GW2.TextPrimary
+	GraftConfirmBtn.TextColor3 = THEME.TextWhite
 	GraftConfirmBtn.Text = "Sélectionne un organe à greffer"
-	GraftConfirmBtn.ZIndex = 29
+	GraftConfirmBtn.ZIndex = 30
 	GraftConfirmBtn.Parent = GraftActionRow
 	addTextSizeConstraint(GraftConfirmBtn, 9, 16)
-	applyButtonVariant(GraftConfirmBtn, "Slate")
+	applyButtonVariant(
+		GraftConfirmBtn,
+		"Cyan",
+		{ cornerRadius = 12, strokeThickness = 2.6, minTextSize = 9, maxTextSize = 16 }
+	)
 
 	local GraftBtnConstraint = Instance.new("UISizeConstraint")
 	GraftBtnConstraint.MinSize = Vector2.new(140, 24)
@@ -979,7 +930,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	end
 
 	local function pulseLabBorderAndCard(isHybrid: boolean, intensity: number)
-		local pulseCol = if isHybrid then GW2.GoldBg else GW2.GreenBg
+		local pulseCol = if isHybrid then THEME.GoldAccent else THEME.GreenAccent
 		local dur = if intensity >= 1.4 then 0.48 else 0.36
 		local cardPeak = 1 + 0.045 * math.clamp(intensity, 0.25, 1.8)
 		playScaleBounce(ViewportCardPulseScale, cardPeak, dur * 0.72)
@@ -1051,8 +1002,8 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 			prev:Cancel()
 			activeTweens[GraftSuccessFlash] = nil
 		end
-		-- Modulation GW2 Or / Vert (STRICTEMENT jamais de flash blanc)
-		GraftSuccessFlash.BackgroundColor3 = if isHybrid then GW2.GoldBg else GW2.GreenBg
+		-- Flash Or / Vert lumineux (jamais de flash blanc aveuglant)
+		GraftSuccessFlash.BackgroundColor3 = if isHybrid then THEME.GoldAccent else THEME.GreenAccent
 		GraftSuccessFlash.BackgroundTransparency = if intensity >= 1.4
 			then (if isHybrid then 0.42 else 0.48)
 			elseif intensity >= 0.6 then (if isHybrid then 0.52 else 0.58)
@@ -1103,11 +1054,23 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		{}
 
 	-- Compactage responsive mobile (`800×360` où `ScreenGui = 705×280`) et fallback compact `RightStage < 280 px`
+	local lastResponsiveCompact: boolean? = nil
 	local function applyResponsiveStageLayout()
 		local cam = Workspace.CurrentCamera
 		local vpY = if cam and cam.ViewportSize.Y > 0 then cam.ViewportSize.Y else ctx.ScreenGui.AbsoluteSize.Y
 		local guiH = ctx.ScreenGui.AbsoluteSize.Y
 		local isSmallViewport = (vpY > 0 and vpY < 450) or (guiH > 0 and guiH <= 320)
+
+		if lastResponsiveCompact ~= isSmallViewport then
+			lastResponsiveCompact = isSmallViewport
+			PetSimMenuTheme.ApplyPanelFrame(MachinePanel, { isCompact = isSmallViewport })
+			PetSimMenuTheme.ApplyHeaderRibbon(HeaderRibbon, HeaderTitle, "Cyan", {
+				attachLeaves = true,
+				titleText = "ORGAN LAB",
+				isCompact = isSmallViewport,
+			})
+			PetSimMenuTheme.ApplyCloseButton(CloseButton, isSmallViewport)
+		end
 
 		if isSmallViewport then
 			MachinePanel.Size = UDim2.fromScale(0.95, 0.96)
@@ -1116,14 +1079,24 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 			HeaderRibbon.Position = UDim2.new(0.5, 0, 0, 2)
 			HeaderRibbon.Size = UDim2.new(0.42, 0, 0, 26)
 			HeaderRibbonConstraint.MinSize = Vector2.new(136, 24)
-			CloseButton.Size = UDim2.fromOffset(24, 24)
-			CloseButton.Position = UDim2.new(1, -12, 0, 6)
+			CloseButton.Size = UDim2.fromOffset(26, 26)
+			CloseButton.Position = UDim2.new(1, -10, 0, 4)
 			SubHeaderBar.Position = UDim2.fromOffset(12, 32)
 			SubHeaderBar.Size = UDim2.new(1, -24, 0, 24)
-			ResourcesRow.Size = UDim2.new(0.34, -4, 0, 24)
-			CashPillConstraint.MinSize = Vector2.new(60, 22)
+			ResourcesRow.Size = UDim2.new(0.36, -4, 0, 24)
+			CashPill.Size = UDim2.fromOffset(0, 24)
+			CashPillConstraint.MinSize = Vector2.new(58, 22)
+			cashPillHandle.icon.Size = UDim2.fromOffset(15, 15)
+			CashValueLabel.TextSize = 11
+			cashPillHandle.pad.PaddingLeft = UDim.new(0, 6)
+			cashPillHandle.pad.PaddingRight = UDim.new(0, 8)
+			PartsPill.Size = UDim2.fromOffset(0, 24)
 			PartsPillConstraint.MinSize = Vector2.new(44, 22)
-			TabBar.Size = UDim2.new(0.65, 0, 0, 24)
+			partsPillHandle.icon.Size = UDim2.fromOffset(15, 15)
+			PartsValueLabel.TextSize = 11
+			partsPillHandle.pad.PaddingLeft = UDim.new(0, 6)
+			partsPillHandle.pad.PaddingRight = UDim.new(0, 8)
+			TabBar.Size = UDim2.new(0.63, 0, 0, 24)
 			BodyContainer.Position = UDim2.fromOffset(12, 58)
 			BodyContainer.Size = UDim2.new(1, -24, 1, -70)
 
@@ -1146,10 +1119,10 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 			SpinToggleBtn.Size = UDim2.fromOffset(40, 20)
 			SpinToggleBtn.Position = UDim2.new(1, 0, 0, 3)
 
-			StageFooter.Size = UDim2.new(1, 0, 0, 42)
-			GraftPreviewBar.Size = UDim2.new(1, 0, 0, 15)
-			GraftActionRow.Size = UDim2.new(1, 0, 0, 25)
-			DnaVoucherBadge.Size = UDim2.fromOffset(78, 23)
+			StageFooter.Size = UDim2.new(1, 0, 0, 46)
+			GraftPreviewBar.Size = UDim2.new(1, 0, 0, 17)
+			GraftActionRow.Size = UDim2.new(1, 0, 0, 26)
+			DnaVoucherBadge.Size = UDim2.fromOffset(78, 22)
 			GraftBtnConstraint.MinSize = Vector2.new(120, 22)
 			if DnaVoucherBadge.Visible then
 				GraftConfirmBtn.AnchorPoint = Vector2.new(1, 0.5)
@@ -1158,12 +1131,12 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 			else
 				GraftConfirmBtn.AnchorPoint = Vector2.new(0.5, 0.5)
 				GraftConfirmBtn.Position = UDim2.fromScale(0.5, 0.5)
-				GraftConfirmBtn.Size = UDim2.new(0.80, 0, 0, 25)
+				GraftConfirmBtn.Size = UDim2.new(0.80, 0, 0, 24)
 			end
 
-			-- Libère ~125 px verticaux pour les 3 lignes de slots (`3 × 34 = 102 px`, >= 6 px d'écart)
+			-- Libère ~121 px verticaux pour les 3 lignes de slots (`3 × 37 = 111 px`, >= 3 px d'écart)
 			StageMiddle.Position = UDim2.fromOffset(0, 28)
-			StageMiddle.Size = UDim2.new(1, 0, 1, -72)
+			StageMiddle.Size = UDim2.new(1, 0, 1, -76)
 
 			LeftSlotsCol.Size = UDim2.fromScale(0.25, 1)
 			RightSlotsCol.Size = UDim2.fromScale(0.25, 1)
@@ -1174,9 +1147,13 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 				DonorPopoverConstraint.MinSize = Vector2.new(280, 236)
 			end
 			for _, ref in pairs(radialSlotRefs) do
-				ref.slotConstraint.MinSize = Vector2.new(32, 32)
-				ref.slotConstraint.MaxSize = Vector2.new(35, 35)
-				ref.button.Size = UDim2.fromOffset(34, 34)
+				local ratioObj = ref.button:FindFirstChildOfClass("UIAspectRatioConstraint")
+				if ratioObj then
+					ratioObj.AspectRatio = 1.32
+				end
+				ref.slotConstraint.MinSize = Vector2.new(44, 32)
+				ref.slotConstraint.MaxSize = Vector2.new(54, 38)
+				ref.button.Size = UDim2.fromOffset(52, 37)
 				ref.slotPadding.PaddingTop = UDim.new(0, 2)
 				ref.slotPadding.PaddingBottom = UDim.new(0, 2)
 				ref.slotPadding.PaddingLeft = UDim.new(0, 2)
@@ -1234,14 +1211,24 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 			HeaderRibbon.Size = UDim2.new(0.42, 0, 0, 44)
 			HeaderRibbon.Position = UDim2.new(0.5, 0, 0, -6)
 			HeaderRibbonConstraint.MinSize = Vector2.new(150, 36)
-			CloseButton.Size = UDim2.fromOffset(38, 38)
-			CloseButton.Position = UDim2.new(1, -14, 0, 12)
+			CloseButton.Size = UDim2.fromOffset(36, 36)
+			CloseButton.Position = UDim2.new(1, -14, 0, 10)
 			SubHeaderBar.Position = UDim2.fromOffset(20, 46)
 			SubHeaderBar.Size = UDim2.new(1, -40, 0, 40)
-			ResourcesRow.Size = UDim2.new(0.34, -6, 0, 34)
+			ResourcesRow.Size = UDim2.new(0.35, -6, 0, 34)
+			CashPill.Size = UDim2.fromOffset(0, 34)
 			CashPillConstraint.MinSize = Vector2.new(76, 30)
+			cashPillHandle.icon.Size = UDim2.fromOffset(20, 20)
+			CashValueLabel.TextSize = 14
+			cashPillHandle.pad.PaddingLeft = UDim.new(0, 8)
+			cashPillHandle.pad.PaddingRight = UDim.new(0, 10)
+			PartsPill.Size = UDim2.fromOffset(0, 34)
 			PartsPillConstraint.MinSize = Vector2.new(54, 30)
-			TabBar.Size = UDim2.new(0.65, 0, 0, 34)
+			partsPillHandle.icon.Size = UDim2.fromOffset(20, 20)
+			PartsValueLabel.TextSize = 14
+			partsPillHandle.pad.PaddingLeft = UDim.new(0, 8)
+			partsPillHandle.pad.PaddingRight = UDim.new(0, 10)
+			TabBar.Size = UDim2.new(0.64, 0, 0, 34)
 			BodyContainer.Position = UDim2.fromOffset(20, 94)
 			BodyContainer.Size = UDim2.new(1, -40, 1, -110)
 
@@ -1264,8 +1251,12 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 				DonorPopoverConstraint.MinSize = Vector2.new(290, 260)
 			end
 			for _, ref in pairs(radialSlotRefs) do
+				local ratioObj = ref.button:FindFirstChildOfClass("UIAspectRatioConstraint")
+				if ratioObj then
+					ratioObj.AspectRatio = 1
+				end
 				ref.slotConstraint.MinSize = Vector2.new(22, 22)
-				ref.slotConstraint.MaxSize = Vector2.new(74, 74)
+				ref.slotConstraint.MaxSize = Vector2.new(76, 76)
 				ref.button.Size = UDim2.fromScale(0.92, 0.90)
 				ref.slotPadding.PaddingTop = UDim.new(0, 5)
 				ref.slotPadding.PaddingBottom = UDim.new(0, 5)
@@ -1395,7 +1386,6 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		panelTrove = panelTrove,
 		UIHelpers = UIHelpers,
 		Skin = Skin,
-		GW2 = GW2,
 		H = H,
 		addCorner = addCorner,
 		addStroke = addStroke,
@@ -1461,7 +1451,6 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		UIHelpers = UIHelpers,
 		RightStageHost = RightStageHost,
 		Skin = Skin,
-		GW2 = GW2,
 		H = H,
 		fusionParentCardRefs = fusionParentCardRefs,
 	})
@@ -1527,11 +1516,12 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		end
 	end
 
-	-- 3 onglets alignés : actif en `Gold` (`TextOnGold`, sans stroke), inactifs en `Slate` (blanc net)
+	-- 3 onglets alignés : actif en `Gold` (jaune-or chaud), inactifs en `InactiveTab` (bleu ciel calme)
 	local function updateTabButtons()
-		applyButtonVariant(TabGraftBtn, if activeRightTab == "Graft" then "Gold" else "Slate")
-		applyButtonVariant(TabGenesBtn, if activeRightTab == "Genes" then "Gold" else "Slate")
-		applyButtonVariant(TabFusionBtn, if activeRightTab == "Fusion" then "Gold" else "Slate")
+		local tabOpts = { cornerRadius = 10, strokeThickness = 2.4, minTextSize = 9, maxTextSize = 14 }
+		applyButtonVariant(TabGraftBtn, if activeRightTab == "Graft" then "Gold" else "InactiveTab", tabOpts)
+		applyButtonVariant(TabGenesBtn, if activeRightTab == "Genes" then "Gold" else "InactiveTab", tabOpts)
+		applyButtonVariant(TabFusionBtn, if activeRightTab == "Fusion" then "Gold" else "InactiveTab", tabOpts)
 		RightStage.Visible = (activeRightTab == "Graft")
 		GenesTab.Visible = (activeRightTab == "Genes")
 		FusionTab.Visible = (activeRightTab == "Fusion")
@@ -1651,8 +1641,11 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		updateFusionParentCards(state)
 		if not hybridParentA or not hybridParentB then
 			HybridRecipeHintLabel.Text = "Choisis deux parents pour hybrider."
-			HybridRecipeHintLabel.TextColor3 = GW2.TextMuted
-			applySlotActive(HybridRecipeHintCard, false)
+			HybridRecipeHintLabel.TextColor3 = THEME.TextMuted
+			PetSimMenuTheme.ApplyCardStyle(
+				HybridRecipeHintCard,
+				{ isSelected = false, cornerRadius = 12, strokeThickness = 2.2 }
+			)
 			return
 		end
 
@@ -1664,7 +1657,10 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 			else nil
 
 		if recipe then
-			applySlotActive(HybridRecipeHintCard, true)
+			PetSimMenuTheme.ApplyCardStyle(
+				HybridRecipeHintCard,
+				{ isSelected = true, cornerRadius = 12, strokeThickness = 2.6 }
+			)
 			local discoveredMap = if typeof(state) == "table" and typeof(state.discoveredRecipes) == "table"
 				then state.discoveredRecipes
 				else {}
@@ -1674,24 +1670,28 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 			else
 				HybridRecipeHintLabel.Text = "❓ Combinaison mystère détectée !"
 			end
-			HybridRecipeHintLabel.TextColor3 = GW2.TextOnGold
+			HybridRecipeHintLabel.TextColor3 = THEME.TextDark
 		else
-			applySlotActive(HybridRecipeHintCard, false)
+			PetSimMenuTheme.ApplyCardStyle(
+				HybridRecipeHintCard,
+				{ isSelected = false, cornerRadius = 12, strokeThickness = 2.2 }
+			)
 			HybridRecipeHintLabel.Text = "Hybride standard (hérite des 6 organes)"
-			HybridRecipeHintLabel.TextColor3 = GW2.TextSecondary
+			HybridRecipeHintLabel.TextColor3 = THEME.TextBody
 		end
 
 		local customSeeds = if typeof(state) == "table" then state.customSeeds else nil
 		local isCustomA = typeof(customSeeds) == "table" and customSeeds[hybridParentA] ~= nil
+		local absorbOpts = { cornerRadius = 10, strokeThickness = 2.2, minTextSize = 9, maxTextSize = 12 }
 		if isCustomA and absorbHybridIntoA then
 			AbsorbToggleBtn.Text = "☑️ Absorber B dans A sur place (0 doublon)"
-			applyButtonVariant(AbsorbToggleBtn, "Gold")
+			applyButtonVariant(AbsorbToggleBtn, "Gold", absorbOpts)
 		elseif isCustomA then
 			AbsorbToggleBtn.Text = "⬜ Créer nouvelle graine (clique pour absorber)"
-			applyButtonVariant(AbsorbToggleBtn, "Slate")
+			applyButtonVariant(AbsorbToggleBtn, "InactiveTab", absorbOpts)
 		else
 			AbsorbToggleBtn.Text = "ℹ️ Parent A = base : créera une nouvelle graine hybride"
-			applyButtonVariant(AbsorbToggleBtn, "Muted")
+			applyButtonVariant(AbsorbToggleBtn, "Muted", absorbOpts)
 		end
 	end
 
@@ -1714,7 +1714,12 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 
 		local isFav = custom.isFavorite == true
 		FavoriteSeedBtn.Text = if isFav then "⭐" else "☆"
-		applyButtonVariant(FavoriteSeedBtn, if isFav then "Gold" else "Slate", { sliceScale = 0.28 })
+		applyButtonVariant(FavoriteSeedBtn, if isFav then "Gold" else "InactiveTab", {
+			cornerRadius = 8,
+			strokeThickness = 2.0,
+			minTextSize = 10,
+			maxTextSize = 14,
+		})
 
 		local serverCustomName = if type(custom.customName) == "string" then custom.customName else ""
 		if
@@ -1727,17 +1732,18 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		end
 
 		local refund = tonumber(custom.recycleRefund) or 35
+		local recOpts = { cornerRadius = 8, strokeThickness = 2.0, minTextSize = 7, maxTextSize = 12 }
 		if isFav then
 			recycleConfirmSeedKey = nil
 			RecycleSeedBtn.Text = "🔒 Favori"
-			applyButtonVariant(RecycleSeedBtn, "Muted", { sliceScale = 0.28 })
+			applyButtonVariant(RecycleSeedBtn, "Muted", recOpts)
 		elseif recycleConfirmSeedKey == seedKey and os.clock() < recycleConfirmDeadline then
 			RecycleSeedBtn.Text = "CONFIRMER ♻️ ?"
-			applyButtonVariant(RecycleSeedBtn, "Danger", { sliceScale = 0.28 })
+			applyButtonVariant(RecycleSeedBtn, "Red", recOpts)
 		else
 			-- Indique explicitement le double remboursement (+Cash & +1 ⚙️ Organe)
 			RecycleSeedBtn.Text = string.format("♻️ +%d $ & +1 ⚙️", refund)
-			applyButtonVariant(RecycleSeedBtn, "Red", { sliceScale = 0.28 })
+			applyButtonVariant(RecycleSeedBtn, "Red", recOpts)
 		end
 	end
 
@@ -1745,20 +1751,21 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 	local function updateGeneRowsHighlight()
 		for slotKey, ref in pairs(geneRowRefs) do
 			local isSel = (slotKey == selectedGeneSlot)
-			applySlotActive(ref.row, isSel)
-			ref.nameLbl.TextColor3 = if isSel then GW2.TextOnGold else GW2.TextPrimary
-			ref.valLbl.TextColor3 = if isSel then SUBTEXT_ON_GOLD else GW2.GreenText
+			PetSimMenuTheme.ApplyCardStyle(ref.row, { isSelected = isSel, cornerRadius = 11 })
+			ref.nameLbl.TextColor3 = THEME.TextDark
+			ref.valLbl.TextColor3 = if isSel then THEME.OrangeText else THEME.GreenText
 		end
 	end
 
 	updatePreviewCard = function(state: any, seedKey: string?)
 		updateGeneRowsHighlight()
+		local confirmOpts = { cornerRadius = 10, strokeThickness = 2.4, minTextSize = 10, maxTextSize = 13 }
 		if not seedKey then
 			PreviewOrganLabel.Text = "Organe : Aucune graine"
 			PreviewStatsLabel.Text = "Sélectionne une plante dans la liste à gauche."
 			PreviewRarityLabel.Text = ""
 			PreviewConfirmBtn.Text = "Confirmer"
-			applyButtonVariant(PreviewConfirmBtn, "Muted")
+			applyButtonVariant(PreviewConfirmBtn, "Muted", confirmOpts)
 			PreviewConfirmBtn.Active = false
 			return
 		end
@@ -1776,7 +1783,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 			clearGuiChildren(PreviewOrganIconHost)
 			Skin.CreateIcon("Organs", organKey, {
 				name = "PreviewOrganIcon",
-				size = UDim2.fromScale(1, 1),
+				size = UDim2.fromScale(0.84, 0.84),
 				position = UDim2.fromScale(0.5, 0.5),
 				anchorPoint = Vector2.new(0.5, 0.5),
 				zIndex = 25,
@@ -1805,19 +1812,19 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		if preview.isMaxed then
 			PreviewRarityLabel.Text = string.format("◆ %s • MAX", beforeRarity)
 			PreviewConfirmBtn.Text = "✅ MAX"
-			applyButtonVariant(PreviewConfirmBtn, "Muted")
+			applyButtonVariant(PreviewConfirmBtn, "Muted", confirmOpts)
 			PreviewConfirmBtn.Active = false
 		elseif preview.isRandomRoll then
 			PreviewRarityLabel.Text = string.format("◆ %s • Tirage", beforeRarity)
-			PreviewConfirmBtn.Text = string.format("🎲 Tirer (%s)", UIHelpers.formatCash(cost))
-			applyButtonVariant(PreviewConfirmBtn, if cash >= cost then "Green" else "Red")
+			PreviewConfirmBtn.Text = string.format("Tirer (%s)", UIHelpers.formatCash(cost))
+			applyButtonVariant(PreviewConfirmBtn, if cash >= cost then "Green" else "Red", confirmOpts)
 			PreviewConfirmBtn.Active = true
 		else
 			PreviewRarityLabel.Text = if nextRarity ~= beforeRarity
 				then string.format("◆ %s → %s", beforeRarity, nextRarity)
 				else string.format("◆ Rareté : %s", beforeRarity)
 			PreviewConfirmBtn.Text = string.format("Confirmer (%s)", UIHelpers.formatCash(cost))
-			applyButtonVariant(PreviewConfirmBtn, if cash >= cost then "Green" else "Red")
+			applyButtonVariant(PreviewConfirmBtn, if cash >= cost then "Green" else "Red", confirmOpts)
 			PreviewConfirmBtn.Active = true
 		end
 	end
@@ -1846,21 +1853,21 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		img.Image = rawId
 		img.Visible = showImg
 		fb.Visible = not showImg
-		fb.BackgroundColor3 = if fallbackSpec then fallbackSpec.fallbackColor else GW2.SlateHover
+		fb.BackgroundColor3 = if fallbackSpec then fallbackSpec.fallbackColor else Color3.fromRGB(110, 152, 206)
 		fbTxt.Text = if fallbackSpec then fallbackSpec.fallbackText else string.upper(string.sub(speciesId, 1, 4))
 	end
 
-	-- Construction persistante des 6 slots organes unifiés GW2 (ardoise mat / or si sélectionné)
+	-- Construction persistante des 6 slots organes lumineux Pet Sim 99 (cartes claires + libellés français)
 	for _, spec in ipairs(RADIAL_SLOT_SPECS) do
 		local isInitSelected = (spec.organKey == selectedOrganSlot)
 
 		local connector = createDottedConnectorSafe(ConnectorsLayer, spec.connectorFrom, spec.connectorTo, {
 			name = "Connector_" .. spec.organKey,
 			dotCount = 7,
-			dotSizePx = 4,
-			color = if isInitSelected then GW2.GoldBg else CONNECTOR_STEEL_BLUE,
-			transparency = if isInitSelected then 0.08 else 0.32,
-			zIndex = 24,
+			dotSizePx = 5,
+			color = if isInitSelected then CONNECTOR_GOLD else CONNECTOR_WHITE,
+			transparency = if isInitSelected then 0.04 else 0.15,
+			zIndex = 25,
 		})
 
 		local parentCol = if spec.column == "Left" then LeftSlotsCol else RightSlotsCol
@@ -1871,7 +1878,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		slotWrap.Position = UDim2.fromScale(0, rowY)
 		slotWrap.Size = UDim2.fromScale(1, 1 / 3)
 		slotWrap.BackgroundTransparency = 1
-		slotWrap.ZIndex = 26
+		slotWrap.ZIndex = 27
 		slotWrap.Parent = parentCol
 
 		local slotBtn = Instance.new("TextButton")
@@ -1879,12 +1886,17 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		slotBtn.AnchorPoint = Vector2.new(0.5, 0.5)
 		slotBtn.Position = UDim2.fromScale(0.5, 0.5)
 		slotBtn.Size = UDim2.fromScale(0.92, 0.90)
-		slotBtn.BackgroundColor3 = GW2.SlateCard
+		slotBtn.BackgroundColor3 = THEME.CardTop
 		slotBtn.Text = ""
 		slotBtn.AutoButtonColor = false
-		slotBtn.ZIndex = 27
+		slotBtn.ZIndex = 28
 		slotBtn.Parent = slotWrap
-		applySlotActive(slotBtn, isInitSelected)
+		PetSimMenuTheme.ApplyCardStyle(slotBtn, {
+			isSelected = isInitSelected,
+			accentColor = Color3.fromRGB(118, 162, 212),
+			cornerRadius = 12,
+			strokeThickness = if isInitSelected then 3.0 else 2.4,
+		})
 
 		local ratio = Instance.new("UIAspectRatioConstraint")
 		ratio.AspectRatio = 1
@@ -1893,7 +1905,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 
 		local slotSizeConstraint = Instance.new("UISizeConstraint")
 		slotSizeConstraint.MinSize = Vector2.new(22, 22)
-		slotSizeConstraint.MaxSize = Vector2.new(74, 74)
+		slotSizeConstraint.MaxSize = Vector2.new(76, 76)
 		slotSizeConstraint.Parent = slotBtn
 
 		local slotScale = Instance.new("UIScale")
@@ -1903,37 +1915,38 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 
 		-- Contenu interne (ne jamais placer UIPadding directement sur le bouton habillé)
 		local slotContent, slotPadding = createPaddedContent(slotBtn, 5, 5, 5, 5)
+		slotContent.ZIndex = 29
 
 		-- Icône d'organe `Organs/<key>` (`~36×36` dans un slot `72×72`)
 		local organIcon = Skin.CreateIcon("Organs", spec.organKey, {
 			name = "OrganIcon_" .. spec.organKey,
-			size = UDim2.fromScale(0.56, 0.56),
-			position = UDim2.fromScale(0.5, 0.36),
+			size = UDim2.fromScale(0.54, 0.54),
+			position = UDim2.fromScale(0.5, 0.35),
 			anchorPoint = Vector2.new(0.5, 0.5),
-			zIndex = 29,
+			zIndex = 30,
 			parent = slotContent,
 		})
 		local iconMax = Instance.new("UISizeConstraint")
 		iconMax.MaxSize = Vector2.new(38, 38)
 		iconMax.Parent = organIcon
 
-		-- Libellé court en bas (`HAT`/`HEAD`/`STEM`/`ARMS`/`CORE`/`ROOTS`)
+		-- Libellé français clair en bas (`Coiffe`, `Pétales`, `Tige`, `Bras`, `Cœur`, `Racines`)
 		local slotLabel = Instance.new("TextLabel")
 		slotLabel.Name = "SlotLabel"
 		slotLabel.BackgroundTransparency = 1
 		slotLabel.AnchorPoint = Vector2.new(0.5, 1)
 		slotLabel.Position = UDim2.fromScale(0.5, 1)
-		slotLabel.Size = UDim2.fromScale(0.96, 0.34)
+		slotLabel.Size = UDim2.fromScale(0.98, 0.36)
 		slotLabel.Font = Enum.Font.GothamBlack
 		slotLabel.TextScaled = true
 		slotLabel.TextTruncate = Enum.TextTruncate.AtEnd
-		slotLabel.TextColor3 = if isInitSelected then GW2.TextOnGold else GW2.TextPrimary
-		slotLabel.Text = spec.shortCode
-		slotLabel.ZIndex = 30
+		slotLabel.TextColor3 = THEME.TextDark
+		slotLabel.Text = spec.frLabel
+		slotLabel.ZIndex = 31
 		slotLabel.Parent = slotContent
-		local slotLabelConstraint = addTextSizeConstraint(slotLabel, 8, 11)
-		local slotLabelStroke = addTextOutline(slotLabel, 1.3, GW2.InkOutline)
-		slotLabelStroke.Enabled = not isInitSelected
+		local slotLabelConstraint = addTextSizeConstraint(slotLabel, 7, 11)
+		local slotLabelStroke = PetSimMenuTheme.AddTextStroke(slotLabel, THEME.InkBorder, 1.2, 0.15)
+		slotLabelStroke.Enabled = false
 
 		-- Pastille discrète en coin haut-droit si l'organe est greffé ou en aperçu
 		local graftDot = Instance.new("Frame")
@@ -1941,13 +1954,13 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		graftDot.AnchorPoint = Vector2.new(1, 0)
 		graftDot.Position = UDim2.new(1, -2, 0, 2)
 		graftDot.Size = UDim2.fromOffset(8, 8)
-		graftDot.BackgroundColor3 = GW2.GreenBg
+		graftDot.BackgroundColor3 = THEME.GreenAccent
 		graftDot.BorderSizePixel = 0
 		graftDot.Visible = false
-		graftDot.ZIndex = 31
+		graftDot.ZIndex = 32
 		graftDot.Parent = slotContent
 		addCorner(graftDot, 999)
-		addStroke(graftDot, GW2.InkOutline, 1.2, 0.1)
+		addStroke(graftDot, THEME.InkBorder, 1.2, 0.1)
 
 		radialSlotRefs[spec.organKey] = {
 			spec = spec,
@@ -2017,7 +2030,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 				)
 				if cmpText ~= "" then
 					GraftPreviewLabel.Text = string.format(
-						'<font color="#FFD859">%s→%s :</font> %s <font color="#96AEBA">(%s)</font>',
+						'<font color="#0B66B2">%s→%s :</font> %s <font color="#3A4E6A">(%s)</font>',
 						getShortSpeciesName(currentEquipped),
 						getShortSpeciesName(previewCandidateSpecies),
 						cmpText,
@@ -2027,7 +2040,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 				end
 			end
 			GraftPreviewLabel.Text = string.format(
-				'<font color="#FFD859">Aperçu %s :</font> %s (%s → %s • %s)',
+				'<font color="#C46208">Aperçu %s :</font> %s (%s → %s • %s)',
 				tostring(info.label),
 				tostring(info.effect),
 				getShortSpeciesName(currentEquipped),
@@ -2045,7 +2058,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 				then activeCounterSpec.reasonText
 				else ("Débloque " .. recName .. " en Boutique ou choisis un donneur")
 			GraftPreviewLabel.Text =
-				string.format('<font color="#FFD859">🛡️ Contre conseillé (%s) :</font> %s', recName, reasonStr)
+				string.format('<font color="#0B66B2">🛡️ Contre conseillé (%s) :</font> %s', recName, reasonStr)
 			return
 		end
 
@@ -2083,11 +2096,11 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 			for _, syn in ipairs(activeSyns) do
 				table.insert(synNames, tostring(syn.icon or "✨") .. " " .. tostring(syn.name))
 			end
-			synSuffix = string.format(' • <font color="#76E4FF">%s</font>', table.concat(synNames, ", "))
+			synSuffix = string.format(' • <font color="#7C36D6">%s</font>', table.concat(synNames, ", "))
 		end
 
 		GraftPreviewLabel.Text = string.format(
-			'<font color="#FFD859">%s</font> • %s • <font color="#5AE87A">%s</font>%s',
+			'<font color="#0B66B2">%s</font> • %s • <font color="#16862C">%s</font>%s',
 			tostring(info.label),
 			eqName,
 			currentStatNote,
@@ -2107,9 +2120,10 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 			DnaVoucherLabel.Text = string.format("🎟️ -50%% CASH (×%d)", vouchers)
 		end
 
+		local btnOpts = { cornerRadius = 12, strokeThickness = 2.6, minTextSize = 9, maxTextSize = 16 }
 		if not selectedMachineSeedKey then
 			GraftConfirmBtn.Text = "Sélectionne une plante"
-			applyButtonVariant(GraftConfirmBtn, "Muted")
+			applyButtonVariant(GraftConfirmBtn, "Muted", btnOpts)
 			GraftConfirmBtn.Active = false
 			return
 		end
@@ -2133,15 +2147,15 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 
 		if targetSp == currentEquipped then
 			GraftConfirmBtn.Text = "Choisis un donneur à greffer"
-			applyButtonVariant(GraftConfirmBtn, "Slate")
+			applyButtonVariant(GraftConfirmBtn, "Cyan", btnOpts)
 			GraftConfirmBtn.Active = true
 		elseif organParts < activePartsCost then
 			GraftConfirmBtn.Text = string.format("ORGANES REQUIS  (%d/%d ⚙)", organParts, activePartsCost)
-			applyButtonVariant(GraftConfirmBtn, "Red")
+			applyButtonVariant(GraftConfirmBtn, "Red", btnOpts)
 			GraftConfirmBtn.Active = true
 		elseif cash < activeCashCost then
 			GraftConfirmBtn.Text = string.format("CASH REQUIS  (%d $%s)", activeCashCost, discountNote)
-			applyButtonVariant(GraftConfirmBtn, "Red")
+			applyButtonVariant(GraftConfirmBtn, "Red", btnOpts)
 			GraftConfirmBtn.Active = true
 		else
 			if activePartsCost > 0 then
@@ -2151,7 +2165,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 				GraftConfirmBtn.Text =
 					string.format("GREFFER / FUSER  (%d $ • Stock%s)", activeCashCost, discountNote)
 			end
-			applyButtonVariant(GraftConfirmBtn, "Green")
+			applyButtonVariant(GraftConfirmBtn, "Green", btnOpts)
 			GraftConfirmBtn.Active = true
 		end
 
@@ -2160,7 +2174,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		end
 	end
 
-	-- Rafraîchit les 6 slots organes ardoise/or + connecteurs + barre Avant → Après + Bon ADN -50 % + bouton `GREFFER / FUSER`
+	-- Rafraîchit les 6 slots organes lumineux + connecteurs blanc/or + barre Avant → Après + Bon ADN -50 %
 	refreshOrganSection = function(state: any)
 		local vouchers = getDnaVoucherCount(state)
 		DnaVoucherBadge.Visible = vouchers > 0 and selectedMachineSeedKey ~= nil
@@ -2185,34 +2199,35 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 				and (previewCandidateSpecies ~= nil)
 				and (previewCandidateSpecies ~= equippedSpecies)
 			local isGolden = isSelected or isPreviewSlot
+			local isGrafted = (equippedSpecies ~= pId)
 
-			applySlotActive(ref.button, isGolden)
+			PetSimMenuTheme.ApplyCardStyle(ref.button, {
+				isSelected = isGolden,
+				accentColor = if isGrafted then THEME.GreenAccent else Color3.fromRGB(118, 162, 212),
+				cornerRadius = 12,
+				strokeThickness = if isGolden then 3.0 else 2.4,
+			})
 			setConnectorStyle(
 				ref.connector,
-				if isGolden then GW2.GoldBg else CONNECTOR_STEEL_BLUE,
-				if isGolden then 0.08 else 0.32
+				if isGolden then CONNECTOR_GOLD else CONNECTOR_WHITE,
+				if isGolden then 0.04 else 0.15
 			)
 
+			ref.slotLabelStroke.Enabled = false
 			if isPreviewSlot and previewCandidateSpecies then
 				ref.slotLabel.Text = "👁 " .. getShortSpeciesName(previewCandidateSpecies)
-				ref.slotLabel.TextColor3 = GW2.TextOnGold
-				ref.slotLabelStroke.Enabled = false
-				ref.graftDot.BackgroundColor3 = GW2.GoldBg
+				ref.slotLabel.TextColor3 = THEME.TextDark
+				ref.graftDot.BackgroundColor3 = THEME.GoldAccent
+				ref.graftDot.Visible = true
+			elseif isGrafted then
+				ref.slotLabel.Text = "★ " .. getShortSpeciesName(equippedSpecies)
+				ref.slotLabel.TextColor3 = if isGolden then THEME.TextDark else THEME.GreenText
+				ref.graftDot.BackgroundColor3 = THEME.GreenAccent
 				ref.graftDot.Visible = true
 			else
-				local isGrafted = (equippedSpecies ~= pId)
-				if isGrafted then
-					ref.slotLabel.Text = "★ " .. getShortSpeciesName(equippedSpecies)
-					ref.slotLabel.TextColor3 = if isGolden then GW2.TextOnGold else GW2.GreenText
-					ref.slotLabelStroke.Enabled = not isGolden
-					ref.graftDot.BackgroundColor3 = GW2.GreenBg
-					ref.graftDot.Visible = true
-				else
-					ref.slotLabel.Text = ref.spec.shortCode
-					ref.slotLabel.TextColor3 = if isGolden then GW2.TextOnGold else GW2.TextPrimary
-					ref.slotLabelStroke.Enabled = not isGolden
-					ref.graftDot.Visible = false
-				end
+				ref.slotLabel.Text = ref.spec.frLabel
+				ref.slotLabel.TextColor3 = THEME.TextDark
+				ref.graftDot.Visible = false
 			end
 		end
 
@@ -2270,7 +2285,12 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 			local cashVal = if typeof(st) == "table" and typeof(st.cash) == "number" then math.floor(st.cash) else 0
 			local hybridCost = UIHelpers.getHybridCost(ctx.GameConfig)
 			HybridizeButton.Text = string.format("FUSIONNER  (%d $)", hybridCost)
-			applyButtonVariant(HybridizeButton, if cashVal >= hybridCost then "Green" else "Red")
+			applyButtonVariant(HybridizeButton, if cashVal >= hybridCost then "Green" else "Red", {
+				cornerRadius = 12,
+				strokeThickness = 2.8,
+				minTextSize = 11,
+				maxTextSize = 17,
+			})
 			updateHybridRecipeHint(st)
 			dirtyTabs.Fusion = false
 		end
@@ -2596,14 +2616,14 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		end
 		local rowBtn = Instance.new("TextButton")
 		rowBtn.Name = "VirtualSeedRow"
-		rowBtn.Size = UDim2.new(1, -4, 0, 46)
-		rowBtn.BackgroundColor3 = GW2.SlateCard
+		rowBtn.Size = UDim2.new(1, -4, 0, 48)
+		rowBtn.BackgroundColor3 = THEME.CardTop
 		rowBtn.Text = ""
 		rowBtn.AutoButtonColor = false
 		rowBtn.ZIndex = 24
 		rowBtn.Parent = SeedListScroll
-		applySlotActive(rowBtn, false)
-		local rowContent = createPaddedContent(rowBtn, 3, 6, 3, 4)
+		PetSimMenuTheme.ApplyCardStyle(rowBtn, { cornerRadius = 11 })
+		local rowContent = createPaddedContent(rowBtn, 4, 8, 4, 6)
 
 		local arrowLbl = Instance.new("TextLabel")
 		arrowLbl.Name = "SelectedArrow"
@@ -2613,30 +2633,43 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		arrowLbl.Size = UDim2.fromOffset(10, 18)
 		arrowLbl.Font = Enum.Font.GothamBlack
 		arrowLbl.TextSize = 13
-		arrowLbl.TextColor3 = GW2.TextOnGold
+		arrowLbl.TextColor3 = THEME.OrangeText
 		arrowLbl.Text = ">"
 		arrowLbl.Visible = false
 		arrowLbl.ZIndex = 26
 		arrowLbl.Parent = rowContent
 
+		local portraitBox = Instance.new("Frame")
+		portraitBox.Name = "PortraitBox"
+		portraitBox.AnchorPoint = Vector2.new(0, 0.5)
+		portraitBox.Position = UDim2.fromScale(0, 0.5)
+		portraitBox.Size = UDim2.fromOffset(36, 36)
+		portraitBox.BackgroundColor3 = Color3.fromRGB(214, 238, 255)
+		portraitBox.BackgroundTransparency = 0
+		portraitBox.BorderSizePixel = 0
+		portraitBox.ZIndex = 25
+		portraitBox.Parent = rowContent
+		addCorner(portraitBox, 9)
+		addStroke(portraitBox, Color3.fromRGB(142, 188, 232), 1.4, 0)
+
 		local img = Instance.new("ImageLabel")
 		img.BackgroundTransparency = 1
 		img.BorderSizePixel = 0
-		img.AnchorPoint = Vector2.new(0, 0.5)
-		img.Position = UDim2.new(0, 10, 0.5, 0)
-		img.Size = UDim2.fromOffset(34, 34)
+		img.AnchorPoint = Vector2.new(0.5, 0.5)
+		img.Position = UDim2.fromScale(0.5, 0.5)
+		img.Size = UDim2.fromScale(0.88, 0.88)
 		img.ScaleType = Enum.ScaleType.Fit
 		img.ZIndex = 26
-		img.Parent = rowContent
+		img.Parent = portraitBox
 
 		local fb = Instance.new("Frame")
-		fb.AnchorPoint = Vector2.new(0, 0.5)
-		fb.Position = UDim2.new(0, 10, 0.5, 0)
-		fb.Size = UDim2.fromOffset(34, 34)
+		fb.AnchorPoint = Vector2.new(0.5, 0.5)
+		fb.Position = UDim2.fromScale(0.5, 0.5)
+		fb.Size = UDim2.fromScale(0.88, 0.88)
 		fb.BorderSizePixel = 0
 		fb.Visible = false
 		fb.ZIndex = 26
-		fb.Parent = rowContent
+		fb.Parent = portraitBox
 		addCorner(fb, 8)
 		addStroke(fb, Color3.fromRGB(240, 246, 255), 1.2, 0.25)
 
@@ -2654,35 +2687,36 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		local nameLbl = Instance.new("TextLabel")
 		nameLbl.Name = "SeedName"
 		nameLbl.BackgroundTransparency = 1
-		nameLbl.Position = UDim2.fromOffset(48, 3)
-		nameLbl.Size = UDim2.new(1, -52, 0, 19)
+		nameLbl.Position = UDim2.fromOffset(42, 2)
+		nameLbl.Size = UDim2.new(1, -56, 0, 19)
 		nameLbl.Font = Enum.Font.GothamBlack
-		nameLbl.TextSize = 12
+		nameLbl.TextScaled = true
 		nameLbl.TextXAlignment = Enum.TextXAlignment.Left
 		nameLbl.TextTruncate = Enum.TextTruncate.AtEnd
-		nameLbl.TextColor3 = GW2.TextPrimary
+		nameLbl.TextColor3 = THEME.TextDark
 		nameLbl.ZIndex = 26
 		nameLbl.Parent = rowContent
+		addTextSizeConstraint(nameLbl, 8, 12)
 
 		local typeLbl = Instance.new("TextLabel")
 		typeLbl.Name = "SeedSub"
 		typeLbl.BackgroundTransparency = 1
-		typeLbl.Position = UDim2.fromOffset(48, 22)
-		typeLbl.Size = UDim2.new(1, -66, 0, 14)
+		typeLbl.Position = UDim2.fromOffset(42, 22)
+		typeLbl.Size = UDim2.new(1, -58, 0, 14)
 		typeLbl.Font = Enum.Font.GothamBold
 		typeLbl.TextSize = 9
 		typeLbl.TextXAlignment = Enum.TextXAlignment.Left
 		typeLbl.TextTruncate = Enum.TextTruncate.AtEnd
-		typeLbl.TextColor3 = GW2.TextSecondary
+		typeLbl.TextColor3 = THEME.TextBody
 		typeLbl.ZIndex = 26
 		typeLbl.Parent = rowContent
 
 		local diamond = Instance.new("Frame")
 		diamond.Name = "SeedRarityDiamond"
 		diamond.BackgroundTransparency = 1
-		diamond.AnchorPoint = Vector2.new(1, 1)
-		diamond.Position = UDim2.new(1, -2, 1, -2)
-		diamond.Size = UDim2.fromOffset(10, 10)
+		diamond.AnchorPoint = Vector2.new(1, 0.5)
+		diamond.Position = UDim2.new(1, -2, 0.5, 0)
+		diamond.Size = UDim2.fromOffset(11, 11)
 		diamond.ZIndex = 27
 		diamond.Parent = rowContent
 		local diamondInner = Instance.new("Frame")
@@ -2694,7 +2728,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		diamondInner.ZIndex = 28
 		diamondInner.Parent = diamond
 		addCorner(diamondInner, 2)
-		addStroke(diamondInner, WHITE_TEXT, 1.0, 0.15)
+		addStroke(diamondInner, THEME.InkBorder, 1.1, 0.15)
 
 		local widget: SeedRowWidget = {
 			btn = rowBtn,
@@ -2732,16 +2766,19 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		w.boundKey = item.seedKey
 		w.btn.Name = "SeedRow_" .. item.seedKey
 		w.btn.Position = UDim2.fromOffset(0, item.yTop)
-		w.btn.BackgroundColor3 = if item.isSelected then GW2.GoldBg else GW2.SlateCard
-		applySlotActive(w.btn, item.isSelected)
-		w.arrowLbl.Visible = item.isSelected
+		PetSimMenuTheme.ApplyCardStyle(w.btn, {
+			rarity = item.rarity,
+			isSelected = item.isSelected,
+			cornerRadius = 11,
+		})
+		w.arrowLbl.Visible = false
 		bindMachinePortrait(item.baseSpeciesId, w.img, w.fb, w.fbTxt)
-		w.nameLbl.TextColor3 = if item.isSelected then GW2.TextOnGold else GW2.TextPrimary
+		w.nameLbl.TextColor3 = THEME.TextDark
 		w.nameLbl.Text = item.displayName
 		w.typeLbl.TextColor3 = if item.isSelected
-			then SUBTEXT_ON_GOLD
-			elseif item.isCustom then GW2.GreenText
-			else GW2.TextSecondary
+			then Color3.fromRGB(78, 48, 12)
+			elseif item.isCustom then THEME.GreenText
+			else THEME.TextBody
 		w.typeLbl.Text = item.subText
 		w.rarityInner.BackgroundColor3 = UIHelpers.getRarityBadgeColor(ctx.GameConfig, item.rarity)
 	end
@@ -2753,7 +2790,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		local maxY = canvasY + viewH + 80
 		local needed: { [number]: boolean } = {}
 		for idx, item in ipairs(seedItems) do
-			if (item.yTop + 46) >= minY and item.yTop <= maxY then
+			if (item.yTop + 48) >= minY and item.yTop <= maxY then
 				needed[idx] = true
 			end
 		end
@@ -2842,20 +2879,25 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 			local isFav = isCustom and customEntry.isFavorite == true
 			local isSelected = (seedKey == selectedMachineSeedKey)
 			local baseSpeciesId, _, _, seedRarity = resolveSeedMeta(state, seedKey)
+			local baseDef = UIHelpers.getPlantDef(ctx.GameConfig, baseSpeciesId)
+			local effectiveRarity = if isCustom
+				then tostring(seedRarity or "Commun")
+				elseif baseDef and type(baseDef.rarity) == "string" and baseDef.rarity ~= "" then baseDef.rarity
+				else tostring(seedRarity or "Commun")
 			local subPrefix = if isFav then "⭐ " elseif isCustom then "🧬 " else ""
-			local subText = if isCustom then (subPrefix .. tostring(seedRarity or "Custom")) else "Base"
+			local subText = if isCustom then (subPrefix .. effectiveRarity) else "Base"
 
 			table.insert(seedItems, {
 				seedKey = seedKey,
 				baseSpeciesId = baseSpeciesId,
 				displayName = UIHelpers.getSeedDisplayName(state, ctx.GameConfig, seedKey),
 				subText = subText,
-				rarity = tostring(seedRarity or "Commun"),
+				rarity = effectiveRarity,
 				isCustom = isCustom,
 				isSelected = isSelected,
 				yTop = yCursor,
 			})
-			yCursor += 52
+			yCursor += 54
 		end
 
 		SeedListScroll.CanvasSize = UDim2.fromOffset(0, math.max(0, yCursor))
@@ -2874,7 +2916,12 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		else
 			local hybridCost = UIHelpers.getHybridCost(ctx.GameConfig)
 			HybridizeButton.Text = string.format("FUSIONNER  (%d $)", hybridCost)
-			applyButtonVariant(HybridizeButton, if cash >= hybridCost then "Green" else "Red")
+			applyButtonVariant(HybridizeButton, if cash >= hybridCost then "Green" else "Red", {
+				cornerRadius = 12,
+				strokeThickness = 2.8,
+				minTextSize = 11,
+				maxTextSize = 17,
+			})
 			updateHybridRecipeHint(state)
 			dirtyTabs.Fusion = false
 		end
@@ -2911,10 +2958,10 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 				row.LayoutOrder = orderCursor
 				orderCursor += 1
 				row.Size = UDim2.new(1, -6, 0, 56)
-				row.BackgroundColor3 = GW2.SlateCard
+				row.BackgroundColor3 = THEME.CardTop
 				row.ZIndex = 24
 				row.Parent = GenesAndBankScroll
-				applySlotActive(row, isGeneSel)
+				PetSimMenuTheme.ApplyCardStyle(row, { isSelected = isGeneSel, cornerRadius = 11 })
 				local geneRowContent = createPaddedContent(row, 6, 8, 6, 8)
 
 				Skin.CreateIcon("Organs", organKey, {
@@ -2950,7 +2997,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 				nameLbl.TextSize = 12
 				nameLbl.TextXAlignment = Enum.TextXAlignment.Left
 				nameLbl.TextTruncate = Enum.TextTruncate.AtEnd
-				nameLbl.TextColor3 = if isGeneSel then GW2.TextOnGold else GW2.TextPrimary
+				nameLbl.TextColor3 = THEME.TextDark
 				nameLbl.Text = slotInfo.label .. organSuffix
 				nameLbl.ZIndex = 25
 				nameLbl.Parent = geneRowContent
@@ -2968,7 +3015,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 				valLbl.TextSize = 11
 				valLbl.TextXAlignment = Enum.TextXAlignment.Left
 				valLbl.TextTruncate = Enum.TextTruncate.AtEnd
-				valLbl.TextColor3 = if isGeneSel then SUBTEXT_ON_GOLD else GW2.GreenText
+				valLbl.TextColor3 = if isGeneSel then THEME.OrangeText else THEME.GreenText
 				valLbl.Text = UIHelpers.formatGeneValue(ctx.GeneticsSystem, slotInfo.key, geneVal) .. originNote
 				valLbl.ZIndex = 25
 				valLbl.Parent = geneRowContent
@@ -2978,7 +3025,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 				mutateBtn.AnchorPoint = Vector2.new(1, 0.5)
 				mutateBtn.Position = UDim2.new(1, -74, 0.5, 0)
 				mutateBtn.Size = UDim2.fromOffset(72, 36)
-				mutateBtn.BackgroundColor3 = GW2.GreenBg
+				mutateBtn.BackgroundColor3 = THEME.GreenAccent
 				mutateBtn.Font = Enum.Font.GothamBlack
 				mutateBtn.TextScaled = true
 				mutateBtn.TextColor3 = WHITE_TEXT
@@ -2986,7 +3033,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 					mutateBtn.Text = "✅ MAX"
 					mutateBtn.Active = false
 				elseif slotInfo.key == "Element" or slotInfo.key == "TraitSpecial" then
-					mutateBtn.Text = string.format("🎲 %s", UIHelpers.formatCash(upgradeCost))
+					mutateBtn.Text = string.format("%s", UIHelpers.formatCash(upgradeCost))
 				else
 					mutateBtn.Text = UIHelpers.formatCash(upgradeCost)
 				end
@@ -2997,7 +3044,12 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 					then "Muted"
 					elseif cashVal >= (upgradeCost :: number) then "Green"
 					else "Red"
-				applyButtonVariant(mutateBtn, mutateVariant, { sliceScale = 0.28 })
+				applyButtonVariant(mutateBtn, mutateVariant, {
+					cornerRadius = 9,
+					strokeThickness = 2.2,
+					minTextSize = 9,
+					maxTextSize = 12,
+				})
 
 				geneRowRefs[slotInfo.key] = {
 					row = row,
@@ -3027,15 +3079,20 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 				extractBtn.AnchorPoint = Vector2.new(1, 0.5)
 				extractBtn.Position = UDim2.fromScale(1, 0.5)
 				extractBtn.Size = UDim2.fromOffset(68, 36)
-				extractBtn.BackgroundColor3 = GW2.SlatePanel
+				extractBtn.BackgroundColor3 = THEME.InsetBg
 				extractBtn.Font = Enum.Font.GothamBlack
 				extractBtn.TextScaled = true
-				extractBtn.TextColor3 = GW2.TextPrimary
+				extractBtn.TextColor3 = THEME.TextDark
 				extractBtn.Text = "Extraire"
 				extractBtn.ZIndex = 25
 				extractBtn.Parent = geneRowContent
 				addTextSizeConstraint(extractBtn, 9, 11)
-				applyButtonVariant(extractBtn, "Slate", { sliceScale = 0.28 })
+				applyButtonVariant(extractBtn, "InactiveTab", {
+					cornerRadius = 9,
+					strokeThickness = 2.2,
+					minTextSize = 9,
+					maxTextSize = 11,
+				})
 
 				extractBtn.MouseButton1Click:Connect(function()
 					AudioManager.PlayUI("Click")
@@ -3050,7 +3107,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 			updatePreviewCard(state, nil)
 		end
 
-		-- File de Loot en attente (cartes sombres GW2)
+		-- File de Loot en attente (cartes lumineuses Pet Sim 99)
 		local pendingLoot = if typeof(state) == "table" and typeof(state.pendingSeedLoot) == "table"
 			then state.pendingSeedLoot
 			else {}
@@ -3067,7 +3124,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 			lootHdr.Font = Enum.Font.GothamBlack
 			lootHdr.TextSize = 12
 			lootHdr.TextXAlignment = Enum.TextXAlignment.Left
-			lootHdr.TextColor3 = GW2.GoldText
+			lootHdr.TextColor3 = THEME.OrangeText
 			lootHdr.Text = string.format("📦 File de Loot (%d/%d)", #pendingLoot, maxPending)
 			lootHdr.ZIndex = 24
 			lootHdr.Parent = GenesAndBankScroll
@@ -3082,10 +3139,10 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 				pCard.LayoutOrder = orderCursor
 				orderCursor += 1
 				pCard.Size = UDim2.new(1, -6, 0, 60)
-				pCard.BackgroundColor3 = GW2.SlateCard
+				pCard.BackgroundColor3 = THEME.CardTop
 				pCard.ZIndex = 24
 				pCard.Parent = GenesAndBankScroll
-				applySlotActive(pCard, false)
+				PetSimMenuTheme.ApplyCardStyle(pCard, { rarity = entryRarity, cornerRadius = 11 })
 				local pCardContent = createPaddedContent(pCard, 6, 8, 6, 8)
 
 				createSpeciesPortrait(
@@ -3114,7 +3171,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 				pTitle.TextSize = 11
 				pTitle.TextTruncate = Enum.TextTruncate.AtEnd
 				pTitle.TextXAlignment = Enum.TextXAlignment.Left
-				pTitle.TextColor3 = GW2.TextPrimary
+				pTitle.TextColor3 = THEME.TextDark
 				pTitle.Text = string.format("%s [%s]", tostring(entry.displayName or entryPrimaryId), entryRarity)
 				pTitle.ZIndex = 25
 				pTitle.Parent = pCardContent
@@ -3126,10 +3183,11 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 				btnRow.ZIndex = 25
 				btnRow.Parent = pCardContent
 
+				local lootBtnOpts = { cornerRadius = 8, strokeThickness = 2.0, minTextSize = 9, maxTextSize = 11 }
 				local claimBtn = Instance.new("TextButton")
 				claimBtn.Position = UDim2.fromScale(0, 0)
 				claimBtn.Size = UDim2.new(0.33, -3, 1, 0)
-				claimBtn.BackgroundColor3 = GW2.GreenBg
+				claimBtn.BackgroundColor3 = THEME.GreenAccent
 				claimBtn.Font = Enum.Font.GothamBlack
 				claimBtn.TextScaled = true
 				claimBtn.TextColor3 = WHITE_TEXT
@@ -3137,7 +3195,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 				claimBtn.ZIndex = 25
 				claimBtn.Parent = btnRow
 				addTextSizeConstraint(claimBtn, 9, 11)
-				applyButtonVariant(claimBtn, "Green", { sliceScale = 0.26 })
+				applyButtonVariant(claimBtn, "Green", lootBtnOpts)
 				claimBtn.MouseButton1Click:Connect(function()
 					AudioManager.PlayUI("Click")
 					local manageRemote = if ctx.Remotes then ctx.Remotes.ManageCustomSeed else nil
@@ -3149,15 +3207,15 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 				local extractLootBtn = Instance.new("TextButton")
 				extractLootBtn.Position = UDim2.fromScale(0.333, 0)
 				extractLootBtn.Size = UDim2.new(0.333, -3, 1, 0)
-				extractLootBtn.BackgroundColor3 = GW2.SlatePanel
+				extractLootBtn.BackgroundColor3 = Color3.fromRGB(56, 202, 255)
 				extractLootBtn.Font = Enum.Font.GothamBlack
 				extractLootBtn.TextScaled = true
-				extractLootBtn.TextColor3 = GW2.TextPrimary
+				extractLootBtn.TextColor3 = WHITE_TEXT
 				extractLootBtn.Text = "Extraire"
 				extractLootBtn.ZIndex = 25
 				extractLootBtn.Parent = btnRow
 				addTextSizeConstraint(extractLootBtn, 9, 11)
-				applyButtonVariant(extractLootBtn, "Slate", { sliceScale = 0.26 })
+				applyButtonVariant(extractLootBtn, "Cyan", lootBtnOpts)
 				extractLootBtn.MouseButton1Click:Connect(function()
 					AudioManager.PlayUI("Click")
 					local manageRemote = if ctx.Remotes then ctx.Remotes.ManageCustomSeed else nil
@@ -3169,7 +3227,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 				local recycleLootBtn = Instance.new("TextButton")
 				recycleLootBtn.Position = UDim2.fromScale(0.667, 0)
 				recycleLootBtn.Size = UDim2.fromScale(0.333, 1)
-				recycleLootBtn.BackgroundColor3 = GW2.RedBg
+				recycleLootBtn.BackgroundColor3 = Color3.fromRGB(255, 96, 106)
 				recycleLootBtn.Font = Enum.Font.GothamBlack
 				recycleLootBtn.TextScaled = true
 				recycleLootBtn.TextColor3 = WHITE_TEXT
@@ -3177,7 +3235,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 				recycleLootBtn.ZIndex = 25
 				recycleLootBtn.Parent = btnRow
 				addTextSizeConstraint(recycleLootBtn, 9, 11)
-				applyButtonVariant(recycleLootBtn, "Red", { sliceScale = 0.26 })
+				applyButtonVariant(recycleLootBtn, "Red", lootBtnOpts)
 				recycleLootBtn.MouseButton1Click:Connect(function()
 					AudioManager.PlayUI("Click")
 					local manageRemote = if ctx.Remotes then ctx.Remotes.ManageCustomSeed else nil
@@ -3188,7 +3246,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 			end
 		end
 
-		-- Banque de Gènes (cartes ardoise GW2)
+		-- Banque de Gènes (cartes lumineuses Pet Sim 99)
 		local bank = if typeof(state) == "table" then state.geneBank else nil
 		local bankCount = if typeof(bank) == "table" then #bank else 0
 		local bankHdr = Instance.new("TextLabel")
@@ -3200,7 +3258,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 		bankHdr.Font = Enum.Font.GothamBlack
 		bankHdr.TextSize = 12
 		bankHdr.TextXAlignment = Enum.TextXAlignment.Left
-		bankHdr.TextColor3 = GW2.CyanText
+		bankHdr.TextColor3 = THEME.CyanText
 		bankHdr.Text = string.format("🧪 Banque de Gènes (%d/20)", bankCount)
 		bankHdr.ZIndex = 24
 		bankHdr.Parent = GenesAndBankScroll
@@ -3222,12 +3280,12 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 				bankBtn.LayoutOrder = orderCursor
 				orderCursor += 1
 				bankBtn.Size = UDim2.new(1, -6, 0, 44)
-				bankBtn.BackgroundColor3 = GW2.SlateCard
+				bankBtn.BackgroundColor3 = THEME.CardTop
 				bankBtn.Text = ""
 				bankBtn.AutoButtonColor = false
 				bankBtn.ZIndex = 24
 				bankBtn.Parent = GenesAndBankScroll
-				applySlotActive(bankBtn, false)
+				PetSimMenuTheme.ApplyCardStyle(bankBtn, { cornerRadius = 11 })
 				local bankContent = createPaddedContent(bankBtn, 4, 10, 4, 8)
 
 				Skin.CreateIcon("Organs", bankOrganKey, {
@@ -3247,7 +3305,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 				bankText.TextSize = 11
 				bankText.TextXAlignment = Enum.TextXAlignment.Left
 				bankText.TextTruncate = Enum.TextTruncate.AtEnd
-				bankText.TextColor3 = GW2.TextPrimary
+				bankText.TextColor3 = THEME.TextDark
 				bankText.Text = string.format("[%s] %s", slotName, valText)
 				bankText.ZIndex = 25
 				bankText.Parent = bankContent
@@ -3260,7 +3318,7 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 				injectTag.Font = Enum.Font.GothamBlack
 				injectTag.TextSize = 11
 				injectTag.TextXAlignment = Enum.TextXAlignment.Right
-				injectTag.TextColor3 = GW2.GreenText
+				injectTag.TextColor3 = THEME.GreenText
 				injectTag.Text = "💉 Injecter"
 				injectTag.ZIndex = 25
 				injectTag.Parent = bankContent
@@ -3400,13 +3458,23 @@ function MachineUI.Init(ctx: ClientContext): MachineController
 				for _, ref in pairs(geneRowRefs) do
 					if ref.upgradeCost then
 						local nextVar = if cashVal >= ref.upgradeCost then "Green" else "Red"
-						applyButtonVariant(ref.mutateBtn, nextVar, { sliceScale = 0.28 })
+						applyButtonVariant(ref.mutateBtn, nextVar, {
+							cornerRadius = 9,
+							strokeThickness = 2.2,
+							minTextSize = 9,
+							maxTextSize = 12,
+						})
 					end
 				end
 			else
 				local hybridCost = UIHelpers.getHybridCost(ctx.GameConfig)
 				HybridizeButton.Text = string.format("FUSIONNER  (%d $)", hybridCost)
-				applyButtonVariant(HybridizeButton, if cashVal >= hybridCost then "Green" else "Red")
+				applyButtonVariant(HybridizeButton, if cashVal >= hybridCost then "Green" else "Red", {
+					cornerRadius = 12,
+					strokeThickness = 2.8,
+					minTextSize = 11,
+					maxTextSize = 17,
+				})
 			end
 		end,
 		SelectSeed = function(seedKey: string)

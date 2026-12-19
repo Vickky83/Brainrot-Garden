@@ -35,9 +35,32 @@ local OrganViewportPreview = {}
 
 export type ExplodeState = "Assembled" | "Exploding" | "Exploded" | "Reassembling"
 
+export type PreviewPillStyle = {
+	bgColor: Color3?,
+	bgTransparency: number?,
+	textColor: Color3?,
+	selectedBgColor: Color3?,
+	selectedTextColor: Color3?,
+	borderColor: Color3?,
+	selectedBorderColor: Color3?,
+	strokeEnabled: boolean?,
+	textSize: number?,
+}
+
+export type PreviewStyleOptions = {
+	backdropColor: Color3?,
+	backdropTransparency: number?,
+	hidePedestal: boolean?,
+	ambient: Color3?,
+	lightColor: Color3?,
+	pillStyle: PreviewPillStyle?,
+	frenchLabels: boolean?,
+}
+
 export type PreviewController = {
 	Viewport: ViewportFrame,
 	SetPlant: (primaryId: string, organs: { [string]: string }?, highlightSlot: string?, category: string?) -> (),
+	SetStyle: (styleOpts: PreviewStyleOptions?) -> (),
 	SetSpinEnabled: (enabled: boolean) -> (),
 	IsSpinEnabled: () -> boolean,
 	SetExploded: (enabled: boolean, immediate: boolean?) -> (),
@@ -94,14 +117,19 @@ local EXPLODE_OFFSETS: { [string]: Vector3 } = {
 }
 
 -- Libellés compacts GW2 affichés sur la vue explosée (1 rôle par organe)
-local EXPLODED_LABEL_ORDER: { { slot: string, text: string } } = {
-	{ slot = "Core", text = "Core: Dégâts" },
-	{ slot = "Limbs", text = "Limbs: Cadence" },
-	{ slot = "Stem", text = "Stem: PV" },
-	{ slot = "Base", text = "Base: Soleil" },
-	{ slot = "Head", text = "Head: Élément" },
-	{ slot = "Hat", text = "Hat: Trait" },
+local EXPLODED_LABEL_ORDER: { { slot: string, text: string, frenchText: string } } = {
+	{ slot = "Core", text = "Core: Dégâts", frenchText = "Cœur : Dégâts" },
+	{ slot = "Limbs", text = "Limbs: Cadence", frenchText = "Bras : Cadence" },
+	{ slot = "Stem", text = "Stem: PV", frenchText = "Tige : PV" },
+	{ slot = "Base", text = "Base: Soleil", frenchText = "Racines : Soleil" },
+	{ slot = "Head", text = "Head: Élément", frenchText = "Pétales : Élément" },
+	{ slot = "Hat", text = "Hat: Trait", frenchText = "Coiffe : Trait" },
 }
+
+local DEFAULT_BACKDROP_COLOR = Color3.fromRGB(16, 20, 30)
+local DEFAULT_BACKDROP_TRANSPARENCY = 0
+local DEFAULT_AMBIENT = Color3.fromRGB(190, 200, 222)
+local DEFAULT_LIGHT_COLOR = Color3.fromRGB(255, 248, 236)
 
 local COLOR_SLATE_DEEP = Color3.fromRGB(24, 37, 51)
 local COLOR_STEEL_MID = Color3.fromRGB(150, 174, 186)
@@ -228,7 +256,7 @@ local function tweenModelPivot(trove: any, organModel: Model, fromCF: CFrame, to
 end
 
 -- Initialise le ViewportFrame 3D dans un conteneur parent
-function OrganViewportPreview.Create(parent: GuiObject): PreviewController
+function OrganViewportPreview.Create(parent: GuiObject, styleOpts: PreviewStyleOptions?): PreviewController
 	local mainTrove = Trove.new()
 	local transitionTrove = mainTrove:Extend()
 	local sequenceTrove = mainTrove:Extend()
@@ -239,10 +267,10 @@ function OrganViewportPreview.Create(parent: GuiObject): PreviewController
 	local viewport = Instance.new("ViewportFrame")
 	viewport.Name = "OrganViewport3D"
 	viewport.Size = UDim2.fromScale(1, 1)
-	viewport.BackgroundColor3 = Color3.fromRGB(16, 20, 30)
-	viewport.BackgroundTransparency = 0
-	viewport.Ambient = Color3.fromRGB(190, 200, 222)
-	viewport.LightColor = Color3.fromRGB(255, 248, 236)
+	viewport.BackgroundColor3 = DEFAULT_BACKDROP_COLOR
+	viewport.BackgroundTransparency = DEFAULT_BACKDROP_TRANSPARENCY
+	viewport.Ambient = DEFAULT_AMBIENT
+	viewport.LightColor = DEFAULT_LIGHT_COLOR
 	viewport.LightDirection = Vector3.new(-0.8, -1.0, -0.5)
 	viewport.Active = true
 	viewport.ZIndex = 24
@@ -291,10 +319,12 @@ function OrganViewportPreview.Create(parent: GuiObject): PreviewController
 		pill: Frame,
 		stroke: UIStroke,
 		label: TextLabel,
+		labelStroke: UIStroke,
 		scale: UIScale,
 	}
 	local pillEntries: { [string]: PillEntry } = {}
 	local pillRevealHidden: { [string]: boolean } = {}
+	local currentStyleOpts: PreviewStyleOptions? = nil
 
 	for _, info in ipairs(EXPLODED_LABEL_ORDER) do
 		local pill = Instance.new("Frame")
@@ -354,6 +384,7 @@ function OrganViewportPreview.Create(parent: GuiObject): PreviewController
 			pill = pill,
 			stroke = pillStroke,
 			label = lbl,
+			labelStroke = lblStroke,
 			scale = pillScale,
 		}
 	end
@@ -458,12 +489,62 @@ function OrganViewportPreview.Create(parent: GuiObject): PreviewController
 	end
 
 	local function updateLabelsStyle()
+		local pillStyle = if currentStyleOpts then currentStyleOpts.pillStyle else nil
+		local baseBg = if pillStyle and pillStyle.bgColor ~= nil then pillStyle.bgColor else COLOR_SLATE_DEEP
+		local selBg = if pillStyle and pillStyle.selectedBgColor ~= nil then pillStyle.selectedBgColor else baseBg
+		local bgTrans = if pillStyle and pillStyle.bgTransparency ~= nil then pillStyle.bgTransparency else 0.1
+		local baseBorder = if pillStyle and pillStyle.borderColor ~= nil then pillStyle.borderColor else COLOR_STEEL_MID
+		local selBorder = if pillStyle and pillStyle.selectedBorderColor ~= nil
+			then pillStyle.selectedBorderColor
+			else COLOR_GOLD
+		local baseText = if pillStyle and pillStyle.textColor ~= nil then pillStyle.textColor else COLOR_TEXT_PRIMARY
+		local selText = if pillStyle and pillStyle.selectedTextColor ~= nil
+			then pillStyle.selectedTextColor
+			else COLOR_GOLD
+		local lblStrokeEnabled = if pillStyle and pillStyle.strokeEnabled ~= nil then pillStyle.strokeEnabled else true
+		local lblTextSize = if pillStyle and pillStyle.textSize ~= nil then pillStyle.textSize else 10
+
 		for slot, entry in pairs(pillEntries) do
 			local isSel = (activeHighlightSlot == slot)
-			entry.stroke.Color = if isSel then COLOR_GOLD else COLOR_STEEL_MID
+			entry.pill.BackgroundColor3 = if isSel then selBg else baseBg
+			entry.pill.BackgroundTransparency = bgTrans
+			entry.stroke.Color = if isSel then selBorder else baseBorder
 			entry.stroke.Thickness = if isSel then 1.8 else 1.3
-			entry.label.TextColor3 = if isSel then COLOR_GOLD else COLOR_TEXT_PRIMARY
+			entry.label.TextColor3 = if isSel then selText else baseText
+			entry.label.TextSize = lblTextSize
+			entry.labelStroke.Enabled = lblStrokeEnabled
 		end
+	end
+
+	-- Applique ou réinitialise les options d'habillage opt-in du ViewportFrame et des pilules
+	local function setStyle(nextStyleOpts: PreviewStyleOptions?)
+		if destroyed then
+			return
+		end
+		currentStyleOpts = nextStyleOpts
+		viewport.BackgroundColor3 = if nextStyleOpts and nextStyleOpts.backdropColor ~= nil
+			then nextStyleOpts.backdropColor
+			else DEFAULT_BACKDROP_COLOR
+		viewport.BackgroundTransparency = if nextStyleOpts and nextStyleOpts.backdropTransparency ~= nil
+			then nextStyleOpts.backdropTransparency
+			else DEFAULT_BACKDROP_TRANSPARENCY
+		viewport.Ambient = if nextStyleOpts and nextStyleOpts.ambient ~= nil
+			then nextStyleOpts.ambient
+			else DEFAULT_AMBIENT
+		viewport.LightColor = if nextStyleOpts and nextStyleOpts.lightColor ~= nil
+			then nextStyleOpts.lightColor
+			else DEFAULT_LIGHT_COLOR
+		pedestal.Transparency = if nextStyleOpts and nextStyleOpts.hidePedestal == true then 1 else 0
+
+		local useFrench = nextStyleOpts ~= nil and nextStyleOpts.frenchLabels == true
+		for _, info in ipairs(EXPLODED_LABEL_ORDER) do
+			local entry = pillEntries[info.slot]
+			if entry then
+				entry.label.Text = if useFrench then info.frenchText else info.text
+			end
+		end
+
+		updateLabelsStyle()
 	end
 
 	-- Projette les 6 organes vers le ViewportFrame uniquement si caméra/modèle/viewport/état a changé
@@ -619,6 +700,9 @@ function OrganViewportPreview.Create(parent: GuiObject): PreviewController
 
 	-- Applique la matière PBR de la catégorie esthétique sur le socle du Labo 3D
 	local function applyCategoryPedestal(category: string?)
+		if currentStyleOpts and currentStyleOpts.hidePedestal == true then
+			pedestal.Transparency = 1
+		end
 		if type(category) ~= "string" or category == "" then
 			pedestal.Material = Enum.Material.SmoothPlastic
 			pedestal.MaterialVariant = ""
@@ -1845,11 +1929,16 @@ function OrganViewportPreview.Create(parent: GuiObject): PreviewController
 		end
 	end)
 
+	if styleOpts ~= nil then
+		setStyle(styleOpts)
+	end
+
 	updateCameraTransform()
 
 	return {
 		Viewport = viewport,
 		SetPlant = setPlant,
+		SetStyle = setStyle,
 		SetSpinEnabled = function(enabled: boolean)
 			spinEnabled = enabled
 		end,
@@ -1904,7 +1993,7 @@ function OrganViewportPreview.Create(parent: GuiObject): PreviewController
 end
 
 -- Récupère un contrôleur depuis le pool partagé (ou en crée un nouveau) pour réutilisation inter-panneaux
-function OrganViewportPreview.Acquire(parent: GuiObject): PreviewController
+function OrganViewportPreview.Acquire(parent: GuiObject, styleOpts: PreviewStyleOptions?): PreviewController
 	while #_controllerPool > 0 do
 		local pooled = table.remove(_controllerPool) :: PreviewController
 		if
@@ -1917,10 +2006,11 @@ function OrganViewportPreview.Acquire(parent: GuiObject): PreviewController
 			pooled.SetVisible(true)
 			pooled.SetSpinEnabled(true)
 			pooled.SetExploded(false, true)
+			pooled.SetStyle(styleOpts)
 			return pooled
 		end
 	end
-	return OrganViewportPreview.Create(parent)
+	return OrganViewportPreview.Create(parent, styleOpts)
 end
 
 -- Remet un contrôleur dans le pool partagé sans fuite de ViewportFrame ni d'animations
@@ -1932,6 +2022,7 @@ function OrganViewportPreview.Release(controller: PreviewController?)
 		return
 	end
 	controller.Clear()
+	controller.SetStyle(nil)
 	controller.SetVisible(false)
 	controller.SetParent(nil)
 	if #_controllerPool < MAX_POOLED_CONTROLLERS and not table.find(_controllerPool, controller) then

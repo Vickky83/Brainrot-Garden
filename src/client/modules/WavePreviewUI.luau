@@ -26,6 +26,7 @@ local Workspace = game:GetService("Workspace")
 local SharedFolder = ReplicatedStorage:WaitForChild("Shared")
 local Trove = (require :: any)(SharedFolder:WaitForChild("Trove"))
 local GW2Components = (require :: any)(script.Parent:WaitForChild("GW2Components"))
+local PetSimMenuTheme: any = (require :: any)(script.Parent:WaitForChild("PetSimMenuTheme"))
 
 local WavePreviewUI = {}
 
@@ -92,7 +93,10 @@ function WavePreviewUI.Init(ctx: ClientContext): WavePreviewController
 	local UIHelpers = ctx.UIHelpers
 	local UISkinHelper = ctx.UISkinHelper or (require :: any)(script.Parent:WaitForChild("UISkinHelper"))
 	local UIThemeAssets = ctx.UIThemeAssets or (require :: any)(SharedFolder:WaitForChild("UIThemeAssets"))
+	local ThemePalette = PetSimMenuTheme.GetPalette()
 	local GW2: GW2Palette = GW2Components.GetPalette(UIThemeAssets)
+	local _ = GW2
+	local _ = UISkinHelper
 	local addCorner = UIHelpers.addCorner
 	local addPadding = UIHelpers.addPadding
 
@@ -100,43 +104,24 @@ function WavePreviewUI.Init(ctx: ClientContext): WavePreviewController
 	local isManuallyOpen = false
 	local isCollapsed = false
 
-	-- Carte modale centrée d'Aperçu Vague : ouverte UNIQUEMENT sur demande via `☰ Menu` (Mobile ET PC)
+	-- Carte modale centrée d'Aperçu Vague (Pet Sim 99) : ouverte UNIQUEMENT sur demande via `☰ Menu`
 	local WavePreviewCard = Instance.new("Frame")
 	WavePreviewCard.Name = "WavePreviewCard"
 	WavePreviewCard.AnchorPoint = Vector2.new(0.5, 0.5)
 	WavePreviewCard.Position = UDim2.fromScale(0.5, 0.5)
 	WavePreviewCard.Size = UDim2.fromScale(0.38, 0)
 	WavePreviewCard.AutomaticSize = Enum.AutomaticSize.Y
-	WavePreviewCard.BackgroundColor3 = Color3.new(1, 1, 1)
-	WavePreviewCard.BackgroundTransparency = 0.02
+	WavePreviewCard.BackgroundColor3 = ThemePalette.WindowTop
+	WavePreviewCard.BackgroundTransparency = 0
 	WavePreviewCard.Visible = false
 	WavePreviewCard.ZIndex = 36
 	WavePreviewCard.Parent = ctx.ScreenGui
-	UISkinHelper.ApplyPanelSkin(WavePreviewCard, {
-		sliceScale = 0.42,
-		fallbackColor = GW2.SlatePanel,
-		fallbackStroke = GW2.SteelMid,
+	PetSimMenuTheme.ApplyPanelFrame(WavePreviewCard, {
+		isCompact = true,
+		cornerRadius = 16,
+		strokeThickness = 3.2,
+		withShadow = false,
 	})
-
-	local wpCompactGradient = Instance.new("UIGradient")
-	wpCompactGradient.Name = "CandidatAGradient"
-	wpCompactGradient.Rotation = 90
-	wpCompactGradient.Color = ColorSequence.new(Color3.fromRGB(43, 65, 88), Color3.fromRGB(21, 34, 49))
-	wpCompactGradient.Enabled = true
-	wpCompactGradient.Parent = WavePreviewCard
-
-	local wpCompactCorner = Instance.new("UICorner")
-	wpCompactCorner.Name = "CandidatACorner"
-	wpCompactCorner.CornerRadius = UDim.new(0, 12)
-	wpCompactCorner.Parent = WavePreviewCard
-
-	local wpCompactStroke = Instance.new("UIStroke")
-	wpCompactStroke.Name = "CandidatAStroke"
-	wpCompactStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	wpCompactStroke.Color = Color3.fromRGB(169, 189, 196)
-	wpCompactStroke.Thickness = 2
-	wpCompactStroke.Enabled = true
-	wpCompactStroke.Parent = WavePreviewCard
 
 	cardTrove:Connect(WavePreviewCard.Destroying, function()
 		cardTrove:Clean()
@@ -173,18 +158,8 @@ function WavePreviewUI.Init(ctx: ClientContext): WavePreviewController
 			Body.Visible = true
 		end
 
-		local skinBg = WavePreviewCard:FindFirstChild("__UISkinBg")
-		local fbStroke = WavePreviewCard:FindFirstChild("__UISkinFallbackStroke")
-		WavePreviewCard.BackgroundColor3 = Color3.new(1, 1, 1)
-		WavePreviewCard.BackgroundTransparency = 0.02
-		wpCompactGradient.Enabled = true
-		wpCompactStroke.Enabled = true
-		if skinBg and skinBg:IsA("GuiObject") then
-			skinBg.Visible = false
-		end
-		if fbStroke and fbStroke:IsA("UIStroke") then
-			fbStroke.Enabled = false
-		end
+		WavePreviewCard.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		WavePreviewCard.BackgroundTransparency = 0
 
 		if WavePreviewCard.Parent ~= ctx.ScreenGui then
 			WavePreviewCard.Parent = ctx.ScreenGui
@@ -209,7 +184,7 @@ function WavePreviewUI.Init(ctx: ClientContext): WavePreviewController
 			ToggleBtn.Size = UDim2.fromOffset(26, 26)
 		end
 		if TitleLabel then
-			TitleLabel.Size = UDim2.new(1, -104, 1, 0)
+			TitleLabel.Size = UDim2.new(1, -110, 1, 0)
 			TitleLabel.TextScaled = false
 			TitleLabel.TextSize = if isCompactViewport then 13 else 15
 			TitleLabel.TextTruncate = Enum.TextTruncate.AtEnd
@@ -246,101 +221,87 @@ function WavePreviewUI.Init(ctx: ClientContext): WavePreviewController
 	AccentBar = Instance.new("Frame")
 	AccentBar.Name = "WaveAccentBar"
 	AccentBar.LayoutOrder = 0
-	AccentBar.Size = UDim2.new(1, 0, 0, 3)
-	AccentBar.BackgroundColor3 = GW2.GreenText
+	AccentBar.Size = UDim2.new(1, 0, 0, 5)
+	AccentBar.BackgroundColor3 = ThemePalette.GreenAccent
 	AccentBar.BorderSizePixel = 0
-	AccentBar.ZIndex = 14
+	AccentBar.ZIndex = 38
 	AccentBar.Parent = Content
-	addCorner(AccentBar, 2)
+	addCorner(AccentBar, 3)
 
-	-- En-tête : titre de vague, prime estimée et bouton de repli ardoise
+	-- En-tête : titre de vague, prime estimée et bouton fermer rouge dodu
 	local Header = Instance.new("Frame")
 	Header.Name = "WavePreviewHeader"
 	Header.LayoutOrder = 1
 	Header.BackgroundTransparency = 1
-	Header.Size = UDim2.new(1, 0, 0, 24)
-	Header.ZIndex = 14
+	Header.Size = UDim2.new(1, 0, 0, 30)
+	Header.ZIndex = 38
 	Header.Parent = Content
 
 	TitleLabel = Instance.new("TextLabel")
 	TitleLabel.Name = "WavePreviewTitleLabel"
 	TitleLabel.BackgroundTransparency = 1
 	TitleLabel.Position = UDim2.fromOffset(0, 0)
-	TitleLabel.Size = UDim2.new(1, -96, 1, 0)
+	TitleLabel.Size = UDim2.new(1, -110, 1, 0)
 	TitleLabel.Font = Enum.Font.GothamBlack
-	TitleLabel.TextSize = 13
+	TitleLabel.TextSize = 15
 	TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
 	TitleLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	TitleLabel.TextColor3 = GW2.TextPrimary
+	TitleLabel.TextColor3 = ThemePalette.TextDark
 	TitleLabel.Text = "Aperçu Vague 1"
-	TitleLabel.ZIndex = 15
+	TitleLabel.ZIndex = 39
 	TitleLabel.Parent = Header
 
 	local titleTextConstraint = Instance.new("UITextSizeConstraint")
-	titleTextConstraint.MinTextSize = 9
-	titleTextConstraint.MaxTextSize = 13
+	titleTextConstraint.MinTextSize = 10
+	titleTextConstraint.MaxTextSize = 16
 	titleTextConstraint.Parent = TitleLabel
 
 	BonusLabel = Instance.new("TextLabel")
 	BonusLabel.Name = "WaveBonusLabel"
 	BonusLabel.BackgroundTransparency = 1
 	BonusLabel.AnchorPoint = Vector2.new(1, 0.5)
-	BonusLabel.Position = UDim2.new(1, -28, 0.5, 0)
-	BonusLabel.Size = UDim2.fromOffset(64, 20)
+	BonusLabel.Position = UDim2.new(1, -38, 0.5, 0)
+	BonusLabel.Size = UDim2.fromOffset(68, 20)
 	BonusLabel.Font = Enum.Font.GothamBlack
-	BonusLabel.TextSize = 12
+	BonusLabel.TextSize = 13
 	BonusLabel.TextXAlignment = Enum.TextXAlignment.Right
-	BonusLabel.TextColor3 = GW2.GoldText
+	BonusLabel.TextColor3 = ThemePalette.OrangeText
 	BonusLabel.Text = "+50 $"
-	BonusLabel.ZIndex = 15
+	BonusLabel.ZIndex = 39
 	BonusLabel.Parent = Header
 
 	local bonusTextConstraint = Instance.new("UITextSizeConstraint")
 	bonusTextConstraint.MinTextSize = 9
-	bonusTextConstraint.MaxTextSize = 12
+	bonusTextConstraint.MaxTextSize = 14
 	bonusTextConstraint.Parent = BonusLabel
 
 	ToggleBtn = Instance.new("TextButton")
 	ToggleBtn.Name = "WavePreviewToggleBtn"
 	ToggleBtn.AnchorPoint = Vector2.new(1, 0.5)
 	ToggleBtn.Position = UDim2.fromScale(1, 0.5)
-	ToggleBtn.Size = UDim2.fromOffset(22, 22)
-	ToggleBtn.BackgroundColor3 = GW2.SlateCard
-	ToggleBtn.AutoButtonColor = false
-	ToggleBtn.Font = Enum.Font.GothamBlack
-	ToggleBtn.TextSize = 13
-	ToggleBtn.TextColor3 = GW2.TextPrimary
-	ToggleBtn.Text = "−"
-	ToggleBtn.ZIndex = 15
+	ToggleBtn.Size = UDim2.fromOffset(26, 26)
+	ToggleBtn.ZIndex = 40
 	ToggleBtn.Parent = Header
-	UISkinHelper.ApplyButtonSkin(ToggleBtn, "Slate", { sliceScale = 0.28 })
+	PetSimMenuTheme.ApplyCloseButton(ToggleBtn, true)
 
-	-- Garantit un glyphe blanc net sur le bouton ardoise de repli (y compris lors d'un toggle skin)
-	local function syncToggleBtnInk()
-		ToggleBtn.TextColor3 = GW2.TextPrimary
-		local mirror = ToggleBtn:FindFirstChild("__UISkinText")
-		if mirror and mirror:IsA("TextLabel") then
-			mirror.TextColor3 = GW2.TextPrimary
-			local stroke = mirror:FindFirstChildOfClass("UIStroke")
-			if stroke then
-				stroke.Enabled = false
-			end
-		end
-	end
-	syncToggleBtnInk()
-	if UIThemeAssets and UIThemeAssets.OnSkinToggleChanged then
-		cardTrove:Add(UIThemeAssets.OnSkinToggleChanged(syncToggleBtnInk))
-	end
+	-- Corps repliable contenant composition, menace mutation et contre-conseil (sur cuve pastel)
+	local BodyTray = Instance.new("Frame")
+	BodyTray.Name = "WavePreviewBodyTray"
+	BodyTray.LayoutOrder = 2
+	BodyTray.Size = UDim2.fromScale(1, 0)
+	BodyTray.AutomaticSize = Enum.AutomaticSize.Y
+	BodyTray.ZIndex = 38
+	BodyTray.Parent = Content
+	PetSimMenuTheme.ApplyInsetTray(BodyTray, { cornerRadius = 11, strokeThickness = 1.8 })
 
-	-- Corps repliable contenant composition, menace mutation et contre-conseil
 	Body = Instance.new("Frame")
 	Body.Name = "WavePreviewBody"
-	Body.LayoutOrder = 2
 	Body.BackgroundTransparency = 1
 	Body.Size = UDim2.fromScale(1, 0)
 	Body.AutomaticSize = Enum.AutomaticSize.Y
-	Body.ZIndex = 14
-	Body.Parent = Content
+	Body.ZIndex = 39
+	Body.Parent = BodyTray
+	addPadding(Body, 8, 10, 8, 10)
 
 	local bodyLayout = Instance.new("UIListLayout")
 	bodyLayout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -358,9 +319,9 @@ function WavePreviewUI.Init(ctx: ClientContext): WavePreviewController
 	CompLabel.Font = Enum.Font.GothamBold
 	CompLabel.TextSize = 11
 	CompLabel.TextXAlignment = Enum.TextXAlignment.Left
-	CompLabel.TextColor3 = GW2.TextSecondary
+	CompLabel.TextColor3 = ThemePalette.TextDark
 	CompLabel.Text = ""
-	CompLabel.ZIndex = 15
+	CompLabel.ZIndex = 40
 	CompLabel.Parent = Body
 
 	local ThreatLabel = Instance.new("TextLabel")
@@ -371,12 +332,12 @@ function WavePreviewUI.Init(ctx: ClientContext): WavePreviewController
 	ThreatLabel.AutomaticSize = Enum.AutomaticSize.Y
 	ThreatLabel.TextWrapped = true
 	ThreatLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	ThreatLabel.Font = Enum.Font.GothamBold
+	ThreatLabel.Font = Enum.Font.GothamBlack
 	ThreatLabel.TextSize = 11
 	ThreatLabel.TextXAlignment = Enum.TextXAlignment.Left
-	ThreatLabel.TextColor3 = GW2.GoldText
+	ThreatLabel.TextColor3 = ThemePalette.OrangeText
 	ThreatLabel.Text = ""
-	ThreatLabel.ZIndex = 15
+	ThreatLabel.ZIndex = 40
 	ThreatLabel.Parent = Body
 
 	local CounterLabel = Instance.new("TextLabel")
@@ -387,12 +348,12 @@ function WavePreviewUI.Init(ctx: ClientContext): WavePreviewController
 	CounterLabel.AutomaticSize = Enum.AutomaticSize.Y
 	CounterLabel.TextWrapped = true
 	CounterLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	CounterLabel.Font = Enum.Font.GothamMedium
+	CounterLabel.Font = Enum.Font.GothamBold
 	CounterLabel.TextSize = 11
 	CounterLabel.TextXAlignment = Enum.TextXAlignment.Left
-	CounterLabel.TextColor3 = GW2.CyanText
+	CounterLabel.TextColor3 = ThemePalette.CyanText
 	CounterLabel.Text = ""
-	CounterLabel.ZIndex = 15
+	CounterLabel.ZIndex = 40
 	CounterLabel.Parent = Body
 
 	updateResponsivePreviewScale()
@@ -542,17 +503,17 @@ function WavePreviewUI.Init(ctx: ClientContext): WavePreviewController
 		BonusLabel.Text = "+" .. UIHelpers.formatCash(clearBonus)
 
 		if isBossWave then
-			AccentBar.BackgroundColor3 = GW2.GoldText
-			TitleLabel.TextColor3 = GW2.GoldText
+			AccentBar.BackgroundColor3 = ThemePalette.SelectedBorder
+			TitleLabel.TextColor3 = ThemePalette.OrangeText
 		elseif hasMiniBoss then
 			AccentBar.BackgroundColor3 = Color3.fromRGB(255, 168, 56)
-			TitleLabel.TextColor3 = Color3.fromRGB(255, 188, 78)
+			TitleLabel.TextColor3 = ThemePalette.OrangeText
 		elseif hasMutations then
-			AccentBar.BackgroundColor3 = GW2.RedText
-			TitleLabel.TextColor3 = GW2.TextPrimary
+			AccentBar.BackgroundColor3 = ThemePalette.RedText
+			TitleLabel.TextColor3 = ThemePalette.RedText
 		else
-			AccentBar.BackgroundColor3 = GW2.GreenText
-			TitleLabel.TextColor3 = GW2.TextPrimary
+			AccentBar.BackgroundColor3 = ThemePalette.GreenAccent
+			TitleLabel.TextColor3 = ThemePalette.TextDark
 		end
 
 		local maxCompShown = if isCompactViewport then 4 else 6
@@ -576,13 +537,13 @@ function WavePreviewUI.Init(ctx: ClientContext): WavePreviewController
 		local mutSummary = tostring(preview.mutationSummary or "Aucune mutation")
 		local domThreat = tostring(preview.dominantThreat or "")
 		if hasMutations then
-			ThreatLabel.TextColor3 = if isBossWave or hasMiniBoss then GW2.GoldText else GW2.RedText
+			ThreatLabel.TextColor3 = if isBossWave or hasMiniBoss then ThemePalette.OrangeText else ThemePalette.RedText
 			local threatRaw = if domThreat ~= ""
 				then string.format("Menace : %s → %s", domThreat, mutSummary)
 				else string.format("Menace : %s", mutSummary)
 			ThreatLabel.Text = trimText(threatRaw, if isCompactViewport then 84 else 120)
 		else
-			ThreatLabel.TextColor3 = GW2.GreenText
+			ThreatLabel.TextColor3 = ThemePalette.GreenText
 			ThreatLabel.Text = trimText("Statut : " .. mutSummary, if isCompactViewport then 78 else 110)
 		end
 

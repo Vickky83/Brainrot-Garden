@@ -2167,6 +2167,113 @@ if isLune then
 		openOnDemandOk = opened and closed
 	end
 
+	-- Helpers R1 : alignement exact des 3 tuiles LeftNavColumn (Labo, Shop, Bonus) + LaboProgressTrack
+	local function isVec2Eq(v: any, x: number, y: number): boolean
+		return v ~= nil and v.X == x and v.Y == y
+	end
+
+	local function isUDim2Eq(u: any, xs: number, xo: number, ys: number, yo: number): boolean
+		return u ~= nil
+			and u.X ~= nil
+			and u.Y ~= nil
+			and u.X.Scale == xs
+			and u.X.Offset == xo
+			and u.Y.Scale == ys
+			and u.Y.Offset == yo
+	end
+
+	local machineBtn = hudCtrl.MachineButton
+	local shopBtn = if leftNav then leftNav:FindFirstChild("ShopButton") else nil
+	local retentionBtn = if leftNav then leftNav:FindFirstChild("RetentionButton") else nil
+	local laboTrack = if machineBtn then machineBtn:FindFirstChild("LaboProgressTrack") else nil
+	local laboFill = if laboTrack then laboTrack:FindFirstChild("LaboProgressFill") else nil
+
+	local function verifyLeftNavR1(isCompactViewport: boolean, expectAffordGraft: boolean): (boolean, string)
+		local expectedIconSize = if isCompactViewport then 40 else 44
+		local expectedLabelText = if expectAffordGraft then "Labo Prêt" else "Labo"
+		local clipsOk = (leftNav ~= nil and leftNav.ClipsDescendants == false)
+			and (machineBtn ~= nil and machineBtn.ClipsDescendants == false)
+
+		local buttonsOk = true
+		local badBtnDetail = ""
+		for _, spec in ipairs({
+			{ name = "MachineButton", btn = machineBtn },
+			{ name = "ShopButton", btn = shopBtn },
+			{ name = "RetentionButton", btn = retentionBtn },
+		}) do
+			local btn = spec.btn
+			local icon = if btn then btn:FindFirstChild("ActionIcon") else nil
+			local lbl = if btn then btn:FindFirstChild("ActionLabel") else nil
+			local iconOk = icon ~= nil
+				and isUDim2Eq(icon.Size, 0, expectedIconSize, 0, expectedIconSize)
+				and isUDim2Eq(icon.Position, 0.5, 0, 0, 4)
+			local lblOk = lbl ~= nil and isUDim2Eq(lbl.Position, 0.5, 0, 1, -3) and isUDim2Eq(lbl.Size, 1, 10, 0, 17)
+			if spec.name == "MachineButton" and (lbl == nil or lbl.Text ~= expectedLabelText) then
+				lblOk = false
+			end
+			if not (iconOk and lblOk) then
+				buttonsOk = false
+				badBtnDetail = string.format(
+					"%s(icon=%s,lbl=%s,txt=%s)",
+					spec.name,
+					tostring(iconOk),
+					tostring(lblOk),
+					tostring(lbl and lbl.Text)
+				)
+				break
+			end
+		end
+
+		local trackOk = laboTrack ~= nil
+			and isVec2Eq(laboTrack.AnchorPoint, 0.5, 0)
+			and isUDim2Eq(laboTrack.Position, 0.5, 0, 1, 1)
+			and laboTrack.Size.Y.Offset == 5
+			and laboTrack.ClipsDescendants == false
+		local fillCorner = if laboFill then laboFill:FindFirstChildOfClass("UICorner") else nil
+		local fillOk = laboFill ~= nil
+			and fillCorner ~= nil
+			and laboFill.Size.X.Scale >= 0
+			and laboFill.Size.X.Scale <= 1
+			and laboFill.Size.X.Offset >= 0
+
+		local allOk = clipsOk and buttonsOk and trackOk and fillOk
+		local detail = string.format(
+			"clips=%s,btns=%s(%s),track=%s,fill=%s",
+			tostring(clipsOk),
+			tostring(buttonsOk),
+			badBtnDetail,
+			tostring(trackOk),
+			tostring(fillOk)
+		)
+		return allOk, detail
+	end
+
+	-- État D2 (Mobile 800×360) : alignement R1 avec canAffordGraft == true ("Labo Prêt") et false ("Labo")
+	clientState.cash = 250
+	clientState.organParts = 1
+	hudCtrl.RefreshTopBar(clientState)
+	local mobR1TrueOk, mobR1TrueDetail = verifyLeftNavR1(true, true)
+
+	clientState.organParts = 0
+	hudCtrl.RefreshTopBar(clientState)
+	local mobR1NoPartsOk, mobR1NoPartsDetail = verifyLeftNavR1(true, false)
+
+	clientState.organParts = 1
+	clientState.cash = 250
+	hudCtrl.RefreshTopBar(clientState)
+	local mobR1BounceOk, mobR1BounceDetail = verifyLeftNavR1(true, true)
+
+	clientState.cash = 10
+	hudCtrl.RefreshTopBar(clientState)
+	local mobR1LowCashOk, mobR1LowCashDetail = verifyLeftNavR1(true, false)
+
+	-- Restaure clientState avant la vérification Desktop
+	clientState.cash = 250
+	clientState.organParts = 1
+	hudCtrl.RefreshTopBar(clientState)
+	local mobR1RestoredOk, mobR1RestoredDetail = verifyLeftNavR1(true, true)
+	local leftNavR1MobileOk = mobR1TrueOk and mobR1NoPartsOk and mobR1BounceOk and mobR1LowCashOk and mobR1RestoredOk
+
 	-- État E : Desktop 1920×1080 -> même style flottant transparent Pet Sim 99
 	envCtx.Workspace.CurrentCamera.ViewportSize = envCtx.Vector2.new(1920, 1080)
 	ScreenGui.AbsoluteSize = envCtx.Vector2.new(1920, 1080)
@@ -2182,6 +2289,29 @@ if isLune then
 		and (rightStack ~= nil and rightStack.AnchorPoint.X == 1 and rightStack.AnchorPoint.Y == 1)
 		and (weatherCont.Parent == ScreenGui and weatherCont.AnchorPoint.X == 1 and weatherCont.Position.Y.Offset >= 34)
 		and (wpCtrl.Card.Visible == false)
+
+	-- État E2 (Desktop 1920×1080) : alignement R1 avec canAffordGraft == true ("Labo Prêt") et false ("Labo")
+	hudCtrl.RefreshTopBar(clientState)
+	local pcR1TrueOk, pcR1TrueDetail = verifyLeftNavR1(false, true)
+
+	clientState.organParts = 0
+	hudCtrl.RefreshTopBar(clientState)
+	local pcR1NoPartsOk, pcR1NoPartsDetail = verifyLeftNavR1(false, false)
+
+	clientState.organParts = 1
+	clientState.cash = 250
+	hudCtrl.RefreshTopBar(clientState)
+	local pcR1BounceOk, pcR1BounceDetail = verifyLeftNavR1(false, true)
+
+	clientState.cash = 10
+	hudCtrl.RefreshTopBar(clientState)
+	local pcR1LowCashOk, pcR1LowCashDetail = verifyLeftNavR1(false, false)
+
+	clientState.cash = 250
+	clientState.organParts = 1
+	hudCtrl.RefreshTopBar(clientState)
+	local pcR1RestoredOk, pcR1RestoredDetail = verifyLeftNavR1(false, true)
+	local leftNavR1DesktopOk = pcR1TrueOk and pcR1NoPartsOk and pcR1BounceOk and pcR1LowCashOk and pcR1RestoredOk
 
 	hudCtrl.Destroy()
 	ScreenGui:Destroy()
@@ -2203,11 +2333,13 @@ if isLune then
 		and preWaveOnlyStartOk
 		and openOnDemandOk
 		and desktopCleanOk
+		and leftNavR1MobileOk
+		and leftNavR1DesktopOk
 	record(
 		"T10: HUD flottant transparent Pet Sim 99 (Mobile 800x360 & PC 1920x1080)",
 		t10Ok,
 		string.format(
-			"topBar=%s, compassTR=%s, leftH=%s, menu=%s, rightBR=%s, wxTR=%s, onlyNext=%s, onlyJuice=%s, onlyStart=%s, onDemand=%s, desktop=%s",
+			"topBar=%s, compassTR=%s, leftH=%s, menu=%s, rightBR=%s, wxTR=%s, onlyNext=%s, onlyJuice=%s, onlyStart=%s, onDemand=%s, desktop=%s, r1Mob=%s[%s|%s|%s|%s|%s], r1PC=%s[%s|%s|%s|%s|%s]",
 			tostring(topBarSketchOk),
 			tostring(compassTopRightFloating),
 			tostring(leftNavHorizontalOk),
@@ -2218,7 +2350,19 @@ if isLune then
 			tostring(inWaveOnlyJuiceOk),
 			tostring(preWaveOnlyStartOk),
 			tostring(openOnDemandOk),
-			tostring(desktopCleanOk)
+			tostring(desktopCleanOk),
+			tostring(leftNavR1MobileOk),
+			mobR1TrueDetail,
+			mobR1NoPartsDetail,
+			mobR1BounceDetail,
+			mobR1LowCashDetail,
+			mobR1RestoredDetail,
+			tostring(leftNavR1DesktopOk),
+			pcR1TrueDetail,
+			pcR1NoPartsDetail,
+			pcR1BounceDetail,
+			pcR1LowCashDetail,
+			pcR1RestoredDetail
 		)
 	)
 else
