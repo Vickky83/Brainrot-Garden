@@ -2042,58 +2042,89 @@ if isLune then
 	wpCtrl.Refresh()
 	weatherCtrl.Refresh()
 
-	-- Cas 1 (800×360 replié) : RightHudStack unifié (WavePreviewCard < Weather < JuiceBoostBtn < NextWaveButton, 1 seule météo prioritaire)
+	-- Vérification 3 zones Pet Sim 99 :
+	-- 1) Mobile 800×360 : WavePreviewCard cachée par défaut, MiniCompass tout en haut (Y <= 12),
+	--    1 seule météo hors RightHudStack, exclusivité stricte à droite (NextWave XOR StartWave XOR JuiceBoost)
 	local rightStack = ScreenGui:FindFirstChild("RightHudStack")
 	local weatherCont = weatherCtrl.WeatherHudContainer
 	local juiceBtn = hudCtrl.JuiceBoostBtn
 	local nextWaveBtn = hudCtrl.NextWaveButton
-	local rightStackOk = rightStack ~= nil
-		and rightStack.Visible == true
-		and wpCtrl.Card.Parent == rightStack
-		and weatherCont.Parent == rightStack
-		and juiceBtn.Parent == rightStack
-		and nextWaveBtn.Parent == rightStack
-		and wpCtrl.Card.LayoutOrder < weatherCont.LayoutOrder
-		and weatherCont.LayoutOrder < juiceBtn.LayoutOrder
-		and juiceBtn.LayoutOrder < nextWaveBtn.LayoutOrder
-	local singlePriorityWeatherOk = weatherCtrl.LocalWeatherBadge.Visible == true
-		and weatherCtrl.GlobalWeatherBadge.Visible == false
-	local collapsedWeatherHitsJuice = not (rightStackOk and singlePriorityWeatherOk)
+	local startWaveBtn = hudCtrl.StartWaveButton
+	local miniCompass = hudCtrl.MiniCompass
 
-	-- Cas 2 (800×360 déplié) : clic sur WavePreviewToggleBtn -> pas de chevauchement gauche & JuiceBoostBtn >= 44 px effectifs
-	local toggleBtn = ScreenGui:FindFirstChild("WavePreviewToggleBtn", true)
-	if toggleBtn then
-		toggleBtn.MouseButton1Click:Fire()
+	local previewHiddenByDefault = (wpCtrl.Card.Visible == false)
+	local compassAtVeryTop = (miniCompass.Position.Y.Offset <= 12)
+	local weatherOutsideStackAndSingle = (weatherCont.Parent == ScreenGui)
+		and (weatherCtrl.LocalWeatherBadge.Visible == true)
+		and (weatherCtrl.GlobalWeatherBadge.Visible == false)
+
+	local function countVisibleRightActions(): number
+		local count = 0
+		if startWaveBtn.Visible then
+			count += 1
+		end
+		if nextWaveBtn.Visible then
+			count += 1
+		end
+		if juiceBtn.Visible then
+			count += 1
+		end
+		return count
 	end
-	wpCtrl.Card:GetPropertyChangedSignal("AbsoluteSize"):Fire()
 
-	local leftCol = ScreenGui:FindFirstChild("LeftActionColumn")
-	local leftScaleInst = if leftCol then leftCol:FindFirstChild("ResponsiveScale") else nil
-	local leftScale = if leftScaleInst then leftScaleInst.Scale else 1
-	local jbEffH = juiceBtn.Size.Y.Offset * (if juiceBtn.Parent == leftCol then leftScale else 1)
-	local jbTouchOk = jbEffH >= 44
+	-- État A : fin de vague avec bonus +10 % -> UNIQUEMENT NextWaveButton (>= 44 px)
+	local interWaveOnlyNextOk = (countVisibleRightActions() == 1)
+		and (nextWaveBtn.Visible == true)
+		and (startWaveBtn.Visible == false)
+		and (juiceBtn.Visible == false)
+		and (nextWaveBtn.Parent == rightStack)
+		and (nextWaveBtn.Size.Y.Offset >= 44)
 
-	local wxExpX1 = weatherCont.Position.X.Scale * 800
-		+ weatherCont.Position.X.Offset
-		- weatherCont.AnchorPoint.X * weatherCont.Size.X.Offset
-	local wxExpY1 = weatherCont.Position.Y.Offset - weatherCont.AnchorPoint.Y * weatherCont.Size.Y.Offset
-	local wxExpX2 = wxExpX1 + weatherCont.Size.X.Offset
-	local wxExpY2 = wxExpY1 + weatherCont.Size.Y.Offset
-	local lx1 = if leftCol then leftCol.Position.X.Offset else 60
-	local ly1 = if leftCol then leftCol.Position.Y.Offset else 58
-	local lx2 = lx1 + (82 * leftScale)
-	local ly2 = ly1 + (100 * leftScale)
-	local expandedWeatherHitsLeft = not (wxExpX2 <= lx1 or lx2 <= wxExpX1 or wxExpY2 <= ly1 or ly2 <= wxExpY1)
+	-- État B : vague active -> UNIQUEMENT JuiceBoostBtn (>= 44 px)
+	clientState.waveActive = true
+	clientState.canClaimNextWaveBonus = false
+	hudCtrl.RefreshTopBar(clientState)
+	local inWaveOnlyJuiceOk = (countVisibleRightActions() == 1)
+		and (juiceBtn.Visible == true)
+		and (startWaveBtn.Visible == false)
+		and (nextWaveBtn.Visible == false)
+		and (juiceBtn.Parent == rightStack)
+		and (juiceBtn.Size.Y.Offset >= 44)
 
-	-- Cas 3 (1920×1080 Desktop) : TopBar ne chevauche pas WaveBadge
+	-- État C : début de partie (vague 0) -> UNIQUEMENT StartWaveButton (>= 44 px)
+	clientState.wave = 0
+	clientState.waveActive = false
+	clientState.canClaimNextWaveBonus = false
+	hudCtrl.RefreshTopBar(clientState)
+	local preWaveOnlyStartOk = (countVisibleRightActions() == 1)
+		and (startWaveBtn.Visible == true)
+		and (nextWaveBtn.Visible == false)
+		and (juiceBtn.Visible == false)
+		and (startWaveBtn.Parent == rightStack)
+		and (startWaveBtn.Size.Y.Offset >= 44)
+
+	-- État D : clic Aperçu Vague via Menu -> WavePreviewCard s'ouvre sur demande puis se referme
+	local openOnDemandOk = false
+	if type(wpCtrl.Open) == "function" and type(wpCtrl.Close) == "function" then
+		wpCtrl.Open()
+		local opened = (wpCtrl.Card.Visible == true) and (wpCtrl.IsOpen() == true)
+		wpCtrl.Close()
+		local closed = (wpCtrl.Card.Visible == false) and (wpCtrl.IsOpen() == false)
+		openOnDemandOk = opened and closed
+	end
+
+	-- État E : Desktop 1920×1080 -> même organisation 3 zones (WaveBadge caché, MiniCompass tout en haut, TopBar à gauche)
 	envCtx.Workspace.CurrentCamera.ViewportSize = envCtx.Vector2.new(1920, 1080)
 	ScreenGui.AbsoluteSize = envCtx.Vector2.new(1920, 1080)
 	ScreenGui:GetPropertyChangedSignal("AbsoluteSize"):Fire()
-	local topBar = hudCtrl.TopBar
+	wpCtrl.Refresh()
+	weatherCtrl.Refresh()
 	local waveBadge = ScreenGui:FindFirstChild("WaveBadge")
-	local topBottom = topBar.Position.Y.Offset + topBar.Size.Y.Offset
-	local waveTop = if waveBadge then waveBadge.Position.Y.Offset else 999
-	local desktopOverlap = waveBadge ~= nil and waveBadge.Visible == true and waveTop < topBottom
+	local desktopCleanOk = (waveBadge == nil or waveBadge.Visible == false)
+		and (miniCompass.Position.Y.Offset <= 12)
+		and (hudCtrl.TopBar.AnchorPoint.X == 0)
+		and (weatherCont.Parent == ScreenGui)
+		and (wpCtrl.Card.Visible == false)
 
 	hudCtrl.Destroy()
 	ScreenGui:Destroy()
@@ -2103,17 +2134,27 @@ if isLune then
 	envCtx.Workspace:SetAttribute("GlobalWeatherEndsAt", nil)
 	envCtx.Workspace.CurrentCamera.ViewportSize = envCtx.Vector2.new(1920, 1080)
 
-	local t10Ok = (not collapsedWeatherHitsJuice) and jbTouchOk and not expandedWeatherHitsLeft and not desktopOverlap
+	local t10Ok = previewHiddenByDefault
+		and compassAtVeryTop
+		and weatherOutsideStackAndSingle
+		and interWaveOnlyNextOk
+		and inWaveOnlyJuiceOk
+		and preWaveOnlyStartOk
+		and openOnDemandOk
+		and desktopCleanOk
 	record(
-		"T10: Mobile 800x360 Météo/JuiceBoostBtn/LeftCol & Desktop TopBar/WaveBadge sans chevauchement",
+		"T10: Architecture 3 zones Pet Sim 99 (Mobile 800x360 & PC 1920x1080) sans doublon ni Aperçu auto",
 		t10Ok,
 		string.format(
-			"collapsedWeatherHitsJuice=%s, jbEffH=%.1f, expandedWeatherHitsLeft=%s, desktopTopBottom=%d vs waveTop=%d",
-			tostring(collapsedWeatherHitsJuice),
-			jbEffH,
-			tostring(expandedWeatherHitsLeft),
-			topBottom,
-			waveTop
+			"previewHidden=%s, topCompass=%s, singleWx=%s, onlyNext=%s, onlyJuice=%s, onlyStart=%s, onDemand=%s, desktop=%s",
+			tostring(previewHiddenByDefault),
+			tostring(compassAtVeryTop),
+			tostring(weatherOutsideStackAndSingle),
+			tostring(interWaveOnlyNextOk),
+			tostring(inWaveOnlyJuiceOk),
+			tostring(preWaveOnlyStartOk),
+			tostring(openOnDemandOk),
+			tostring(desktopCleanOk)
 		)
 	)
 else

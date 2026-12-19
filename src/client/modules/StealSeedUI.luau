@@ -197,120 +197,65 @@ function StealSeedUI.Init(ctx: StealUIContext)
 
 	local isCompactBanner = false
 
-	-- Adapte la taille & la position sur mobile (`800×360`) sans troncature `...` et publie `StealBannerBottomY`
+	-- Adapte StealHudBanner : pilule compacte centrée en Zone 2 sous BossBarBottomY + 4 (jamais dans RightHudStack)
 	local function updateResponsiveStealBanner()
 		local cam = Workspace.CurrentCamera
 		local vpY = if cam and cam.ViewportSize.Y > 0 then cam.ViewportSize.Y else ScreenGui.AbsoluteSize.Y
 		local guiH = ScreenGui.AbsoluteSize.Y
 		local isCompact = (vpY > 0 and vpY < 450) or (guiH > 0 and guiH <= 320)
 		isCompactBanner = isCompact
-		local wavePreviewCard = ScreenGui:FindFirstChild("WavePreviewCard")
-		local wavePreviewVisible = wavePreviewCard ~= nil
-			and wavePreviewCard:IsA("GuiObject")
-			and wavePreviewCard.Visible == true
-		local previewBody = if wavePreviewCard then wavePreviewCard:FindFirstChild("WavePreviewBody", true) else nil
-		local wavePreviewExpanded = wavePreviewVisible
-			and (not previewBody or not previewBody:IsA("GuiObject") or previewBody.Visible == true)
 
-		local rightAnchoredBottomY = 0
-		local rightStack = ScreenGui:FindFirstChild("RightHudStack")
-		Banner.LayoutOrder = 2
+		if Banner.Parent ~= ScreenGui then
+			Banner.Parent = ScreenGui
+		end
+		Banner.AnchorPoint = Vector2.new(0.5, 0)
+		Banner.BackgroundColor3 = Color3.new(1, 1, 1)
+		Banner.BackgroundTransparency = 0
+		bannerGradient.Enabled = true
+		BannerStroke.Thickness = 1.8
+		bannerScale.Scale = 1
+
+		local compassBottom = tonumber(ScreenGui:GetAttribute("MiniCompassBottomY")) or (if isCompact then 38 else 52)
+		local bossBottom = tonumber(ScreenGui:GetAttribute("BossBarBottomY")) or compassBottom
+		local topY = math.max(compassBottom, bossBottom) + 4
+
 		if isCompact then
-			Banner.BackgroundColor3 = Color3.new(1, 1, 1)
-			Banner.BackgroundTransparency = 0
-			bannerGradient.Enabled = true
-			BannerStroke.Thickness = 1.8
 			titleTextConstraint.MinTextSize = 8
 			titleTextConstraint.MaxTextSize = 11
-			subTextConstraint.MinTextSize = 8
+			subTextConstraint.MinTextSize = 7
 			subTextConstraint.MaxTextSize = 10
-
-			if wavePreviewExpanded then
-				-- Si WavePreviewCard est dépliée : centre-haut sous MiniCompass/BossBar/NextWaveButton
-				if Banner.Parent ~= ScreenGui then
-					Banner.Parent = ScreenGui
-				end
-				bannerScale.Scale = 0.72
-				bannerPadding.PaddingTop = UDim.new(0, 4)
-				bannerPadding.PaddingBottom = UDim.new(0, 4)
-				bannerPadding.PaddingLeft = UDim.new(0, 10)
-				bannerPadding.PaddingRight = UDim.new(0, 10)
-				ActionButton.Size = UDim2.fromOffset(76, 28)
-				TitleLabel.Size = UDim2.new(1, -82, 0, 16)
-				SubLabel.Position = UDim2.fromOffset(0, 17)
-				SubLabel.Size = UDim2.new(1, -82, 0, 14)
-				Banner.Size = UDim2.fromOffset(264, 42)
-				BannerConstraint.MinSize = Vector2.new(264, 42)
-				BannerConstraint.MaxSize = Vector2.new(272, 44)
-				local compassBottom = tonumber(ScreenGui:GetAttribute("MiniCompassBottomY")) or 74
-				local bossBottom = tonumber(ScreenGui:GetAttribute("BossBarBottomY")) or compassBottom
-				local nextWaveBottom = tonumber(ScreenGui:GetAttribute("NextWaveButtonBottomY")) or 0
-				Banner.AnchorPoint = Vector2.new(0.5, 0)
-				Banner.Position = UDim2.new(0.5, 0, 0, math.max(compassBottom, bossBottom, nextWaveBottom) + 4)
-			else
-				-- Dans `RightHudStack` (`LayoutOrder = 2`, 186×30 échelle 1.0, 0 chevauchement)
-				if rightStack and rightStack:IsA("GuiObject") then
-					if Banner.Parent ~= rightStack then
-						Banner.Parent = rightStack
-					end
-					rightAnchoredBottomY = 0
-				else
-					if Banner.Parent ~= ScreenGui then
-						Banner.Parent = ScreenGui
-					end
-					local topY = if wavePreviewVisible then 73 else 44
-					Banner.AnchorPoint = Vector2.new(1, 0)
-					Banner.Position = UDim2.new(1, -10, 0, topY)
-					rightAnchoredBottomY = topY + 30
-				end
-				bannerScale.Scale = 1
-				bannerPadding.PaddingTop = UDim.new(0, 2)
-				bannerPadding.PaddingBottom = UDim.new(0, 2)
-				bannerPadding.PaddingLeft = UDim.new(0, 8)
-				bannerPadding.PaddingRight = UDim.new(0, 6)
-				subTextConstraint.MinTextSize = 7
-				subTextConstraint.MaxTextSize = 10
-				ActionButton.Size = UDim2.fromOffset(58, 22)
-				TitleLabel.Size = UDim2.new(1, -64, 0, 14)
-				SubLabel.Position = UDim2.fromOffset(0, 14)
-				SubLabel.Size = UDim2.new(1, -64, 0, 13)
-				Banner.Size = UDim2.fromOffset(184, 32)
-				BannerConstraint.MinSize = Vector2.new(184, 32)
-				BannerConstraint.MaxSize = Vector2.new(194, 34)
-			end
+			bannerPadding.PaddingTop = UDim.new(0, 2)
+			bannerPadding.PaddingBottom = UDim.new(0, 2)
+			bannerPadding.PaddingLeft = UDim.new(0, 8)
+			bannerPadding.PaddingRight = UDim.new(0, 6)
+			ActionButton.Size = UDim2.fromOffset(58, 22)
+			TitleLabel.Size = UDim2.new(1, -66, 0, 13)
+			SubLabel.Position = UDim2.fromOffset(0, 13)
+			SubLabel.Size = UDim2.new(1, -66, 0, 11)
+			Banner.Position = UDim2.new(0.5, 0, 0, topY)
+			Banner.Size = UDim2.fromOffset(256, 28)
+			BannerConstraint.MinSize = Vector2.new(240, 28)
+			BannerConstraint.MaxSize = Vector2.new(280, 32)
 		else
-			if Banner.Parent ~= ScreenGui then
-				Banner.Parent = ScreenGui
-			end
-			Banner.BackgroundColor3 = COLORS.PanelBg
-			Banner.BackgroundTransparency = 0.08
-			bannerGradient.Enabled = false
-			BannerStroke.Thickness = 2
-			bannerScale.Scale = 1
-			bannerPadding.PaddingTop = UDim.new(0, 6)
-			bannerPadding.PaddingBottom = UDim.new(0, 6)
-			bannerPadding.PaddingLeft = UDim.new(0, 12)
-			bannerPadding.PaddingRight = UDim.new(0, 12)
 			titleTextConstraint.MinTextSize = 10
 			titleTextConstraint.MaxTextSize = 13
 			subTextConstraint.MinTextSize = 9
 			subTextConstraint.MaxTextSize = 11
-			Banner.AnchorPoint = Vector2.new(0.5, 0)
-			local compassBottom = tonumber(ScreenGui:GetAttribute("MiniCompassBottomY")) or 0
-			local bossBottom = tonumber(ScreenGui:GetAttribute("BossBarBottomY")) or 0
-			local nextWaveBottom = tonumber(ScreenGui:GetAttribute("NextWaveButtonBottomY")) or 0
-			local desktopTopY = math.max(90, compassBottom, bossBottom, nextWaveBottom) + 6
-			Banner.Position = UDim2.new(0.5, 0, 0, desktopTopY)
-			Banner.Size = UDim2.new(0.46, 0, 0, 54)
-			BannerConstraint.MinSize = Vector2.new(340, 52)
-			BannerConstraint.MaxSize = Vector2.new(560, 58)
-			ActionButton.Size = UDim2.fromOffset(148, 36)
-			TitleLabel.Size = UDim2.new(1, -158, 0, 20)
-			SubLabel.Position = UDim2.fromOffset(0, 21)
-			SubLabel.Size = UDim2.new(1, -158, 0, 18)
+			bannerPadding.PaddingTop = UDim.new(0, 4)
+			bannerPadding.PaddingBottom = UDim.new(0, 4)
+			bannerPadding.PaddingLeft = UDim.new(0, 12)
+			bannerPadding.PaddingRight = UDim.new(0, 10)
+			ActionButton.Size = UDim2.fromOffset(108, 30)
+			TitleLabel.Size = UDim2.new(1, -118, 0, 18)
+			SubLabel.Position = UDim2.fromOffset(0, 18)
+			SubLabel.Size = UDim2.new(1, -118, 0, 16)
+			Banner.Position = UDim2.new(0.5, 0, 0, topY)
+			Banner.Size = UDim2.fromOffset(380, 42)
+			BannerConstraint.MinSize = Vector2.new(320, 42)
+			BannerConstraint.MaxSize = Vector2.new(420, 46)
 		end
 
-		ScreenGui:SetAttribute("StealBannerBottomY", if Banner.Visible then rightAnchoredBottomY else 0)
+		ScreenGui:SetAttribute("StealBannerBottomY", 0)
 	end
 
 	updateResponsiveStealBanner()

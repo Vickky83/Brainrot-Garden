@@ -203,9 +203,9 @@ function BossUI.Init(ctx: BossUIContext)
 		local cam = Workspace.CurrentCamera
 		local vpY = if cam and cam.ViewportSize.Y > 0 then cam.ViewportSize.Y else ScreenGui.AbsoluteSize.Y
 		local isCompact = vpY > 0 and vpY < 450
-		-- Ancrage dynamique juste sous la carte d'objectif permanente (`MiniCompassBottomY`)
-		local compassBottom = tonumber(ScreenGui:GetAttribute("MiniCompassBottomY")) or (if isCompact then 74 else 128)
-		local bossTop = compassBottom + 2
+		-- Ancrage dynamique juste sous la carte d'objectif permanente (`MiniCompassBottomY`, haut de Zone 2)
+		local compassBottom = tonumber(ScreenGui:GetAttribute("MiniCompassBottomY")) or (if isCompact then 38 else 52)
+		local bossTop = compassBottom + 4
 		local bossHeight = if isCompact then 32 else 54
 
 		-- Style Candidat A unifié sur Mobile ET PC : dégradé ardoise `#2B4158 -> #152231` + bordure acier `#A9BDC4`

@@ -257,7 +257,7 @@ function TutorialController.Init(ctx: TutorialContext): TutorialHandle
 		local bossBottomAttr = ScreenGui:GetAttribute("BossBarBottomY")
 		local bossBottomY = if typeof(bossBottomAttr) == "number"
 			then bossBottomAttr
-			else (if isCompact then 70 else 90)
+			else (if isCompact then 38 else 52)
 		local topY = bossBottomY + 2
 		TutorialBanner.Position = UDim2.new(0.5, 0, 0, topY)
 

@@ -74,6 +74,7 @@ export type HudCallbacks = {
 	OnToggleCodex: () -> (),
 	OnToggleLeaderboard: () -> (),
 	OnToggleSettings: (() -> ())?,
+	OnToggleWavePreview: (() -> ())?,
 	OnToggleMoveMode: (() -> ())?,
 	OnToggleJuiceAim: (() -> ())?,
 	OnTeleportStealArena: () -> (),
@@ -619,24 +620,7 @@ local function isNamedOverlayVisible(screenGui: ScreenGui, frameName: string): b
 	return inst ~= nil and inst:IsA("GuiObject") and inst.Visible == true
 end
 
-local function getWavePreviewCompactState(screenGui: ScreenGui): (boolean, boolean, number)
-	local wavePreviewCard = screenGui:FindFirstChild("WavePreviewCard")
-	if not (wavePreviewCard and wavePreviewCard:IsA("GuiObject") and wavePreviewCard.Visible == true) then
-		return false, false, 0
-	end
-	local body = wavePreviewCard:FindFirstChild("WavePreviewBody", true)
-	local isExpanded = if body and body:IsA("GuiObject") then body.Visible == true else true
-	local previewBottom = 0
-	if wavePreviewCard.AbsoluteSize.Y > 0 then
-		previewBottom = (wavePreviewCard.AbsolutePosition.Y - screenGui.AbsolutePosition.Y)
-			+ wavePreviewCard.AbsoluteSize.Y
-	else
-		local pScaleObj = wavePreviewCard:FindFirstChild("ResponsiveScale")
-		local pScale = if pScaleObj and pScaleObj:IsA("UIScale") then pScaleObj.Scale else 0.72
-		previewBottom = wavePreviewCard.Position.Y.Offset + math.round(wavePreviewCard.Size.Y.Offset * pScale)
-	end
-	return true, isExpanded, previewBottom
-end
+-- Suppression des utilitaires devenus inutiles en mode 3 zones
 
 local function buildTopAndCenterSection(
 	ui: { [string]: any },
@@ -653,19 +637,18 @@ local function buildTopAndCenterSection(
 	-- ========================================================================
 	local TopBar = Instance.new("Frame")
 	TopBar.Name = "TopBar"
-	TopBar.AnchorPoint = Vector2.new(0.5, 0)
-	TopBar.Position = UDim2.new(0.5, 0, 0, 10)
-	TopBar.AutomaticSize = Enum.AutomaticSize.X
-	TopBar.Size = UDim2.fromOffset(0, 56)
+	TopBar.AnchorPoint = Vector2.new(0, 0)
+	TopBar.Position = UDim2.fromOffset(18, 74)
+	TopBar.AutomaticSize = Enum.AutomaticSize.XY
+	TopBar.Size = UDim2.fromOffset(0, 0)
 	TopBar.BackgroundTransparency = 1
 	TopBar.BorderSizePixel = 0
 	TopBar.ClipsDescendants = false
 	TopBar.ZIndex = 10
 	TopBar.Parent = ScreenGui
 	rootTrove:Add(TopBar)
-	UISkinHelper.ApplyPanelSkin(TopBar, { sliceScale = 0.40 })
 
-	-- Touches organiques PvZ discrètes aux coins gauche/droite de la TopBar (masquées sur compact mobile)
+	-- Touches organiques conservées (masquées en mode 3 zones Pet Sim 99)
 	local topBarLeafLeft = UISkinHelper.AttachCornerLeaves(TopBar, {
 		name = "TopBarLeafLeft",
 		position = UDim2.new(0, -6, 0.5, 4),
@@ -680,23 +663,25 @@ local function buildTopAndCenterSection(
 		rotation = 30,
 		zIndex = 9,
 	})
+	topBarLeafLeft.Visible = false
+	topBarLeafRight.Visible = false
 
-	-- Conteneur interne dédié au padding + layout (jamais directement sur le Frame habillé)
+	-- Conteneur interne vertical : pile de ressources nues (BrainCash, OrganParts, Vies)
 	local TopBarContent = Instance.new("Frame")
 	TopBarContent.Name = "Content"
 	TopBarContent.BackgroundTransparency = 1
-	TopBarContent.AutomaticSize = Enum.AutomaticSize.X
-	TopBarContent.Size = UDim2.fromScale(0, 1)
+	TopBarContent.AutomaticSize = Enum.AutomaticSize.XY
+	TopBarContent.Size = UDim2.fromOffset(0, 0)
 	TopBarContent.ZIndex = 12
 	TopBarContent.Parent = TopBar
-	local topBarPadding = UIHelpers.addPadding(TopBarContent, 8, 12, 8, 12)
+	local topBarPadding = UIHelpers.addPadding(TopBarContent, 0, 0, 0, 0)
 
 	local topBarLayout = Instance.new("UIListLayout")
-	topBarLayout.FillDirection = Enum.FillDirection.Horizontal
+	topBarLayout.FillDirection = Enum.FillDirection.Vertical
 	topBarLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	topBarLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	topBarLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-	topBarLayout.Padding = UDim.new(0, 8)
+	topBarLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	topBarLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+	topBarLayout.Padding = UDim.new(0, 4)
 	topBarLayout.Parent = TopBarContent
 
 	-- Fabrique une plaque sombre encastrée (`Panel_GW2_Inset`) avec icône 24×24 et valeur non tronquée
@@ -729,12 +714,12 @@ local function buildTopAndCenterSection(
 		content.Size = UDim2.fromScale(0, 1)
 		content.ZIndex = 14
 		content.Parent = inset
-		UIHelpers.addPadding(content, 0, 10, 0, 8)
+		UIHelpers.addPadding(content, 0, 2, 0, 0)
 
 		local rowLayout = Instance.new("UIListLayout")
 		rowLayout.FillDirection = Enum.FillDirection.Horizontal
 		rowLayout.SortOrder = Enum.SortOrder.LayoutOrder
-		rowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		rowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
 		rowLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 		rowLayout.Padding = UDim.new(0, 6)
 		rowLayout.Parent = content
@@ -775,17 +760,26 @@ local function buildTopAndCenterSection(
 	cashPulseScale.Scale = 1
 	cashPulseScale.Parent = CashBadge
 
-	-- Bloc 2 (centre-gauche) : Jauge verte `VIE JARDIN 5/5` (compact `❤️ 5/5` sur téléphone)
+	-- Bloc 2 (Zone 1 gauche) : OrganParts (icône + chiffre nu contouré)
+	local OrganPartsBadge, OrganPartsLabel, organBadgeConstraint, OrganPartsOutline =
+		createTopInsetStat("OrganPartsBadge", 2, "OrganParts", GW2.TextPrimary, 54)
+	OrganPartsLabel.Text = "2"
+
+	local organPulseScale = Instance.new("UIScale")
+	organPulseScale.Name = "GainPulseScale"
+	organPulseScale.Scale = 1
+	organPulseScale.Parent = OrganPartsBadge
+
+	-- Bloc 3 (Zone 1 gauche) : Vies jardin (`❤️ 5/5` nu contouré)
 	local HpBadge = Instance.new("Frame")
 	HpBadge.Name = "HpBadge"
-	HpBadge.LayoutOrder = 2
-	HpBadge.Size = UDim2.fromOffset(188, 40)
+	HpBadge.LayoutOrder = 3
+	HpBadge.Size = UDim2.fromOffset(92, 34)
 	HpBadge.BackgroundTransparency = 1
 	HpBadge.BorderSizePixel = 0
 	HpBadge.ClipsDescendants = false
 	HpBadge.ZIndex = 13
 	HpBadge.Parent = TopBarContent
-	UISkinHelper.ApplyInsetSkin(HpBadge, { sliceScale = 0.34 })
 
 	local HpTrack = Instance.new("Frame")
 	HpTrack.Name = "HpTrack"
@@ -850,20 +844,21 @@ local function buildTopAndCenterSection(
 	HpLabel.Parent = HpOverlay
 	local HpOutline = addTextOutline(HpLabel, 2.0, GW2.InkOutline, 0.04)
 
-	-- Bloc 3 (centre-droit) : Gros bouton vert riveté (`▶ Vague 1` sans icône sur compact, `LANCER VAGUE` sur PC)
+	-- Bloc d'action unique à droite (placé dans RightHudStack en inter-vague sans bonus / début / GameOver)
 	local StartWaveButton = Instance.new("TextButton")
 	StartWaveButton.Name = "StartWaveButton"
-	StartWaveButton.LayoutOrder = 3
-	StartWaveButton.Size = UDim2.fromOffset(158, 40)
+	StartWaveButton.LayoutOrder = 1
+	StartWaveButton.Size = UDim2.fromOffset(186, 50)
 	StartWaveButton.AutoButtonColor = false
 	StartWaveButton.Text = ""
 	StartWaveButton.Selectable = true
-	StartWaveButton.ZIndex = 13
-	StartWaveButton.Parent = TopBarContent
+	StartWaveButton.Visible = false
+	StartWaveButton.ZIndex = 14
+	StartWaveButton.Parent = ScreenGui
 
 	local startWaveConstraint = Instance.new("UISizeConstraint")
-	startWaveConstraint.MinSize = Vector2.new(108, 34)
-	startWaveConstraint.MaxSize = Vector2.new(220, 44)
+	startWaveConstraint.MinSize = Vector2.new(124, 44)
+	startWaveConstraint.MaxSize = Vector2.new(238, 56)
 	startWaveConstraint.Parent = StartWaveButton
 
 	local startWaveContent = Instance.new("Frame")
@@ -941,17 +936,7 @@ local function buildTopAndCenterSection(
 		callbacks.OnStartOrRestartWave()
 	end)
 
-	-- Bloc 4 (droite) : OrganParts (plaque sombre sur PC / icône + valeur flottante contourée sur mobile)
-	local OrganPartsBadge, OrganPartsLabel, organBadgeConstraint, OrganPartsOutline =
-		createTopInsetStat("OrganPartsBadge", 4, "OrganParts", GW2.TextPrimary, 74)
-	OrganPartsLabel.Text = "2"
-
-	local organPulseScale = Instance.new("UIScale")
-	organPulseScale.Name = "GainPulseScale"
-	organPulseScale.Scale = 1
-	organPulseScale.Parent = OrganPartsBadge
-
-	-- Onglet sombre riveté `WaveBadge` emboîté sous TopBar (masqué sur compact mobile où V# est dans StartWaveButton)
+	-- WaveBadge conservé caché en mode 3 zones Pet Sim 99 (pour compatibilité d'API)
 	local WaveBadge = Instance.new("Frame")
 	WaveBadge.Name = "WaveBadge"
 	WaveBadge.AnchorPoint = Vector2.new(0.5, 0)
@@ -960,6 +945,7 @@ local function buildTopAndCenterSection(
 	WaveBadge.Size = UDim2.fromOffset(0, 26)
 	WaveBadge.BackgroundTransparency = 1
 	WaveBadge.BorderSizePixel = 0
+	WaveBadge.Visible = false
 	WaveBadge.ZIndex = 11
 	WaveBadge.Parent = ScreenGui
 	rootTrove:Add(WaveBadge)
@@ -1186,16 +1172,16 @@ local function buildTopAndCenterSection(
 	-- Gros bouton vert inter-vagues « Vague suivante (+10 % de pièces d’or) » (dégradé brillant Candidat A sur mobile)
 	local NextWaveButton = Instance.new("TextButton")
 	NextWaveButton.Name = "NextWaveButton"
-	NextWaveButton.LayoutOrder = 5
-	NextWaveButton.AnchorPoint = Vector2.new(0.5, 0)
-	NextWaveButton.Position = UDim2.new(0.5, 0, 0, 136)
-	NextWaveButton.Size = UDim2.fromOffset(330, 48)
+	NextWaveButton.LayoutOrder = 2
+	NextWaveButton.AnchorPoint = Vector2.new(1, 0.5)
+	NextWaveButton.Position = UDim2.new(1, -18, 0.5, 0)
+	NextWaveButton.Size = UDim2.fromOffset(238, 54)
 	NextWaveButton.AutoButtonColor = false
 	NextWaveButton.Text = ""
 	NextWaveButton.Selectable = true
 	NextWaveButton.Visible = false
 	NextWaveButton.ZIndex = 15
-	NextWaveButton.Parent = ScreenGui
+	NextWaveButton.Parent = RightHudStack
 	rootTrove:Add(NextWaveButton)
 	UISkinHelper.ApplyButtonSkin(NextWaveButton, "Green", {
 		sliceScale = 0.36,
@@ -1921,13 +1907,18 @@ local function buildLeftAndMenuSection(
 		local StealArenaButton = createDrawerRow("StealArenaButton", 4, "Arène", "Arene")
 		local WeedsButton = createDrawerRow("WeedsButton", 5, "Herbes", "Herbes")
 		local GardenButton = createDrawerRow("GardenButton", 6, "Jardin", "Jardin")
-		AutoWaveButton, AutoWaveRowLabel, AutoWaveRowOutline =
+		local AutoWaveButtonRow, AutoWaveRowLabelLocal, AutoWaveRowOutlineLocal =
 			createDrawerRow("AutoWaveButton", 7, "Auto (V3)", "AutoWave")
+		AutoWaveButton = AutoWaveButtonRow
+		AutoWaveRowLabel = AutoWaveRowLabelLocal
+		AutoWaveRowOutline = AutoWaveRowOutlineLocal
 		applyDrawerRowStyle(AutoWaveButton, AutoWaveRowLabel, AutoWaveRowOutline, "Muted")
 		menuState.lastAutoWaveVariant = "Muted"
 
+		local WavePreviewDrawerBtn = createDrawerRow("WavePreviewButton", 8, "Aperçu Vague", "Vague")
+
 		local SettingsButton, SettingsRowLabel, SettingsRowOutline =
-			createDrawerRow("SettingsButton", 8, "Paramètres", "Settings")
+			createDrawerRow("SettingsButton", 9, "Paramètres", "Settings")
 
 		local SettingsAttentionPill = Instance.new("Frame")
 		SettingsAttentionPill.Name = "SettingsAttentionPill"
@@ -1969,7 +1960,7 @@ local function buildLeftAndMenuSection(
 		-- Bouton discret de test A/B du skin PNG RGBA réservé exclusivement à Roblox Studio
 		if RunService:IsStudio() then
 			local SkinToggleButton, SkinRowLabel, SkinRowOutline =
-				createDrawerRow("SkinToggleButton", 9, "Skin: ON", "OrganParts")
+				createDrawerRow("SkinToggleButton", 10, "Skin: ON", "OrganParts")
 			local function refreshSkinToggleBtn(enabled: boolean)
 				SkinRowLabel.Text = if enabled then "Skin: ON" else "Skin: OFF"
 				applyDrawerRowStyle(
@@ -2052,6 +2043,13 @@ local function buildLeftAndMenuSection(
 			AudioManager.PlayUI("Click")
 			closeMenuDrawer()
 			callbacks.OnToggleAutoWave()
+		end)
+		rootTrove:Connect(WavePreviewDrawerBtn.MouseButton1Click, function()
+			AudioManager.PlayUI("Click")
+			closeMenuDrawer()
+			if callbacks.OnToggleWavePreview then
+				callbacks.OnToggleWavePreview()
+			end
 		end)
 		rootTrove:Connect(SettingsButton.MouseButton1Click, function()
 			AudioManager.PlayUI("Click")
@@ -3421,7 +3419,8 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		ui.MiniCompass.Visible = shouldShowMiniCompass()
 	end
 
-	-- Retourne l'état et la limite basse de WavePreviewCard sur mobile compact pour éviter toute collision droite
+	local function applyLeftActionUnusedCleanup() end
+	applyLeftActionUnusedCleanup()
 
 	-- Retourne true lorsque NextWaveButton doit être affiché (utilisé aussi pour l'empilement droite sans collision)
 	local function computeShouldShowNextWave(st: any, isCompact: boolean): boolean
@@ -3442,49 +3441,112 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 			and not tutVisibleOnCompact
 	end
 
-	-- Place JuiceBoostBtn dans RightHudStack sur Mobile (`118×44`) ET Desktop (`186×50`), ou à gauche si WavePreviewCard mobile dépliée
-	local function layoutCompactJuiceButton()
+	-- Architecture 3 zones Pet Sim 99 : EXCLUSIVITÉ STRICTE à droite (`NextWaveButton` XOR `StartWaveButton` XOR `JuiceBoostBtn`)
+	local function syncRightActionExclusive(st: any)
 		local cam = Workspace.CurrentCamera
 		local vpY = if cam and cam.ViewportSize.Y > 0 then cam.ViewportSize.Y else ScreenGui.AbsoluteSize.Y
 		local isCompact = vpY > 0 and vpY < 450
-		if not isCompact then
-			ui.JuiceBoostBtn.Parent = ui.RightHudStack
-			ui.JuiceBoostBtn.LayoutOrder = 4
-			ui.JuiceBoostBtn.Size = UDim2.fromOffset(186, 50)
-			return
+		local stateTbl = if typeof(st) == "table" then st else ctx.GetState()
+		local wave = if typeof(stateTbl) == "table"
+			then math.max(0, math.floor(tonumber(stateTbl.wave or stateTbl.currentWave) or 0))
+			else 0
+		local isWaveActive = typeof(stateTbl) == "table"
+			and ((stateTbl.waveActive == true) or (stateTbl.inWave == true))
+		local hp = if typeof(stateTbl) == "table" then math.max(0, math.floor(tonumber(stateTbl.houseHp) or 5)) else 5
+		local isGameOver = (typeof(stateTbl) == "table" and stateTbl.gameOver == true) or (hp <= 0)
+		local showNextWave = computeShouldShowNextWave(stateTbl, isCompact)
+		local isAnyMenuOpen = computeIsAnyMenuOpen()
+
+		-- Ensure all 3 action buttons live cleanly inside RightHudStack
+		if ui.StartWaveButton.Parent ~= ui.RightHudStack then
+			ui.StartWaveButton.Parent = ui.RightHudStack
 		end
-		local topInsetVal = 0
-		pcall(function()
-			local tlInset, _ = GuiService:GetGuiInset()
-			if typeof(tlInset) == "Vector2" then
-				topInsetVal = math.max(0, tlInset.Y)
-			end
-		end)
-		local topLeftSafeY = math.max(58, topInsetVal + 4)
-		local isPreviewVisible, isPreviewExpanded = getWavePreviewCompactState(ScreenGui)
-		if isPreviewVisible and isPreviewExpanded then
-			ui.JuiceBoostBtn.Parent = ScreenGui
-			ui.JuiceBoostBtn.AnchorPoint = Vector2.new(0, 0)
-			ui.JuiceBoostBtn.Size = UDim2.fromOffset(88, 44)
-			local jbTopY = if ui.MovePlantButton.Visible then (topLeftSafeY + 48) else topLeftSafeY
-			ui.JuiceBoostBtn.Position = UDim2.fromOffset(60, jbTopY)
+		ui.StartWaveButton.LayoutOrder = 1
+		if ui.NextWaveButton.Parent ~= ui.RightHudStack then
+			ui.NextWaveButton.Parent = ui.RightHudStack
+		end
+		ui.NextWaveButton.LayoutOrder = 2
+		if ui.JuiceBoostBtn.Parent ~= ui.RightHudStack then
+			ui.JuiceBoostBtn.Parent = ui.RightHudStack
+		end
+		ui.JuiceBoostBtn.LayoutOrder = 3
+
+		local swWidth = if isCompact then 148 else 186
+		local swHeight = if isCompact then 44 else 50
+		ui.StartWaveButton.AutomaticSize = Enum.AutomaticSize.None
+		ui.StartWaveButton.Size = UDim2.fromOffset(swWidth, swHeight)
+		ui.startWaveConstraint.MinSize = Vector2.new(swWidth, swHeight)
+		ui.startWaveConstraint.MaxSize = Vector2.new(238, 56)
+
+		ui.JuiceBoostBtn.Size = if isCompact then UDim2.fromOffset(132, 44) else UDim2.fromOffset(186, 50)
+		ui.NextWaveButton.Size = if isCompact then UDim2.fromOffset(188, 46) else UDim2.fromOffset(238, 54)
+
+		local targetWaveVariant: "Green" | "Muted" | "Danger"
+		if isGameOver then
+			ui.StartWaveLabel.Text = "↻ Rejouer"
+			ui.StartWaveButton.Active = true
+			targetWaveVariant = "Danger"
+		elseif isWaveActive then
+			ui.StartWaveLabel.Text = string.format("⚔️ Vague %d", math.max(1, wave))
+			ui.StartWaveButton.Active = false
+			targetWaveVariant = "Muted"
 		else
-			ui.JuiceBoostBtn.Parent = ui.RightHudStack
-			ui.JuiceBoostBtn.LayoutOrder = 4
-			ui.JuiceBoostBtn.Size = UDim2.fromOffset(118, 44)
+			ui.StartWaveLabel.Text = string.format("▶ Vague %d", wave + 1)
+			ui.StartWaveButton.Active = true
+			targetWaveVariant = "Green"
 		end
+		ui.StartWaveLabel.TextColor3 = Color3.new(1, 1, 1)
+		ui.StartWaveOutline.Enabled = true
+		ui.startWaveIcon.Visible = false
+		ui.StartWaveButton.BackgroundColor3 = Color3.new(1, 1, 1)
+		ui.StartWaveButton.BackgroundTransparency = 0
+		local swSkinBg = ui.StartWaveButton:FindFirstChild("__UISkinBg")
+		if swSkinBg and swSkinBg:IsA("GuiObject") then
+			swSkinBg.Visible = false
+		end
+		local swFbStroke = ui.StartWaveButton:FindFirstChild("__UISkinFallbackStroke")
+		if swFbStroke and swFbStroke:IsA("UIStroke") then
+			swFbStroke.Enabled = false
+		end
+		ui.startWaveCompactGradient.Enabled = true
+		ui.startWaveCompactStroke.Enabled = true
+		if targetWaveVariant == "Green" then
+			ui.startWaveCompactGradient.Color =
+				ColorSequence.new(Color3.fromRGB(95, 232, 104), Color3.fromRGB(42, 164, 54))
+		elseif targetWaveVariant == "Danger" then
+			ui.startWaveCompactGradient.Color =
+				ColorSequence.new(Color3.fromRGB(235, 82, 82), Color3.fromRGB(168, 36, 44))
+		else
+			ui.startWaveCompactGradient.Color =
+				ColorSequence.new(Color3.fromRGB(64, 88, 114), Color3.fromRGB(36, 52, 72))
+		end
+
+		if showNextWave then
+			ui.NextWaveButton.Visible = true
+			ui.StartWaveButton.Visible = false
+			ui.JuiceBoostBtn.Visible = false
+		elseif not isWaveActive then
+			ui.NextWaveButton.Visible = false
+			ui.StartWaveButton.Visible = not isAnyMenuOpen or currentTutorialStage <= 2
+			ui.JuiceBoostBtn.Visible = false
+		else
+			ui.NextWaveButton.Visible = false
+			ui.StartWaveButton.Visible = false
+			ui.JuiceBoostBtn.Visible = not isAnyMenuOpen and not isGameOver
+		end
+		ScreenGui:SetAttribute("NextWaveButtonBottomY", 0)
 	end
 
-	-- Met à jour le style brillant Candidat A, la position (RightHudStack Mobile & PC) et la visibilité du bouton vert « Vague suivante (+10 % de pièces d’or) »
+	-- Maintien du nom interne `layoutCompactJuiceButton` pour les listeners existants
+	local function layoutCompactJuiceButton()
+		syncRightActionExclusive(ctx.GetState())
+	end
+
+	-- Met à jour le style brillant Candidat A et l'exclusivité du bouton vert « Vague suivante (+10 % de pièces d’or) »
 	local function updateNextWaveButtonLayoutAndVisibility(state: any)
-		local st = if typeof(state) == "table" then state else ctx.GetState()
 		local cam = Workspace.CurrentCamera
 		local vpY = if cam and cam.ViewportSize.Y > 0 then cam.ViewportSize.Y else ScreenGui.AbsoluteSize.Y
-		local guiH = if ScreenGui.AbsoluteSize.Y > 0 then ScreenGui.AbsoluteSize.Y else vpY
 		local isCompact = vpY > 0 and vpY < 450
-		local shouldShow = computeShouldShowNextWave(st, isCompact)
-
-		local compassBottom = tonumber(ScreenGui:GetAttribute("MiniCompassBottomY")) or (if isCompact then 74 else 136)
 
 		ui.NextWaveButton.BackgroundColor3 = Color3.new(1, 1, 1)
 		ui.NextWaveButton.BackgroundTransparency = 0
@@ -3500,45 +3562,14 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 			nwFbStroke.Enabled = false
 		end
 		ui.NextWaveLabel.Text = "▶ Vague suivante\n(+10 % de pièces d'or)"
-
-		local topY: number
-		local btnHeight: number
 		if isCompact then
-			btnHeight = 44
 			ui.nextWaveTextConstraint.MinTextSize = 10
 			ui.nextWaveTextConstraint.MaxTextSize = 13
-
-			local isPreviewVisible, isPreviewExpanded = getWavePreviewCompactState(ScreenGui)
-			if not (isPreviewVisible and isPreviewExpanded) and guiH >= 310 then
-				-- Dans RightHudStack (`LayoutOrder = 5`, 188×44, zéro chevauchement avec Météo/Capsule/Juice)
-				ui.NextWaveButton.Parent = ui.RightHudStack
-				ui.NextWaveButton.LayoutOrder = 5
-				ui.NextWaveButton.Size = UDim2.fromOffset(188, btnHeight)
-				topY = 0
-			else
-				-- Couloir haut-centre sûr si WavePreviewCard est dépliée manuellement
-				ui.NextWaveButton.Parent = ScreenGui
-				ui.NextWaveButton.AnchorPoint = Vector2.new(0.5, 0)
-				ui.NextWaveButton.Size = UDim2.fromOffset(210, btnHeight)
-				topY = compassBottom + 6
-				ui.NextWaveButton.Position = UDim2.new(0.48, 0, 0, topY)
-			end
 		else
-			btnHeight = 54
 			ui.nextWaveTextConstraint.MinTextSize = 11
 			ui.nextWaveTextConstraint.MaxTextSize = 15
-			-- Sur PC aussi : dans RightHudStack (`LayoutOrder = 5`, 238×54) sous WavePreviewCard
-			ui.NextWaveButton.Parent = ui.RightHudStack
-			ui.NextWaveButton.LayoutOrder = 5
-			ui.NextWaveButton.Size = UDim2.fromOffset(238, btnHeight)
-			topY = 0
 		end
-
-		ui.NextWaveButton.Visible = shouldShow
-		ScreenGui:SetAttribute(
-			"NextWaveButtonBottomY",
-			if shouldShow and ui.NextWaveButton.Parent == ScreenGui then (topY + btnHeight) else 0
-		)
+		syncRightActionExclusive(state)
 	end
 
 	-- Envoie `SetMenuOpen` en respectant la cadence serveur (>= 0.065 s) sans jamais perdre une transition même frame
@@ -3861,34 +3892,25 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 			)
 		end
 
-		-- Bouton Déplacer : masqué sur mobile compact sauf si le mode déplacement est activé
+		-- Bouton Déplacer : masqué sur mobile ET PC tant que le mode déplacement n'est pas activé
 		local freeMoves = math.max(0, math.floor(tonumber(state.freeMovesRemaining) or 0))
 		lastFreeMovesRemaining = freeMoves
-		local canShowMoveBtn = not isWaveActive
-			and not isGameOver
-			and (freeMoves > 0)
-			and (currentTutorialStage >= 4)
-			and (not isCompactTop or isMoveModeActive)
+		local canShowMoveBtn = not isWaveActive and not isGameOver and (freeMoves > 0) and isMoveModeActive
 		ui.MovePlantButton.Visible = canShowMoveBtn
 		if canShowMoveBtn then
 			refreshMovePlantButtonStyle()
 		end
 
-		-- Pilule Coup de Jus 0–100 % (`JuiceBoostBtn`) : masquée sur mobile compact hors vague à 0 %
+		-- Pilule Coup de Jus 0–100 % : pilotée exclusivement par syncRightActionExclusive (visible en vague uniquement)
 		local juiceVal = math.clamp(tonumber(state.juiceGauge) or 0, 0, 100)
 		lastJuiceGauge = juiceVal
 		lastJuiceWaveActive = isWaveActive and not isGameOver
 		if not lastJuiceWaveActive or juiceVal < 100 then
 			isJuiceAimActive = false
 		end
-		ui.JuiceBoostBtn.Visible = if isCompactTop
-			then ((lastJuiceWaveActive or juiceVal > 0) and (currentTutorialStage >= 4 or juiceVal > 0))
-			else ((currentTutorialStage >= 4) or (juiceVal > 0))
-		if ui.JuiceBoostBtn.Visible then
-			refreshJuiceBoostButtonStyle()
-		end
+		refreshJuiceBoostButtonStyle()
 
-		-- Cooldowns Hotbar + Carte d'objectif permanente + Bouton Vague suivante (+10 %)
+		-- Cooldowns Hotbar + Carte d'objectif permanente + Bouton d'action unique à droite
 		ingestSeedCooldowns(state)
 		refreshMiniCompassText(state)
 		syncMenuOpenAndNextWave()
@@ -3916,52 +3938,7 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 			)
 		end
 
-		-- Bouton StartWave (`▶ Vague X` / `⚔️ Vague X` / `↻ Rejouer` Candidat A unifié Mobile ET PC)
-		local targetWaveVariant: "Green" | "Muted" | "Danger"
-		if isGameOver then
-			ui.StartWaveLabel.Text = "↻ Rejouer"
-			ui.StartWaveLabel.TextColor3 = Color3.new(1, 1, 1)
-			ui.StartWaveOutline.Enabled = true
-			ui.startWaveIcon.Visible = false
-			ui.StartWaveButton.Active = true
-			targetWaveVariant = "Danger"
-		elseif isWaveActive then
-			ui.StartWaveLabel.Text = string.format("⚔️ Vague %d", math.max(1, wave))
-			ui.StartWaveLabel.TextColor3 = Color3.new(1, 1, 1)
-			ui.StartWaveOutline.Enabled = true
-			ui.startWaveIcon.Visible = false
-			ui.StartWaveButton.Active = false
-			targetWaveVariant = "Muted"
-		else
-			ui.StartWaveLabel.Text = string.format("▶ Vague %d", wave + 1)
-			ui.StartWaveLabel.TextColor3 = Color3.new(1, 1, 1)
-			ui.StartWaveOutline.Enabled = true
-			ui.startWaveIcon.Visible = false
-			ui.StartWaveButton.Active = true
-			targetWaveVariant = "Green"
-		end
-		ui.StartWaveButton.BackgroundColor3 = Color3.new(1, 1, 1)
-		ui.StartWaveButton.BackgroundTransparency = 0
-		local swSkinBg = ui.StartWaveButton:FindFirstChild("__UISkinBg")
-		if swSkinBg and swSkinBg:IsA("GuiObject") then
-			swSkinBg.Visible = false
-		end
-		local swFbStroke = ui.StartWaveButton:FindFirstChild("__UISkinFallbackStroke")
-		if swFbStroke and swFbStroke:IsA("UIStroke") then
-			swFbStroke.Enabled = false
-		end
-		ui.startWaveCompactGradient.Enabled = true
-		ui.startWaveCompactStroke.Enabled = true
-		if targetWaveVariant == "Green" then
-			ui.startWaveCompactGradient.Color =
-				ColorSequence.new(Color3.fromRGB(95, 232, 104), Color3.fromRGB(42, 164, 54))
-		elseif targetWaveVariant == "Danger" then
-			ui.startWaveCompactGradient.Color =
-				ColorSequence.new(Color3.fromRGB(235, 82, 82), Color3.fromRGB(168, 36, 44))
-		else
-			ui.startWaveCompactGradient.Color =
-				ColorSequence.new(Color3.fromRGB(64, 88, 114), Color3.fromRGB(36, 52, 72))
-		end
+		-- Bouton d'action unique (StartWaveButton / NextWaveButton / JuiceBoostBtn) déjà synchronisé dans syncRightActionExclusive
 
 		-- Ligne Auto-Vague dans `MenuDrawer` (`Gold` quand actif, `Slate` disponible, `Muted` verrouillé)
 		local bestWave = tonumber(state.bestWave) or 0
@@ -4006,17 +3983,12 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 			ui.RetentionButton.Visible = true
 			ui.MenuButton.Visible = true
 		end
+		-- Synchronisation MovePlant & bouton d'action unique à droite
 		if normalized <= 3 then
 			ui.MovePlantButton.Visible = false
-			ui.JuiceBoostBtn.Visible = lastJuiceGauge > 0
 		else
 			local st = ctx.GetState()
 			if typeof(st) == "table" then
-				local camTut = Workspace.CurrentCamera
-				local vpYTut = if camTut and camTut.ViewportSize.Y > 0
-					then camTut.ViewportSize.Y
-					else ScreenGui.AbsoluteSize.Y
-				local isCompactTut = vpYTut > 0 and vpYTut < 450
 				local isWaveActive = (st.waveActive == true) or (st.inWave == true)
 				local hp = math.max(0, math.floor(tonumber(st.houseHp) or 5))
 				local isGameOver = (st.gameOver == true) or (hp <= 0)
@@ -4024,21 +3996,17 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 				ui.MovePlantButton.Visible = not isWaveActive
 					and not isGameOver
 					and (freeMoves > 0)
-					and (not isCompactTut or isMoveModeActive)
+					and isMoveModeActive
 				if ui.MovePlantButton.Visible then
 					refreshMovePlantButtonStyle()
 				end
-				ui.JuiceBoostBtn.Visible = if isCompactTut then (lastJuiceWaveActive or lastJuiceGauge > 0) else true
-				if ui.JuiceBoostBtn.Visible then
-					refreshJuiceBoostButtonStyle()
-				end
-				layoutCompactJuiceButton()
 			end
 		end
+		syncRightActionExclusive(ctx.GetState())
 		updateMiniCompassVisibility()
 	end
 
-	-- Mise à l'échelle responsive mobile-first (`MiniCompass` conservée à 1.0 pour une lisibilité Candidat A maximale)
+	-- Mise à l'échelle responsive mobile-first : exclut MiniCompass & RightHudStack pour garder >= 44 px effectifs
 	local responsiveScales: { UIScale } = {}
 	for _, hudPart in ipairs({
 		ui.TopBar,
@@ -4201,7 +4169,6 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		if vpX <= 0 then
 			vpX = 1920
 		end
-		local guiW = if ScreenGui.AbsoluteSize.X > 0 then ScreenGui.AbsoluteSize.X else vpX
 		local isCompact = vpY < 450
 		local scale = if isCompact then 0.68 elseif vpY < 640 then 0.86 elseif vpY >= 900 then 1.12 else 1
 		currentHudScale = scale
@@ -4231,79 +4198,69 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		local organIcon = ui.OrganPartsBadge:FindFirstChild("BadgeIcon", true)
 
 		if isCompact then
-			-- Style Candidat A / Pet Sim 99 pur : icônes vibrantes + chiffres blancs/or géants contourés `2.8 px`, 0 boîte grise
+			-- ARCHITECTURE 3 ZONES PET SIM 99 — MOBILE `800×360`
 			ui.topBarLeafLeft.Visible = false
 			ui.topBarLeafRight.Visible = false
 			ui.hotbarLeafLeft.Visible = false
 			ui.hotbarLeafRight.Visible = false
-			ui.RightHudStack.Visible = true
-			ui.RightHudStack.AnchorPoint = Vector2.new(1, 0)
-			ui.RightHudStack.Position = UDim2.new(1, -10, 0, 48)
-			ui.TopBar.Size = UDim2.fromOffset(0, 46)
-			ui.topBarPadding.PaddingTop = UDim.new(0, 4)
-			ui.topBarPadding.PaddingBottom = UDim.new(0, 4)
-			ui.topBarPadding.PaddingLeft = UDim.new(0, 4)
-			ui.topBarPadding.PaddingRight = UDim.new(0, 4)
-			ui.topBarLayout.Padding = UDim.new(0, 24)
+
+			-- ZONE 1 GAUCHE : 3 boutons (Labo/Shop/Bonus) à X=8 + 3 compteurs nus empilés verticalement à X=58
+			local topLeftSafeY = math.max(54, topInset + 4)
+			ui.leftNavLayout.Padding = UDim.new(0, 6)
+			ui.LeftNavColumn.AnchorPoint = Vector2.new(0, 0)
+			ui.LeftNavColumn.Position = UDim2.fromOffset(8, topLeftSafeY)
+			ui.LeftActionColumn.Visible = false
+			ui.MovePlantButton.Parent = ui.LeftActionColumn
+			ui.MovePlantButton.Size = UDim2.fromOffset(56, 44)
+
+			ui.TopBar.AnchorPoint = Vector2.new(0, 0)
+			ui.TopBar.AutomaticSize = Enum.AutomaticSize.XY
+			ui.TopBar.Size = UDim2.fromOffset(0, 0)
+			ui.TopBar.Position = UDim2.fromOffset(58, topLeftSafeY + 2)
+			ui.topBarPadding.PaddingTop = UDim.new(0, 0)
+			ui.topBarPadding.PaddingBottom = UDim.new(0, 0)
+			ui.topBarPadding.PaddingLeft = UDim.new(0, 0)
+			ui.topBarPadding.PaddingRight = UDim.new(0, 0)
+			ui.topBarLayout.Padding = UDim.new(0, 4)
 			if cashIcon and cashIcon:IsA("GuiObject") then
-				cashIcon.Size = UDim2.fromOffset(26, 26)
+				cashIcon.Size = UDim2.fromOffset(22, 22)
 			end
 			if organIcon and organIcon:IsA("GuiObject") then
-				organIcon.Size = UDim2.fromOffset(24, 24)
+				organIcon.Size = UDim2.fromOffset(22, 22)
 			end
-			ui.cashBadgeConstraint.MinSize = Vector2.new(64, 34)
-			ui.CashBadge.Size = UDim2.fromOffset(0, 34)
-			ui.CashLabel.TextSize = 21
+			ui.cashBadgeConstraint.MinSize = Vector2.new(54, 24)
+			ui.CashBadge.Size = UDim2.fromOffset(0, 24)
+			ui.CashLabel.TextSize = 20
 			ui.CashOutline.Color = Color3.fromRGB(9, 14, 20)
-			ui.CashOutline.Thickness = 3.0
+			ui.CashOutline.Thickness = 2.8
 			ui.CashOutline.Transparency = 0
-			ui.organBadgeConstraint.MinSize = Vector2.new(54, 34)
-			ui.OrganPartsBadge.Size = UDim2.fromOffset(0, 34)
-			ui.OrganPartsLabel.TextSize = 21
+			ui.organBadgeConstraint.MinSize = Vector2.new(44, 24)
+			ui.OrganPartsBadge.Size = UDim2.fromOffset(0, 24)
+			ui.OrganPartsLabel.TextSize = 20
 			ui.OrganPartsOutline.Color = Color3.fromRGB(9, 14, 20)
-			ui.OrganPartsOutline.Thickness = 3.0
+			ui.OrganPartsOutline.Thickness = 2.8
 			ui.OrganPartsOutline.Transparency = 0
-			ui.HpBadge.Size = UDim2.fromOffset(72, 34)
+			ui.HpBadge.Size = UDim2.fromOffset(82, 24)
 			ui.hpHeartIcon.Visible = true
-			ui.hpHeartIcon.Size = UDim2.fromOffset(24, 24)
-			ui.hpHeartIcon.Position = UDim2.new(0, 2, 0.5, 0)
-			ui.HpLabel.Position = UDim2.fromOffset(29, 0)
-			ui.HpLabel.Size = UDim2.new(1, -30, 1, 0)
+			ui.hpHeartIcon.Size = UDim2.fromOffset(22, 22)
+			ui.hpHeartIcon.Position = UDim2.fromScale(0, 0.5)
+			ui.HpLabel.Position = UDim2.fromOffset(28, 0)
+			ui.HpLabel.Size = UDim2.new(1, -28, 1, 0)
 			ui.HpLabel.TextXAlignment = Enum.TextXAlignment.Left
 			ui.HpLabel.TextSize = 20
 			ui.HpOutline.Color = Color3.fromRGB(9, 14, 20)
-			ui.HpOutline.Thickness = 3.0
+			ui.HpOutline.Thickness = 2.8
 			ui.HpOutline.Transparency = 0
-			ui.StartWaveButton.AutomaticSize = Enum.AutomaticSize.None
-			ui.StartWaveButton.Size = UDim2.fromOffset(106, 34)
-			ui.startWaveConstraint.MinSize = Vector2.new(106, 34)
-			ui.startWaveConstraint.MaxSize = Vector2.new(106, 34)
-			ui.startWaveContent.AutomaticSize = Enum.AutomaticSize.None
-			ui.startWaveContent.Size = UDim2.fromScale(1, 1)
-			ui.startWavePadding.PaddingLeft = UDim.new(0, 8)
-			ui.startWavePadding.PaddingRight = UDim.new(0, 8)
-			ui.StartWaveLabel.AutomaticSize = Enum.AutomaticSize.None
-			ui.StartWaveLabel.Size = UDim2.fromScale(1, 1)
-			ui.StartWaveLabel.TextScaled = true
-			ui.StartWaveLabel.TextSize = 14
-			ui.StartWaveTextConstraint.MinTextSize = 11
-			ui.StartWaveTextConstraint.MaxTextSize = 14
-			ui.startWaveIcon.Visible = false
 
-			local clearLeft = 185
-			local menuLeft = math.max(clearLeft + 240, guiW - 10 - math.round(50 * scale) - 6)
-			local topCenterX = math.round((clearLeft + menuLeft) * 0.5)
-			ui.TopBar.Position = UDim2.fromOffset(topCenterX, 4)
-
+			-- ZONE 2 HAUT-CENTRE : UNIQUEMENT l'Objectif tout en haut (`Y = 6..38`), zéro WaveBadge
 			ui.WaveBadge.Visible = false
-			-- Carte objectif MiniCompass 296×34 Candidat A (`Y = 40..74`)
-			local compassTopY = 40
+			local compassTopY = 6
 			ui.MiniCompass.Position = UDim2.new(0.5, 0, 0, compassTopY)
-			ui.MiniCompass.Size = UDim2.fromOffset(296, 34)
-			ui.miniCompassConstraint.MinSize = Vector2.new(270, 34)
+			ui.MiniCompass.Size = UDim2.fromOffset(296, 32)
+			ui.miniCompassConstraint.MinSize = Vector2.new(270, 32)
 			ui.miniCompassConstraint.MaxSize = Vector2.new(316, 34)
-			ui.miniCompassPadding.PaddingTop = UDim.new(0, 5)
-			ui.miniCompassPadding.PaddingBottom = UDim.new(0, 6)
+			ui.miniCompassPadding.PaddingTop = UDim.new(0, 4)
+			ui.miniCompassPadding.PaddingBottom = UDim.new(0, 5)
 			ui.miniCompassPadding.PaddingLeft = UDim.new(0, 10)
 			ui.miniCompassPadding.PaddingRight = UDim.new(0, 10)
 			ui.miniCompassColLayout.Padding = UDim.new(0, 3)
@@ -4314,89 +4271,88 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 			ui.miniCompassLblTextConstraint.MaxTextSize = 13
 			ui.MiniCompassRewardBadge.Size = UDim2.fromOffset(0, 17)
 			ui.MiniCompassRewardLabel.TextSize = 12
-			ScreenGui:SetAttribute("MiniCompassBottomY", compassTopY + 34)
+			ScreenGui:SetAttribute("MiniCompassBottomY", compassTopY + 32)
 
+			-- ZONE 3 DROITE : ☰ Menu en haut + 1 seul bouton d'action au milieu-droit (au-dessus du bouton Saut)
 			ui.MenuButton.Position = UDim2.new(1, -10, 0, 6)
 			ui.MenuDrawer.Position = UDim2.new(1, -10, 0, 44)
-
-			-- Colonnes gauche sous la barre CoreGui
-			local topLeftSafeY = math.max(58, topInset + 4)
-			ui.leftNavLayout.Padding = UDim.new(0, 6)
-			ui.LeftNavColumn.AnchorPoint = Vector2.new(0, 0)
-			ui.LeftNavColumn.Position = UDim2.fromOffset(8, topLeftSafeY)
-			ui.LeftActionColumn.Visible = true
-			ui.LeftActionColumn.Position = UDim2.fromOffset(60, topLeftSafeY)
-			ui.MovePlantButton.Parent = ui.LeftActionColumn
-			ui.MovePlantButton.Size = UDim2.fromOffset(56, 44)
-			layoutCompactJuiceButton()
+			ui.RightHudStack.Visible = true
+			ui.RightHudStack.AnchorPoint = Vector2.new(1, 0.5)
+			ui.RightHudStack.Position = UDim2.new(1, -10, 0.44, 0)
+			ui.StartWaveLabel.AutomaticSize = Enum.AutomaticSize.None
+			ui.StartWaveLabel.Size = UDim2.fromScale(1, 1)
+			ui.StartWaveLabel.TextScaled = true
+			ui.StartWaveLabel.TextSize = 14
+			ui.StartWaveTextConstraint.MinTextSize = 11
+			ui.StartWaveTextConstraint.MaxTextSize = 15
+			ui.startWaveContent.AutomaticSize = Enum.AutomaticSize.None
+			ui.startWaveContent.Size = UDim2.fromScale(1, 1)
+			ui.startWavePadding.PaddingLeft = UDim.new(0, 10)
+			ui.startWavePadding.PaddingRight = UDim.new(0, 10)
+			ui.startWaveIcon.Visible = false
+			syncRightActionExclusive(ctx.GetState())
 		else
-			-- Desktop PC : 100 % unifié sur style flottant Candidat A / Pet Sim 99 + RightHudStack à droite-milieu
+			-- ARCHITECTURE 3 ZONES PET SIM 99 — PC `1920×1080` (même organisation épurée)
 			ui.topBarLeafLeft.Visible = false
 			ui.topBarLeafRight.Visible = false
 			ui.hotbarLeafLeft.Visible = false
 			ui.hotbarLeafRight.Visible = false
-			ui.RightHudStack.Visible = true
-			ui.RightHudStack.AnchorPoint = Vector2.new(1, 0.5)
-			ui.RightHudStack.Position = UDim2.new(1, -18, 0.56, 0)
-			ui.TopBar.Size = UDim2.fromOffset(0, 48)
-			ui.TopBar.Position = UDim2.new(0.5, 0, 0, 8)
-			ui.topBarPadding.PaddingTop = UDim.new(0, 4)
-			ui.topBarPadding.PaddingBottom = UDim.new(0, 4)
-			ui.topBarPadding.PaddingLeft = UDim.new(0, 6)
-			ui.topBarPadding.PaddingRight = UDim.new(0, 6)
-			ui.topBarLayout.Padding = UDim.new(0, 20)
+
+			-- ZONE 1 GAUCHE : 3 compteurs nus en haut-gauche + 3 boutons Labo/Shop/Bonus dessous
+			local pcLeftTopY = math.max(72, topInset + 14)
+			ui.TopBar.AnchorPoint = Vector2.new(0, 0)
+			ui.TopBar.AutomaticSize = Enum.AutomaticSize.XY
+			ui.TopBar.Size = UDim2.fromOffset(0, 0)
+			ui.TopBar.Position = UDim2.fromOffset(18, pcLeftTopY)
+			ui.topBarPadding.PaddingTop = UDim.new(0, 0)
+			ui.topBarPadding.PaddingBottom = UDim.new(0, 0)
+			ui.topBarPadding.PaddingLeft = UDim.new(0, 0)
+			ui.topBarPadding.PaddingRight = UDim.new(0, 0)
+			ui.topBarLayout.Padding = UDim.new(0, 6)
 			if cashIcon and cashIcon:IsA("GuiObject") then
 				cashIcon.Size = UDim2.fromOffset(26, 26)
 			end
 			if organIcon and organIcon:IsA("GuiObject") then
-				organIcon.Size = UDim2.fromOffset(24, 24)
+				organIcon.Size = UDim2.fromOffset(26, 26)
 			end
-			ui.cashBadgeConstraint.MinSize = Vector2.new(72, 38)
-			ui.CashBadge.Size = UDim2.fromOffset(0, 38)
-			ui.CashLabel.TextSize = 23
+			ui.cashBadgeConstraint.MinSize = Vector2.new(72, 30)
+			ui.CashBadge.Size = UDim2.fromOffset(0, 30)
+			ui.CashLabel.TextSize = 22
 			ui.CashOutline.Color = Color3.fromRGB(9, 14, 20)
 			ui.CashOutline.Thickness = 3.0
 			ui.CashOutline.Transparency = 0
-			ui.organBadgeConstraint.MinSize = Vector2.new(58, 38)
-			ui.OrganPartsBadge.Size = UDim2.fromOffset(0, 38)
+			ui.organBadgeConstraint.MinSize = Vector2.new(58, 30)
+			ui.OrganPartsBadge.Size = UDim2.fromOffset(0, 30)
 			ui.OrganPartsLabel.TextSize = 22
 			ui.OrganPartsOutline.Color = Color3.fromRGB(9, 14, 20)
 			ui.OrganPartsOutline.Thickness = 3.0
 			ui.OrganPartsOutline.Transparency = 0
-			ui.HpBadge.Size = UDim2.fromOffset(82, 38)
+			ui.HpBadge.Size = UDim2.fromOffset(96, 30)
 			ui.hpHeartIcon.Visible = true
-			ui.hpHeartIcon.Size = UDim2.fromOffset(24, 24)
-			ui.hpHeartIcon.Position = UDim2.new(0, 2, 0.5, 0)
-			ui.HpLabel.Position = UDim2.fromOffset(29, 0)
-			ui.HpLabel.Size = UDim2.new(1, -30, 1, 0)
+			ui.hpHeartIcon.Size = UDim2.fromOffset(26, 26)
+			ui.hpHeartIcon.Position = UDim2.fromScale(0, 0.5)
+			ui.HpLabel.Position = UDim2.fromOffset(32, 0)
+			ui.HpLabel.Size = UDim2.new(1, -32, 1, 0)
 			ui.HpLabel.TextXAlignment = Enum.TextXAlignment.Left
 			ui.HpLabel.TextSize = 22
 			ui.HpOutline.Color = Color3.fromRGB(9, 14, 20)
 			ui.HpOutline.Thickness = 3.0
 			ui.HpOutline.Transparency = 0
-			ui.StartWaveButton.AutomaticSize = Enum.AutomaticSize.None
-			ui.StartWaveButton.Size = UDim2.fromOffset(146, 40)
-			ui.startWaveConstraint.MinSize = Vector2.new(146, 40)
-			ui.startWaveConstraint.MaxSize = Vector2.new(146, 40)
-			ui.startWaveContent.AutomaticSize = Enum.AutomaticSize.None
-			ui.startWaveContent.Size = UDim2.fromScale(1, 1)
-			ui.startWavePadding.PaddingLeft = UDim.new(0, 10)
-			ui.startWavePadding.PaddingRight = UDim.new(0, 10)
-			ui.StartWaveLabel.AutomaticSize = Enum.AutomaticSize.None
-			ui.StartWaveLabel.Size = UDim2.fromScale(1, 1)
-			ui.StartWaveLabel.TextScaled = true
-			ui.StartWaveLabel.TextSize = 15
-			ui.StartWaveTextConstraint.MinTextSize = 12
-			ui.StartWaveTextConstraint.MaxTextSize = 15
-			ui.startWaveIcon.Visible = false
 
-			ui.WaveBadge.Visible = true
-			ui.WaveBadge.Position = UDim2.new(0.5, 0, 0, 62)
-			local compassTopY = 94
+			ui.leftNavLayout.Padding = UDim.new(0, 10)
+			ui.LeftNavColumn.AnchorPoint = Vector2.new(0, 0)
+			ui.LeftNavColumn.Position = UDim2.fromOffset(18, pcLeftTopY + 126)
+			ui.LeftActionColumn.Visible = false
+			ui.MovePlantButton.Parent = ui.LeftNavColumn
+			ui.MovePlantButton.Size = UDim2.fromOffset(138, 38)
+
+			-- ZONE 2 HAUT-CENTRE : UNIQUEMENT l'Objectif tout en haut (`Y = 10..52`), zéro WaveBadge
+			ui.WaveBadge.Visible = false
+			local compassTopY = 10
 			ui.MiniCompass.Position = UDim2.new(0.5, 0, 0, compassTopY)
-			ui.MiniCompass.Size = UDim2.fromOffset(390, 42)
+			ui.MiniCompass.Size = UDim2.fromOffset(396, 42)
 			ui.miniCompassConstraint.MinSize = Vector2.new(340, 42)
-			ui.miniCompassConstraint.MaxSize = Vector2.new(420, 44)
+			ui.miniCompassConstraint.MaxSize = Vector2.new(430, 44)
 			ui.miniCompassPadding.PaddingTop = UDim.new(0, 5)
 			ui.miniCompassPadding.PaddingBottom = UDim.new(0, 6)
 			ui.miniCompassPadding.PaddingLeft = UDim.new(0, 12)
@@ -4411,16 +4367,24 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 			ui.MiniCompassRewardLabel.TextSize = 13
 			ScreenGui:SetAttribute("MiniCompassBottomY", compassTopY + 42)
 
-			ui.MenuButton.Position = UDim2.new(1, -12, 0, 8)
-			ui.MenuDrawer.Position = UDim2.new(1, -12, 0, 8 + math.round(56 * scale))
-
-			ui.leftNavLayout.Padding = UDim.new(0, 10)
-			ui.LeftNavColumn.AnchorPoint = Vector2.new(0, 0.5)
-			ui.LeftNavColumn.Position = UDim2.new(0, 14, 0.44, 0)
-			ui.LeftActionColumn.Visible = false
-			ui.MovePlantButton.Parent = ui.LeftNavColumn
-			ui.MovePlantButton.Size = UDim2.fromOffset(138, 38)
-			layoutCompactJuiceButton()
+			-- ZONE 3 DROITE : ☰ Menu en haut + 1 seul bouton d'action centré verticalement à droite
+			ui.MenuButton.Position = UDim2.new(1, -14, 0, 10)
+			ui.MenuDrawer.Position = UDim2.new(1, -14, 0, 10 + math.round(56 * scale))
+			ui.RightHudStack.Visible = true
+			ui.RightHudStack.AnchorPoint = Vector2.new(1, 0.5)
+			ui.RightHudStack.Position = UDim2.new(1, -18, 0.50, 0)
+			ui.StartWaveLabel.AutomaticSize = Enum.AutomaticSize.None
+			ui.StartWaveLabel.Size = UDim2.fromScale(1, 1)
+			ui.StartWaveLabel.TextScaled = true
+			ui.StartWaveLabel.TextSize = 16
+			ui.StartWaveTextConstraint.MinTextSize = 12
+			ui.StartWaveTextConstraint.MaxTextSize = 16
+			ui.startWaveContent.AutomaticSize = Enum.AutomaticSize.None
+			ui.startWaveContent.Size = UDim2.fromScale(1, 1)
+			ui.startWavePadding.PaddingLeft = UDim.new(0, 12)
+			ui.startWavePadding.PaddingRight = UDim.new(0, 12)
+			ui.startWaveIcon.Visible = false
+			syncRightActionExclusive(ctx.GetState())
 		end
 		refreshMovePlantButtonStyle()
 		refreshJuiceBoostButtonStyle()
@@ -4428,7 +4392,6 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		if typeof(stNow) == "table" then
 			local hpVal = math.max(0, math.floor(tonumber(stNow.houseHp) or 5))
 			local maxHpVal = math.max(1, math.floor(tonumber(stNow.maxHouseHp) or 5))
-			local wVal = math.max(0, math.floor(tonumber(stNow.wave or stNow.currentWave) or 0))
 			local wActive = (stNow.waveActive == true) or (stNow.inWave == true)
 			local gOver = (stNow.gameOver == true) or (hpVal <= 0)
 			local freeMv = math.max(0, math.floor(tonumber(stNow.freeMovesRemaining) or 0))
@@ -4436,49 +4399,8 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 			lastJuiceGauge = jVal
 			lastJuiceWaveActive = wActive and not gOver
 			lastFreeMovesRemaining = freeMv
-			ui.MovePlantButton.Visible = not wActive
-				and not gOver
-				and (freeMv > 0)
-				and (currentTutorialStage >= 4)
-				and (not isCompact or isMoveModeActive)
-			ui.JuiceBoostBtn.Visible = if isCompact
-				then ((lastJuiceWaveActive or jVal > 0) and (currentTutorialStage >= 4 or jVal > 0))
-				else ((currentTutorialStage >= 4) or (jVal > 0))
+			ui.MovePlantButton.Visible = not wActive and not gOver and (freeMv > 0) and isMoveModeActive
 			ui.HpLabel.Text = string.format("%d/%d", hpVal, maxHpVal)
-			ui.StartWaveButton.BackgroundColor3 = Color3.new(1, 1, 1)
-			ui.StartWaveButton.BackgroundTransparency = 0
-			ui.startWaveCompactGradient.Enabled = true
-			ui.startWaveCompactStroke.Enabled = true
-			local swSkinBg = ui.StartWaveButton:FindFirstChild("__UISkinBg")
-			if swSkinBg and swSkinBg:IsA("GuiObject") then
-				swSkinBg.Visible = false
-			end
-			local swFbStroke = ui.StartWaveButton:FindFirstChild("__UISkinFallbackStroke")
-			if swFbStroke and swFbStroke:IsA("UIStroke") then
-				swFbStroke.Enabled = false
-			end
-			if gOver then
-				ui.StartWaveLabel.Text = "↻ Rejouer"
-				ui.StartWaveLabel.TextColor3 = Color3.new(1, 1, 1)
-				ui.StartWaveOutline.Enabled = true
-				ui.startWaveIcon.Visible = false
-				ui.startWaveCompactGradient.Color =
-					ColorSequence.new(Color3.fromRGB(235, 82, 82), Color3.fromRGB(168, 36, 44))
-			elseif wActive then
-				ui.StartWaveLabel.Text = string.format("⚔️ Vague %d", math.max(1, wVal))
-				ui.StartWaveLabel.TextColor3 = Color3.new(1, 1, 1)
-				ui.StartWaveOutline.Enabled = true
-				ui.startWaveIcon.Visible = false
-				ui.startWaveCompactGradient.Color =
-					ColorSequence.new(Color3.fromRGB(64, 88, 114), Color3.fromRGB(36, 52, 72))
-			else
-				ui.StartWaveLabel.Text = string.format("▶ Vague %d", wVal + 1)
-				ui.StartWaveLabel.TextColor3 = Color3.new(1, 1, 1)
-				ui.StartWaveOutline.Enabled = true
-				ui.startWaveIcon.Visible = false
-				ui.startWaveCompactGradient.Color =
-					ColorSequence.new(Color3.fromRGB(95, 232, 104), Color3.fromRGB(42, 164, 54))
-			end
 			refreshMiniCompassText(stNow)
 			refreshSeedInfoCard(stNow)
 		end

@@ -318,6 +318,7 @@ local function isAnyModalOpen(): boolean
 		or (retentionUI ~= nil and retentionUI.Panel.Visible)
 		or (leaderboardUI ~= nil and leaderboardUI.Panel.Visible)
 		or (settingsUI ~= nil and settingsUI.Panel.Visible)
+		or (wavePreviewUI ~= nil and wavePreviewUI.IsOpen and wavePreviewUI.IsOpen())
 		or (bossUI ~= nil and bossUI.IsChestOpen and bossUI.IsChestOpen())
 		or (gameOverUI ~= nil and gameOverUI.IsOpen and gameOverUI.IsOpen())
 		or (plotInteraction ~= nil and plotInteraction.IsConfirmOpen and plotInteraction.IsConfirmOpen())
@@ -490,6 +491,19 @@ hud = HudLayoutController.Init({
 		OnToggleCodex = toggleCodexPanel,
 		OnToggleLeaderboard = toggleLeaderboardPanel,
 		OnToggleSettings = toggleSettingsPanel,
+		OnToggleWavePreview = function()
+			if wavePreviewUI and wavePreviewUI.Toggle then
+				if not (wavePreviewUI.IsOpen and wavePreviewUI.IsOpen()) then
+					if setPanelOpen then
+						setPanelOpen(nil)
+					end
+					wavePreviewUI.Open()
+				else
+					wavePreviewUI.Close()
+				end
+				hud.RefreshSeedInfoCard(currentState)
+			end
+		end,
 		OnToggleMoveMode = function()
 			if plotInteraction and plotInteraction.ToggleMoveMode then
 				plotInteraction.ToggleMoveMode()
@@ -890,6 +904,9 @@ setPanelOpen = function(
 	end
 	if plotInteraction and plotInteraction.CloseConfirm then
 		plotInteraction.CloseConfirm()
+	end
+	if wavePreviewUI and wavePreviewUI.Close then
+		wavePreviewUI.Close()
 	end
 	if panelName ~= nil and plotInteraction and plotInteraction.SetMoveMode then
 		plotInteraction.SetMoveMode(false)
