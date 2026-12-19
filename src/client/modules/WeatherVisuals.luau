@@ -510,7 +510,7 @@ function WeatherVisuals.Init(ctx: WeatherVisualsContext)
 		titleLbl.Size = UDim2.new(1, 0, 0, 18)
 		titleLbl.Font = Enum.Font.GothamBlack
 		titleLbl.TextSize = 12
-		titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+		titleLbl.TextXAlignment = Enum.TextXAlignment.Right
 		titleLbl.TextTruncate = Enum.TextTruncate.None
 		titleLbl.TextColor3 = COLORS.TextPrimary
 		titleLbl.Text = ""
@@ -524,9 +524,9 @@ function WeatherVisuals.Init(ctx: WeatherVisualsContext)
 
 		local titleStroke = Instance.new("UIStroke")
 		titleStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-		titleStroke.Color = Color3.fromRGB(13, 22, 34)
-		titleStroke.Thickness = 1.8
-		titleStroke.Transparency = 0.06
+		titleStroke.Color = Color3.fromRGB(9, 14, 20)
+		titleStroke.Thickness = 2.4
+		titleStroke.Transparency = 0
 		titleStroke.Parent = titleLbl
 
 		local descLbl = Instance.new("TextLabel")
@@ -561,7 +561,7 @@ function WeatherVisuals.Init(ctx: WeatherVisualsContext)
 	local GlobalWeatherBadge, GlobalWeatherLabel, GlobalWeatherDesc, GlobalWeatherConstraint, GlobalTextConstraint, GlobalCardLayout, GlobalBadgeStroke, GlobalCardGradient, GlobalCardPadding =
 		createWeatherCard("GlobalWeatherBadge", 2, COLORS.AccentPurple)
 
-	-- Micro-pilule météo unique en haut à droite (libérée par le déplacement de `☰ Menu` à côté de la barre des plantes)
+	-- Indicateur météo flottant transparent sous l'objectif en haut à droite (style Pet Simulator 99)
 	local function updateResponsiveWeatherHud()
 		local isCompact = isCompactWeatherViewport()
 
@@ -576,17 +576,13 @@ function WeatherVisuals.Init(ctx: WeatherVisualsContext)
 		LocalWeatherDesc.Visible = false
 		GlobalWeatherDesc.Visible = false
 
-		-- Style Candidat A unifié : dégradé ardoise `#2B4158 -> #152231`, bordure acier `#A9BDC4`
-		LocalWeatherBadge.BackgroundColor3 = Color3.new(1, 1, 1)
-		LocalWeatherBadge.BackgroundTransparency = 0
-		LocalCardGradient.Enabled = true
-		LocalBadgeStroke.Color = Color3.fromRGB(169, 189, 196)
-		LocalBadgeStroke.Thickness = 1.6
-		GlobalWeatherBadge.BackgroundColor3 = Color3.new(1, 1, 1)
-		GlobalWeatherBadge.BackgroundTransparency = 0
-		GlobalCardGradient.Enabled = true
-		GlobalBadgeStroke.Color = Color3.fromRGB(169, 189, 196)
-		GlobalBadgeStroke.Thickness = 1.6
+		-- Style flottant transparent Pet Simulator 99 : zéro boîte sombre derrière la météo, texte net contouré
+		LocalWeatherBadge.BackgroundTransparency = 1
+		LocalCardGradient.Enabled = false
+		LocalBadgeStroke.Enabled = false
+		GlobalWeatherBadge.BackgroundTransparency = 1
+		GlobalCardGradient.Enabled = false
+		GlobalBadgeStroke.Enabled = false
 
 		local padV = if isCompact then 2 else 3
 		local padH = if isCompact then 8 else 10
@@ -628,7 +624,7 @@ function WeatherVisuals.Init(ctx: WeatherVisualsContext)
 		WeatherHudContainer.AutomaticSize = Enum.AutomaticSize.XY
 		WeatherHudContainer.AnchorPoint = Vector2.new(1, 0)
 		WeatherHudContainer.Size = UDim2.fromOffset(0, 0)
-		WeatherHudContainer.Position = if isCompact then UDim2.new(1, -10, 0, 8) else UDim2.new(1, -18, 0, 12)
+		WeatherHudContainer.Position = if isCompact then UDim2.new(1, -10, 0, 38) else UDim2.new(1, -18, 0, 54)
 
 		syncWeatherContainerVisibility()
 	end

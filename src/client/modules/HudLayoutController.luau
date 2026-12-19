@@ -524,10 +524,9 @@ local function applyLeftTileCandidatAChrome(
 	local stroke = btn:FindFirstChild("__CandidatATileStroke") :: UIStroke?
 	local icon = btn:FindFirstChild("ActionIcon")
 
-	-- Charte Candidat A unifiée sur Mobile ET PC : ardoise polie `#344F6C -> #162435` (#A9BDC4 2 px) ou or chaud `#544820 -> #2E2610` (#FFD859 2.2 px)
-	btn.Size = if isCompactMode then UDim2.fromOffset(65, 66) else UDim2.fromOffset(66, 68)
-	btn.BackgroundColor3 = Color3.new(1, 1, 1)
-	btn.BackgroundTransparency = 0.02
+	-- Style flottant transparent Pet Simulator 99 (Mobile ET PC : ZERO boîte grise derrière les icônes, hitbox tactile >= 44 px conservée)
+	btn.Size = if isCompactMode then UDim2.fromOffset(65, 66) else UDim2.fromOffset(68, 70)
+	btn.BackgroundTransparency = 1
 	local skinBg = btn:FindFirstChild("__UISkinBg")
 	if skinBg and skinBg:IsA("GuiObject") then
 		skinBg.Visible = false
@@ -536,62 +535,44 @@ local function applyLeftTileCandidatAChrome(
 	if fbStroke and fbStroke:IsA("UIStroke") then
 		fbStroke.Enabled = false
 	end
-	if not grad then
-		local g = Instance.new("UIGradient")
-		g.Name = "__CandidatATileGrad"
-		g.Rotation = 90
-		g.Parent = btn
-		grad = g
-	end
 	if grad then
-		grad.Enabled = true
-		grad.Color = if isGoldTile
-			then ColorSequence.new(Color3.fromRGB(84, 72, 32), Color3.fromRGB(46, 38, 16)) -- #544820 -> #2E2610
-			else ColorSequence.new(Color3.fromRGB(52, 79, 108), Color3.fromRGB(22, 36, 53)) -- #344F6C -> #162435
-	end
-	if not corner then
-		local c = Instance.new("UICorner")
-		c.Name = "__CandidatATileCorner"
-		c.CornerRadius = UDim.new(0, 10)
-		c.Parent = btn
-	end
-	if not stroke then
-		local s = Instance.new("UIStroke")
-		s.Name = "__CandidatATileStroke"
-		s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		s.Parent = btn
-		stroke = s
+		grad.Enabled = false
 	end
 	if stroke then
-		stroke.Enabled = true
-		stroke.Color = if isGoldTile then Color3.fromRGB(255, 216, 89) else Color3.fromRGB(169, 189, 196)
-		stroke.Thickness = if isGoldTile then 2.2 else 2.0
+		stroke.Enabled = false
 	end
 	if icon and icon:IsA("GuiObject") then
 		if isCompactMode then
-			icon.Size = UDim2.fromOffset(28, 28)
-			icon.Position = UDim2.new(0.5, 0, 0, if isLaboTile then 3 else 5)
+			if isLaboTile then
+				icon.Size = UDim2.fromOffset(36, 36)
+				icon.Position = UDim2.new(0.5, 0, 0, 2)
+			else
+				icon.Size = UDim2.fromOffset(40, 40)
+				icon.Position = UDim2.new(0.5, 0, 0, 4)
+			end
 		else
 			if isLaboTile then
-				icon.Size = UDim2.fromOffset(30, 30)
-				icon.Position = UDim2.new(0.5, 0, 0, 3)
+				icon.Size = UDim2.fromOffset(40, 40)
+				icon.Position = UDim2.new(0.5, 0, 0, 2)
 			else
-				icon.Size = UDim2.fromOffset(34, 34)
-				icon.Position = UDim2.new(0.5, 0, 0, 6)
+				icon.Size = UDim2.fromOffset(44, 44)
+				icon.Position = UDim2.new(0.5, 0, 0, 4)
 			end
 		end
 	end
 	if isLaboTile then
-		lbl.Position = UDim2.new(0.5, 0, 1, -14)
-		lbl.Size = UDim2.new(1, -6, 0, 14)
+		lbl.Position = UDim2.new(0.5, 0, 1, -13)
+		lbl.Size = UDim2.new(1, 10, 0, 16)
 	else
-		lbl.Position = UDim2.new(0.5, 0, 1, -5)
-		lbl.Size = UDim2.new(1, -6, 0, 15)
+		lbl.Position = UDim2.new(0.5, 0, 1, -3)
+		lbl.Size = UDim2.new(1, 10, 0, 17)
 	end
-	lbl.TextColor3 = Color3.new(1, 1, 1)
+	lbl.TextColor3 = if isGoldTile then Color3.fromRGB(255, 224, 92) else Color3.new(1, 1, 1)
 	outline.Enabled = true
-	outline.Thickness = 2.0
-	outline.Color = Color3.fromRGB(13, 22, 34)
+	outline.Thickness = 2.6
+	outline.Transparency = 0
+	outline.Color = Color3.fromRGB(9, 14, 20)
+	local _ = corner
 end
 
 local IGNORED_COMPASS_REASONS: { [string]: boolean } = {
@@ -1140,7 +1121,7 @@ local function buildTopAndCenterSection(
 	miniCompassLblTextConstraint.MinTextSize = 10
 	miniCompassLblTextConstraint.MaxTextSize = 14
 	miniCompassLblTextConstraint.Parent = MiniCompassLabel
-	addTextOutline(MiniCompassLabel, 1.8, GW2.InkOutline, 0.06)
+	local miniCompassLblOutline = addTextOutline(MiniCompassLabel, 2.4, Color3.fromRGB(9, 14, 20), 0)
 
 	-- Badge de récompense exacte ancré à droite (+250$) avec dégradé or brillant Candidat A
 	local MiniCompassRewardBadge = Instance.new("Frame")
@@ -1179,7 +1160,7 @@ local function buildTopAndCenterSection(
 	MiniCompassRewardLabel.Text = "+60$"
 	MiniCompassRewardLabel.ZIndex = 14
 	MiniCompassRewardLabel.Parent = MiniCompassRewardBadge
-	addTextOutline(MiniCompassRewardLabel, 1.6, Color3.fromRGB(58, 32, 0), 0.05)
+	local miniCompassRewardOutline = addTextOutline(MiniCompassRewardLabel, 2.4, Color3.fromRGB(9, 14, 20), 0)
 
 	-- Mini-barre de progression pleine largeur (6 px dans gouttière #0E1824)
 	local MiniCompassProgressFill = Instance.new("Frame")
@@ -1366,10 +1347,12 @@ local function buildTopAndCenterSection(
 	ui.miniCompassColLayout = miniCompassColLayout
 	ui.MiniCompassTopRow = MiniCompassTopRow
 	ui.MiniCompassLabel = MiniCompassLabel
+	ui.miniCompassLblOutline = miniCompassLblOutline
 	ui.miniCompassLblTextConstraint = miniCompassLblTextConstraint
 	ui.MiniCompassRewardBadge = MiniCompassRewardBadge
 	ui.miniCompassRewardStroke = miniCompassRewardStroke
 	ui.MiniCompassRewardLabel = MiniCompassRewardLabel
+	ui.miniCompassRewardOutline = miniCompassRewardOutline
 	ui.MiniCompassProgressFill = MiniCompassProgressFill
 	ui.RightHudStack = RightHudStack
 	ui.NextWaveButton = NextWaveButton
@@ -1824,7 +1807,11 @@ local function buildLeftAndMenuSection(
 		end
 		menuState.isMenuDrawerOpen = nextOpen
 		MenuDrawer.Visible = nextOpen
-		UISkinHelper.ApplySlotSkin(MenuButton, nextOpen, { sliceScale = 0.36 })
+		-- Garde `☰ Menu` flottant sans boîte grise (simple teinte or quand ouvert)
+		local menuIcon = MenuButton:FindFirstChild("MenuIcon")
+		if menuIcon and menuIcon:IsA("ImageLabel") then
+			menuIcon.ImageColor3 = if nextOpen then Color3.fromRGB(255, 216, 89) else Color3.new(1, 1, 1)
+		end
 		notifyMenuDrawerListeners(nextOpen)
 	end
 
@@ -2625,8 +2612,8 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		if hasPinnedTools then
 			ui.HotbarToolsFrame.Visible = true
 			ui.HotbarToolsFrame.Size = UDim2.fromOffset(pinnedToolsWidth, SLOT_HEIGHT + SELECTED_LIFT + 4)
-			ui.HotbarDivider.Visible = true
-			ui.HotbarDivider.Position = UDim2.new(1, -(HOTBAR_DOCK_PAD + pinnedToolsWidth + 7), 1, -14)
+			-- Zéro séparateur gris : les cartes plantes & outils flottent librement (style Pet Simulator 99)
+			ui.HotbarDivider.Visible = false
 		else
 			ui.HotbarToolsFrame.Visible = false
 			ui.HotbarDivider.Visible = false
@@ -4151,14 +4138,13 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		local skinBg = ui.TopBar:FindFirstChild("__UISkinBg")
 		local fbStroke = ui.TopBar:FindFirstChild("__UISkinFallbackStroke")
 
-		-- Fine pilule ardoise unifiée en haut (croquis Victoria : Temps/Vague + Argent sur Mobile ET PC)
-		ui.TopBar.BackgroundColor3 = Color3.new(1, 1, 1)
-		ui.TopBar.BackgroundTransparency = 0.04
+		-- Style flottant transparent Pet Simulator 99 (Mobile ET PC : ZERO boîte grise autour des zones HUD)
+		ui.TopBar.BackgroundTransparency = 1
 		if topGrad then
-			topGrad.Enabled = true
+			topGrad.Enabled = false
 		end
 		if topStroke then
-			topStroke.Enabled = true
+			topStroke.Enabled = false
 		end
 		if skinBg and skinBg:IsA("GuiObject") then
 			skinBg.Visible = false
@@ -4173,7 +4159,20 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		ui.OrganPartsBadge.Visible = false
 		ui.HpTrack.Visible = false
 
-		-- Pilule ardoise Candidat A sur WaveBadge (PC)
+		-- Barre des plantes flottante : masque le grand bloc acier riveté autour des cartes
+		ui.HotbarDock.BackgroundTransparency = 1
+		local hdSkinBg = ui.HotbarDock:FindFirstChild("__UISkinBg")
+		if hdSkinBg and hdSkinBg:IsA("GuiObject") then
+			hdSkinBg.Visible = false
+		end
+		local hdFbStroke = ui.HotbarDock:FindFirstChild("__UISkinFallbackStroke")
+		if hdFbStroke and hdFbStroke:IsA("UIStroke") then
+			hdFbStroke.Enabled = false
+		end
+		ui.hotbarLeafLeft.Visible = false
+		ui.hotbarLeafRight.Visible = false
+
+		-- Pilule ardoise Candidat A sur WaveBadge (conservée cachée)
 		ui.WaveBadge.BackgroundColor3 = Color3.new(1, 1, 1)
 		ui.WaveBadge.BackgroundTransparency = 0
 		local wbSkinBg = ui.WaveBadge:FindFirstChild("__UISkinBg")
@@ -4184,27 +4183,9 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		if wbFbStroke and wbFbStroke:IsA("UIStroke") then
 			wbFbStroke.Enabled = false
 		end
-		if not ui.WaveBadge:FindFirstChild("__CandidatAWaveGrad") then
-			local wg = Instance.new("UIGradient")
-			wg.Name = "__CandidatAWaveGrad"
-			wg.Rotation = 90
-			wg.Color = ColorSequence.new(Color3.fromRGB(43, 65, 88), Color3.fromRGB(21, 34, 49))
-			wg.Parent = ui.WaveBadge
-			local wc = Instance.new("UICorner")
-			wc.Name = "__CandidatAWaveCorner"
-			wc.CornerRadius = UDim.new(0, 10)
-			wc.Parent = ui.WaveBadge
-			local ws = Instance.new("UIStroke")
-			ws.Name = "__CandidatAWaveStroke"
-			ws.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-			ws.Color = Color3.fromRGB(169, 189, 196)
-			ws.Thickness = 1.6
-			ws.Parent = ui.WaveBadge
-		end
 
-		-- Bouton Menu ☰ opaque Candidat A (aucune transparence 3D derrière)
-		ui.MenuButton.BackgroundColor3 = Color3.new(1, 1, 1)
-		ui.MenuButton.BackgroundTransparency = 0
+		-- Bouton Menu ☰ flottant transparent (aucune boîte grise, icône agrandie pour lecture immédiate)
+		ui.MenuButton.BackgroundTransparency = 1
 		local mbSkinBg = ui.MenuButton:FindFirstChild("__UISkinBg")
 		if mbSkinBg and mbSkinBg:IsA("GuiObject") then
 			mbSkinBg.Visible = false
@@ -4213,28 +4194,23 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		if mbFbStroke and mbFbStroke:IsA("UIStroke") then
 			mbFbStroke.Enabled = false
 		end
-		if not ui.MenuButton:FindFirstChild("__CandidatAMenuGrad") then
-			local mg = Instance.new("UIGradient")
-			mg.Name = "__CandidatAMenuGrad"
-			mg.Rotation = 90
-			mg.Color = ColorSequence.new(Color3.fromRGB(52, 79, 108), Color3.fromRGB(22, 36, 53))
-			mg.Parent = ui.MenuButton
-			local mc = Instance.new("UICorner")
-			mc.Name = "__CandidatAMenuCorner"
-			mc.CornerRadius = UDim.new(0, 10)
-			mc.Parent = ui.MenuButton
-			local ms = Instance.new("UIStroke")
-			ms.Name = "__CandidatAMenuStroke"
-			ms.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-			ms.Color = Color3.fromRGB(169, 189, 196)
-			ms.Thickness = 2.0
-			ms.Parent = ui.MenuButton
+		local mbGrad = ui.MenuButton:FindFirstChild("__CandidatAMenuGrad")
+		if mbGrad and mbGrad:IsA("UIGradient") then
+			mbGrad.Enabled = false
+		end
+		local mbStroke = ui.MenuButton:FindFirstChild("__CandidatAMenuStroke")
+		if mbStroke and mbStroke:IsA("UIStroke") then
+			mbStroke.Enabled = false
+		end
+		local mbIcon = ui.MenuButton:FindFirstChild("MenuIcon")
+		if mbIcon and mbIcon:IsA("GuiObject") then
+			mbIcon.Size = if isCompactMode then UDim2.fromOffset(38, 38) else UDim2.fromOffset(34, 34)
 		end
 
-		ui.MiniCompass.BackgroundColor3 = Color3.new(1, 1, 1)
-		ui.MiniCompass.BackgroundTransparency = 0
-		ui.miniCompassGradient.Enabled = true
-		ui.miniCompassBorderStroke.Enabled = true
+		-- Objectif MiniCompass flottant transparent en haut à droite (style quêtes Pet Simulator 99)
+		ui.MiniCompass.BackgroundTransparency = 1
+		ui.miniCompassGradient.Enabled = false
+		ui.miniCompassBorderStroke.Enabled = false
 		local mcSkinBg = ui.MiniCompass:FindFirstChild("__UISkinBg")
 		if mcSkinBg and mcSkinBg:IsA("GuiObject") then
 			mcSkinBg.Visible = false
@@ -4243,6 +4219,22 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		if mcFbStroke and mcFbStroke:IsA("UIStroke") then
 			mcFbStroke.Enabled = false
 		end
+		ui.MiniCompassRewardBadge.BackgroundTransparency = 1
+		ui.miniCompassRewardStroke.Enabled = false
+		local rewardGrad = ui.MiniCompassRewardBadge:FindFirstChild("GoldPillGradient")
+		if rewardGrad and rewardGrad:IsA("UIGradient") then
+			rewardGrad.Enabled = false
+		end
+		ui.MiniCompassRewardLabel.TextColor3 = Color3.fromRGB(255, 224, 92)
+		ui.miniCompassRewardOutline.Enabled = true
+		ui.miniCompassRewardOutline.Thickness = 2.4
+		ui.miniCompassRewardOutline.Transparency = 0
+		ui.miniCompassRewardOutline.Color = Color3.fromRGB(9, 14, 20)
+		ui.MiniCompassLabel.TextXAlignment = Enum.TextXAlignment.Right
+		ui.miniCompassLblOutline.Enabled = true
+		ui.miniCompassLblOutline.Thickness = 2.4
+		ui.miniCompassLblOutline.Transparency = 0
+		ui.miniCompassLblOutline.Color = Color3.fromRGB(9, 14, 20)
 
 		applyLeftTileCandidatAChrome(
 			ui.MachineButton,
@@ -4379,26 +4371,26 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 			ui.MovePlantButton.Parent = ui.LeftActionColumn
 			ui.MovePlantButton.Size = UDim2.fromOffset(56, 44)
 
-			-- OBJECTIF juste sous la fine barre du haut (`Y = 36..64`), zéro WaveBadge
+			-- OBJECTIF flottant transparent en haut à droite (style Pet Simulator 99), centre libre pour Boss
 			ui.WaveBadge.Visible = false
-			local compassTopY = 36
-			ui.MiniCompass.Position = UDim2.new(0.5, 0, 0, compassTopY)
-			ui.MiniCompass.Size = UDim2.fromOffset(286, 28)
-			ui.miniCompassConstraint.MinSize = Vector2.new(256, 28)
-			ui.miniCompassConstraint.MaxSize = Vector2.new(308, 30)
-			ui.miniCompassPadding.PaddingTop = UDim.new(0, 3)
-			ui.miniCompassPadding.PaddingBottom = UDim.new(0, 4)
-			ui.miniCompassPadding.PaddingLeft = UDim.new(0, 10)
-			ui.miniCompassPadding.PaddingRight = UDim.new(0, 10)
+			ui.MiniCompass.AnchorPoint = Vector2.new(1, 0)
+			ui.MiniCompass.Position = UDim2.new(1, -10, 0, 6)
+			ui.MiniCompass.Size = UDim2.fromOffset(224, 28)
+			ui.miniCompassConstraint.MinSize = Vector2.new(180, 26)
+			ui.miniCompassConstraint.MaxSize = Vector2.new(248, 30)
+			ui.miniCompassPadding.PaddingTop = UDim.new(0, 2)
+			ui.miniCompassPadding.PaddingBottom = UDim.new(0, 2)
+			ui.miniCompassPadding.PaddingLeft = UDim.new(0, 4)
+			ui.miniCompassPadding.PaddingRight = UDim.new(0, 4)
 			ui.miniCompassColLayout.Padding = UDim.new(0, 2)
 			ui.MiniCompassTopRow.Size = UDim2.new(1, 0, 0, 15)
-			ui.MiniCompassLabel.Size = UDim2.new(1, -70, 1, 0)
+			ui.MiniCompassLabel.Size = UDim2.new(1, -60, 1, 0)
 			ui.MiniCompassLabel.TextSize = 12
 			ui.miniCompassLblTextConstraint.MinTextSize = 10
 			ui.miniCompassLblTextConstraint.MaxTextSize = 12
 			ui.MiniCompassRewardBadge.Size = UDim2.fromOffset(0, 16)
 			ui.MiniCompassRewardLabel.TextSize = 11
-			ScreenGui:SetAttribute("MiniCompassBottomY", compassTopY + 28)
+			ScreenGui:SetAttribute("MiniCompassBottomY", 34)
 
 			-- 3) BAS-DROITE : 1 seul bouton d'action exclusif juste au-dessus du bouton Saut mobile
 			ui.RightHudStack.Visible = true
@@ -4478,26 +4470,26 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 			ui.MovePlantButton.Parent = ui.LeftNavColumn
 			ui.MovePlantButton.Size = UDim2.fromOffset(138, 38)
 
-			-- OBJECTIF juste sous la fine barre du haut (`Y = 58..96`), zéro WaveBadge
+			-- OBJECTIF flottant transparent en haut à droite (style Pet Simulator 99), centre libre pour Boss
 			ui.WaveBadge.Visible = false
-			local compassTopY = 58
-			ui.MiniCompass.Position = UDim2.new(0.5, 0, 0, compassTopY)
-			ui.MiniCompass.Size = UDim2.fromOffset(396, 38)
-			ui.miniCompassConstraint.MinSize = Vector2.new(340, 38)
-			ui.miniCompassConstraint.MaxSize = Vector2.new(430, 42)
-			ui.miniCompassPadding.PaddingTop = UDim.new(0, 4)
-			ui.miniCompassPadding.PaddingBottom = UDim.new(0, 5)
-			ui.miniCompassPadding.PaddingLeft = UDim.new(0, 12)
-			ui.miniCompassPadding.PaddingRight = UDim.new(0, 12)
+			ui.MiniCompass.AnchorPoint = Vector2.new(1, 0)
+			ui.MiniCompass.Position = UDim2.new(1, -18, 0, 12)
+			ui.MiniCompass.Size = UDim2.fromOffset(310, 36)
+			ui.miniCompassConstraint.MinSize = Vector2.new(240, 32)
+			ui.miniCompassConstraint.MaxSize = Vector2.new(350, 38)
+			ui.miniCompassPadding.PaddingTop = UDim.new(0, 2)
+			ui.miniCompassPadding.PaddingBottom = UDim.new(0, 2)
+			ui.miniCompassPadding.PaddingLeft = UDim.new(0, 4)
+			ui.miniCompassPadding.PaddingRight = UDim.new(0, 4)
 			ui.miniCompassColLayout.Padding = UDim.new(0, 3)
 			ui.MiniCompassTopRow.Size = UDim2.new(1, 0, 0, 18)
-			ui.MiniCompassLabel.Size = UDim2.new(1, -76, 1, 0)
+			ui.MiniCompassLabel.Size = UDim2.new(1, -72, 1, 0)
 			ui.MiniCompassLabel.TextSize = 14
 			ui.miniCompassLblTextConstraint.MinTextSize = 11
 			ui.miniCompassLblTextConstraint.MaxTextSize = 14
 			ui.MiniCompassRewardBadge.Size = UDim2.fromOffset(0, 18)
-			ui.MiniCompassRewardLabel.TextSize = 12
-			ScreenGui:SetAttribute("MiniCompassBottomY", compassTopY + 38)
+			ui.MiniCompassRewardLabel.TextSize = 13
+			ScreenGui:SetAttribute("MiniCompassBottomY", 54)
 
 			-- 3) BAS-DROITE : 1 seul bouton d'action exclusif aligné en bas à droite
 			ui.RightHudStack.Visible = true

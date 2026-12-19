@@ -2042,13 +2042,13 @@ if isLune then
 	wpCtrl.Refresh()
 	weatherCtrl.Refresh()
 
-	-- Vérification croquis Victoria (Mobile `800×360` & PC `1920×1080`) :
-	-- 1) TopBar centrée tout en haut (horizontal, Temps/Vague + Argent uniquement ; Organes masqués ; Vies masquées à plein PV)
-	-- 2) MiniCompass juste sous TopBar (`Y <= 62` mobile, `<= 100` PC)
-	-- 3) LeftNavColumn horizontale milieu-gauche
-	-- 4) MenuButton collé à gauche de HotbarWrapper, MenuDrawer vers le haut
+	-- Vérification style flottant transparent Pet Simulator 99 (Mobile `800×360` & PC `1920×1080`) :
+	-- 1) TopBar transparente centrée tout en haut (horizontal, Temps/Vague + Argent uniquement ; Organes masqués ; Vies masquées à plein PV)
+	-- 2) MiniCompass transparent en haut à droite (`AnchorPoint == (1, 0)`, `Position.Y.Offset <= 14`)
+	-- 3) LeftNavColumn horizontale milieu-gauche, boutons transparents (`MachineButton.BackgroundTransparency == 1`)
+	-- 4) MenuButton transparent collé à gauche de HotbarWrapper, HotbarDock transparent, MenuDrawer vers le haut
 	-- 5) RightHudStack en bas à droite avec exclusivité stricte (NextWave XOR StartWave XOR JuiceBoost, >= 44 px)
-	-- 6) WeatherHudContainer micro-pilule unique en haut à droite, WavePreviewCard cachée par défaut
+	-- 6) WeatherHudContainer indicateur unique transparent sous MiniCompass en haut à droite (`Position.Y.Offset >= 34`)
 	local rightStack = ScreenGui:FindFirstChild("RightHudStack")
 	local weatherCont = weatherCtrl.WeatherHudContainer
 	local juiceBtn = hudCtrl.JuiceBoostBtn
@@ -2064,11 +2064,14 @@ if isLune then
 	local hpBadge = hudCtrl.HpBadge
 	local leftNav = ScreenGui:FindFirstChild("LeftNavColumn")
 	local leftLayout = if leftNav then leftNav:FindFirstChildOfClass("UIListLayout") else nil
+	local hotbarWrapper = ScreenGui:FindFirstChild("HotbarWrapper")
+	local hotbarDock = if hotbarWrapper then hotbarWrapper:FindFirstChild("HotbarDock") else nil
 	local menuBtn = hudCtrl.MenuButton
 	local menuDrawer = hudCtrl.MenuDrawer
 
 	local previewHiddenByDefault = (wpCtrl.Card.Visible == false)
-	local topBarSketchOk = (topBar.AnchorPoint.X == 0.5)
+	local topBarSketchOk = (topBar.BackgroundTransparency == 1)
+		and (topBar.AnchorPoint.X == 0.5)
 		and (topBar.Position.Y.Offset <= 12)
 		and (topLayout ~= nil and (topLayout.FillDirection == "Horizontal" or string.find(
 			tostring(topLayout.FillDirection),
@@ -2078,10 +2081,14 @@ if isLune then
 		and (cashBadge ~= nil and cashBadge.Visible == true)
 		and (organBadge ~= nil and organBadge.Visible == false)
 		and (hpBadge.Visible == false)
-	local compassBelowTopBar = (miniCompass.Position.Y.Offset <= 62)
+	local compassTopRightFloating = (miniCompass.BackgroundTransparency == 1)
+		and (miniCompass.AnchorPoint.X == 1)
+		and (miniCompass.AnchorPoint.Y == 0)
+		and (miniCompass.Position.Y.Offset <= 14)
 	local leftNavHorizontalOk = (leftNav ~= nil)
 		and (leftNav.AnchorPoint.X == 0)
 		and (leftNav.AnchorPoint.Y == 0.5)
+		and (hudCtrl.MachineButton.BackgroundTransparency == 1)
 		and (
 			leftLayout ~= nil
 			and (
@@ -2089,7 +2096,9 @@ if isLune then
 				or string.find(tostring(leftLayout.FillDirection), "Horizontal") ~= nil
 			)
 		)
-	local menuBesideHotbarOk = (menuBtn.AnchorPoint.X == 1)
+	local menuBesideHotbarOk = (menuBtn.BackgroundTransparency == 1)
+		and (hotbarDock ~= nil and hotbarDock.BackgroundTransparency == 1)
+		and (menuBtn.AnchorPoint.X == 1)
 		and (menuBtn.AnchorPoint.Y == 1)
 		and (menuBtn.Position.X.Scale == 0.5)
 		and (menuBtn.Position.X.Offset < 0)
@@ -2098,7 +2107,9 @@ if isLune then
 	local weatherTopRightSingle = (weatherCont.Parent == ScreenGui)
 		and (weatherCont.AnchorPoint.X == 1)
 		and (weatherCont.AnchorPoint.Y == 0)
+		and (weatherCont.Position.Y.Offset >= 34)
 		and (weatherCtrl.LocalWeatherBadge.Visible == true)
+		and (weatherCtrl.LocalWeatherBadge.BackgroundTransparency == 1)
 		and (weatherCtrl.GlobalWeatherBadge.Visible == false)
 
 	local function countVisibleRightActions(): number
@@ -2156,7 +2167,7 @@ if isLune then
 		openOnDemandOk = opened and closed
 	end
 
-	-- État E : Desktop 1920×1080 -> même organisation croquis Victoria
+	-- État E : Desktop 1920×1080 -> même style flottant transparent Pet Sim 99
 	envCtx.Workspace.CurrentCamera.ViewportSize = envCtx.Vector2.new(1920, 1080)
 	ScreenGui.AbsoluteSize = envCtx.Vector2.new(1920, 1080)
 	ScreenGui:GetPropertyChangedSignal("AbsoluteSize"):Fire()
@@ -2164,12 +2175,12 @@ if isLune then
 	weatherCtrl.Refresh()
 	local waveBadge = ScreenGui:FindFirstChild("WaveBadge")
 	local desktopCleanOk = (waveBadge == nil or waveBadge.Visible == false)
-		and (topBar.AnchorPoint.X == 0.5)
-		and (topBar.Position.Y.Offset <= 12)
-		and (miniCompass.Position.Y.Offset <= 100)
-		and (menuBtn.AnchorPoint.X == 1 and menuBtn.AnchorPoint.Y == 1 and menuBtn.Position.X.Scale == 0.5)
+		and (topBar.BackgroundTransparency == 1 and topBar.AnchorPoint.X == 0.5 and topBar.Position.Y.Offset <= 12)
+		and (miniCompass.BackgroundTransparency == 1 and miniCompass.AnchorPoint.X == 1 and miniCompass.AnchorPoint.Y == 0 and miniCompass.Position.Y.Offset <= 14)
+		and (menuBtn.BackgroundTransparency == 1 and menuBtn.AnchorPoint.X == 1 and menuBtn.AnchorPoint.Y == 1 and menuBtn.Position.X.Scale == 0.5)
+		and (hotbarDock ~= nil and hotbarDock.BackgroundTransparency == 1)
 		and (rightStack ~= nil and rightStack.AnchorPoint.X == 1 and rightStack.AnchorPoint.Y == 1)
-		and (weatherCont.Parent == ScreenGui and weatherCont.AnchorPoint.X == 1 and weatherCont.AnchorPoint.Y == 0)
+		and (weatherCont.Parent == ScreenGui and weatherCont.AnchorPoint.X == 1 and weatherCont.Position.Y.Offset >= 34)
 		and (wpCtrl.Card.Visible == false)
 
 	hudCtrl.Destroy()
@@ -2182,7 +2193,7 @@ if isLune then
 
 	local t10Ok = previewHiddenByDefault
 		and topBarSketchOk
-		and compassBelowTopBar
+		and compassTopRightFloating
 		and leftNavHorizontalOk
 		and menuBesideHotbarOk
 		and rightBottomOk
@@ -2193,12 +2204,12 @@ if isLune then
 		and openOnDemandOk
 		and desktopCleanOk
 	record(
-		"T10: Croquis Victoria (Mobile 800x360 & PC 1920x1080) TopBar minimal, Menu hotbar, Lancer bas-droite",
+		"T10: HUD flottant transparent Pet Sim 99 (Mobile 800x360 & PC 1920x1080)",
 		t10Ok,
 		string.format(
-			"topBar=%s, compass=%s, leftH=%s, menu=%s, rightBR=%s, wxTR=%s, onlyNext=%s, onlyJuice=%s, onlyStart=%s, onDemand=%s, desktop=%s",
+			"topBar=%s, compassTR=%s, leftH=%s, menu=%s, rightBR=%s, wxTR=%s, onlyNext=%s, onlyJuice=%s, onlyStart=%s, onDemand=%s, desktop=%s",
 			tostring(topBarSketchOk),
-			tostring(compassBelowTopBar),
+			tostring(compassTopRightFloating),
 			tostring(leftNavHorizontalOk),
 			tostring(menuBesideHotbarOk),
 			tostring(rightBottomOk),
