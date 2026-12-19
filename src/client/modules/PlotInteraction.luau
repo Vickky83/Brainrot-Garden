@@ -516,8 +516,9 @@ function PlotInteraction.Init(ctx: any): PlotInteractionHandle
 		end
 		local topY = tile.Position.Y + tile.Size.Y * 0.5
 		local bob = math.sin(os.clock() * 4.2) * 0.05
-		-- Orienté face +X (même orientation canonique que les plantes posées en combat)
+		-- Même orientation que la plante posée en combat (`+X` local de la tuile vers les zombies)
 		local targetCFrame = CFrame.new(tile.Position.X, topY + ghostBasePivotYOffset + bob, tile.Position.Z)
+			* tile.CFrame.Rotation
 		ghostModel:PivotTo(targetCFrame)
 	end
 
