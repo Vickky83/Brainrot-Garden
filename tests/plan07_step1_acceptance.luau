@@ -2042,19 +2042,62 @@ if isLune then
 	wpCtrl.Refresh()
 	weatherCtrl.Refresh()
 
-	-- Vérification 3 zones Pet Sim 99 :
-	-- 1) Mobile 800×360 : WavePreviewCard cachée par défaut, MiniCompass tout en haut (Y <= 12),
-	--    1 seule météo hors RightHudStack, exclusivité stricte à droite (NextWave XOR StartWave XOR JuiceBoost)
+	-- Vérification croquis Victoria (Mobile `800×360` & PC `1920×1080`) :
+	-- 1) TopBar centrée tout en haut (horizontal, Temps/Vague + Argent uniquement ; Organes masqués ; Vies masquées à plein PV)
+	-- 2) MiniCompass juste sous TopBar (`Y <= 62` mobile, `<= 100` PC)
+	-- 3) LeftNavColumn horizontale milieu-gauche
+	-- 4) MenuButton collé à gauche de HotbarWrapper, MenuDrawer vers le haut
+	-- 5) RightHudStack en bas à droite avec exclusivité stricte (NextWave XOR StartWave XOR JuiceBoost, >= 44 px)
+	-- 6) WeatherHudContainer micro-pilule unique en haut à droite, WavePreviewCard cachée par défaut
 	local rightStack = ScreenGui:FindFirstChild("RightHudStack")
 	local weatherCont = weatherCtrl.WeatherHudContainer
 	local juiceBtn = hudCtrl.JuiceBoostBtn
 	local nextWaveBtn = hudCtrl.NextWaveButton
 	local startWaveBtn = hudCtrl.StartWaveButton
 	local miniCompass = hudCtrl.MiniCompass
+	local topBar = hudCtrl.TopBar
+	local topContent = topBar:FindFirstChild("Content")
+	local topLayout = if topContent then topContent:FindFirstChildOfClass("UIListLayout") else nil
+	local waveTimeStat = if topContent then topContent:FindFirstChild("WaveTimeStat") else nil
+	local cashBadge = if topContent then topContent:FindFirstChild("CashBadge") else nil
+	local organBadge = if topContent then topContent:FindFirstChild("OrganPartsBadge") else nil
+	local hpBadge = hudCtrl.HpBadge
+	local leftNav = ScreenGui:FindFirstChild("LeftNavColumn")
+	local leftLayout = if leftNav then leftNav:FindFirstChildOfClass("UIListLayout") else nil
+	local menuBtn = hudCtrl.MenuButton
+	local menuDrawer = hudCtrl.MenuDrawer
 
 	local previewHiddenByDefault = (wpCtrl.Card.Visible == false)
-	local compassAtVeryTop = (miniCompass.Position.Y.Offset <= 12)
-	local weatherOutsideStackAndSingle = (weatherCont.Parent == ScreenGui)
+	local topBarSketchOk = (topBar.AnchorPoint.X == 0.5)
+		and (topBar.Position.Y.Offset <= 12)
+		and (topLayout ~= nil and (topLayout.FillDirection == "Horizontal" or string.find(
+			tostring(topLayout.FillDirection),
+			"Horizontal"
+		) ~= nil))
+		and (waveTimeStat ~= nil and waveTimeStat.Visible == true)
+		and (cashBadge ~= nil and cashBadge.Visible == true)
+		and (organBadge ~= nil and organBadge.Visible == false)
+		and (hpBadge.Visible == false)
+	local compassBelowTopBar = (miniCompass.Position.Y.Offset <= 62)
+	local leftNavHorizontalOk = (leftNav ~= nil)
+		and (leftNav.AnchorPoint.X == 0)
+		and (leftNav.AnchorPoint.Y == 0.5)
+		and (
+			leftLayout ~= nil
+			and (
+				leftLayout.FillDirection == "Horizontal"
+				or string.find(tostring(leftLayout.FillDirection), "Horizontal") ~= nil
+			)
+		)
+	local menuBesideHotbarOk = (menuBtn.AnchorPoint.X == 1)
+		and (menuBtn.AnchorPoint.Y == 1)
+		and (menuBtn.Position.X.Scale == 0.5)
+		and (menuBtn.Position.X.Offset < 0)
+		and (menuDrawer.AnchorPoint.Y == 1)
+	local rightBottomOk = (rightStack ~= nil) and (rightStack.AnchorPoint.X == 1) and (rightStack.AnchorPoint.Y == 1)
+	local weatherTopRightSingle = (weatherCont.Parent == ScreenGui)
+		and (weatherCont.AnchorPoint.X == 1)
+		and (weatherCont.AnchorPoint.Y == 0)
 		and (weatherCtrl.LocalWeatherBadge.Visible == true)
 		and (weatherCtrl.GlobalWeatherBadge.Visible == false)
 
@@ -2113,7 +2156,7 @@ if isLune then
 		openOnDemandOk = opened and closed
 	end
 
-	-- État E : Desktop 1920×1080 -> même organisation 3 zones (WaveBadge caché, MiniCompass tout en haut, TopBar à gauche)
+	-- État E : Desktop 1920×1080 -> même organisation croquis Victoria
 	envCtx.Workspace.CurrentCamera.ViewportSize = envCtx.Vector2.new(1920, 1080)
 	ScreenGui.AbsoluteSize = envCtx.Vector2.new(1920, 1080)
 	ScreenGui:GetPropertyChangedSignal("AbsoluteSize"):Fire()
@@ -2121,9 +2164,12 @@ if isLune then
 	weatherCtrl.Refresh()
 	local waveBadge = ScreenGui:FindFirstChild("WaveBadge")
 	local desktopCleanOk = (waveBadge == nil or waveBadge.Visible == false)
-		and (miniCompass.Position.Y.Offset <= 12)
-		and (hudCtrl.TopBar.AnchorPoint.X == 0)
-		and (weatherCont.Parent == ScreenGui)
+		and (topBar.AnchorPoint.X == 0.5)
+		and (topBar.Position.Y.Offset <= 12)
+		and (miniCompass.Position.Y.Offset <= 100)
+		and (menuBtn.AnchorPoint.X == 1 and menuBtn.AnchorPoint.Y == 1 and menuBtn.Position.X.Scale == 0.5)
+		and (rightStack ~= nil and rightStack.AnchorPoint.X == 1 and rightStack.AnchorPoint.Y == 1)
+		and (weatherCont.Parent == ScreenGui and weatherCont.AnchorPoint.X == 1 and weatherCont.AnchorPoint.Y == 0)
 		and (wpCtrl.Card.Visible == false)
 
 	hudCtrl.Destroy()
@@ -2135,21 +2181,28 @@ if isLune then
 	envCtx.Workspace.CurrentCamera.ViewportSize = envCtx.Vector2.new(1920, 1080)
 
 	local t10Ok = previewHiddenByDefault
-		and compassAtVeryTop
-		and weatherOutsideStackAndSingle
+		and topBarSketchOk
+		and compassBelowTopBar
+		and leftNavHorizontalOk
+		and menuBesideHotbarOk
+		and rightBottomOk
+		and weatherTopRightSingle
 		and interWaveOnlyNextOk
 		and inWaveOnlyJuiceOk
 		and preWaveOnlyStartOk
 		and openOnDemandOk
 		and desktopCleanOk
 	record(
-		"T10: Architecture 3 zones Pet Sim 99 (Mobile 800x360 & PC 1920x1080) sans doublon ni Aperçu auto",
+		"T10: Croquis Victoria (Mobile 800x360 & PC 1920x1080) TopBar minimal, Menu hotbar, Lancer bas-droite",
 		t10Ok,
 		string.format(
-			"previewHidden=%s, topCompass=%s, singleWx=%s, onlyNext=%s, onlyJuice=%s, onlyStart=%s, onDemand=%s, desktop=%s",
-			tostring(previewHiddenByDefault),
-			tostring(compassAtVeryTop),
-			tostring(weatherOutsideStackAndSingle),
+			"topBar=%s, compass=%s, leftH=%s, menu=%s, rightBR=%s, wxTR=%s, onlyNext=%s, onlyJuice=%s, onlyStart=%s, onDemand=%s, desktop=%s",
+			tostring(topBarSketchOk),
+			tostring(compassBelowTopBar),
+			tostring(leftNavHorizontalOk),
+			tostring(menuBesideHotbarOk),
+			tostring(rightBottomOk),
+			tostring(weatherTopRightSingle),
 			tostring(interWaveOnlyNextOk),
 			tostring(inWaveOnlyJuiceOk),
 			tostring(preWaveOnlyStartOk),

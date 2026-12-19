@@ -525,7 +525,7 @@ local function applyLeftTileCandidatAChrome(
 	local icon = btn:FindFirstChild("ActionIcon")
 
 	-- Charte Candidat A unifiée sur Mobile ET PC : ardoise polie `#344F6C -> #162435` (#A9BDC4 2 px) ou or chaud `#544820 -> #2E2610` (#FFD859 2.2 px)
-	btn.Size = if isCompactMode then UDim2.fromOffset(62, 64) else UDim2.fromOffset(66, 68)
+	btn.Size = if isCompactMode then UDim2.fromOffset(65, 66) else UDim2.fromOffset(66, 68)
 	btn.BackgroundColor3 = Color3.new(1, 1, 1)
 	btn.BackgroundTransparency = 0.02
 	local skinBg = btn:FindFirstChild("__UISkinBg")
@@ -666,7 +666,7 @@ local function buildTopAndCenterSection(
 	topBarLeafLeft.Visible = false
 	topBarLeafRight.Visible = false
 
-	-- Conteneur interne vertical : pile de ressources nues (BrainCash, OrganParts, Vies)
+	-- Conteneur interne horizontal ultra-épuré (croquis Victoria : Temps/Vague + Argent)
 	local TopBarContent = Instance.new("Frame")
 	TopBarContent.Name = "Content"
 	TopBarContent.BackgroundTransparency = 1
@@ -674,15 +674,37 @@ local function buildTopAndCenterSection(
 	TopBarContent.Size = UDim2.fromOffset(0, 0)
 	TopBarContent.ZIndex = 12
 	TopBarContent.Parent = TopBar
-	local topBarPadding = UIHelpers.addPadding(TopBarContent, 0, 0, 0, 0)
+	local topBarPadding = UIHelpers.addPadding(TopBarContent, 4, 14, 4, 14)
 
 	local topBarLayout = Instance.new("UIListLayout")
-	topBarLayout.FillDirection = Enum.FillDirection.Vertical
+	topBarLayout.FillDirection = Enum.FillDirection.Horizontal
 	topBarLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	topBarLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
-	topBarLayout.VerticalAlignment = Enum.VerticalAlignment.Top
-	topBarLayout.Padding = UDim.new(0, 4)
+	topBarLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	topBarLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	topBarLayout.Padding = UDim.new(0, 10)
 	topBarLayout.Parent = TopBarContent
+
+	local topBarGrad = Instance.new("UIGradient")
+	topBarGrad.Name = "__CandidatATopGrad"
+	topBarGrad.Rotation = 90
+	topBarGrad.Color = ColorSequence.new(Color3.fromRGB(43, 65, 88), Color3.fromRGB(21, 34, 49))
+	topBarGrad.Enabled = true
+	topBarGrad.Parent = TopBar
+
+	do
+		local topBarCorner = Instance.new("UICorner")
+		topBarCorner.Name = "__CandidatATopCorner"
+		topBarCorner.CornerRadius = UDim.new(0, 10)
+		topBarCorner.Parent = TopBar
+	end
+
+	local topBarStroke = Instance.new("UIStroke")
+	topBarStroke.Name = "__CandidatATopStroke"
+	topBarStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	topBarStroke.Color = Color3.fromRGB(169, 189, 196)
+	topBarStroke.Thickness = 1.8
+	topBarStroke.Enabled = true
+	topBarStroke.Parent = TopBar
 
 	-- Fabrique une plaque sombre encastrée (`Panel_GW2_Inset`) avec icône 24×24 et valeur non tronquée
 	local function createTopInsetStat(
@@ -750,9 +772,44 @@ local function buildTopAndCenterSection(
 		return inset, lbl, sizeConstraint, outline
 	end
 
-	-- Bloc 1 (gauche) : BrainCash (plaque sombre sur PC / icône + valeur flottante contourée sur mobile)
+	-- Bloc 0 (gauche de la barre haut) : Temps / Vague courant (croquis Victoria)
+	local WaveTimeStat = Instance.new("Frame")
+	WaveTimeStat.Name = "WaveTimeStat"
+	WaveTimeStat.LayoutOrder = 1
+	WaveTimeStat.AutomaticSize = Enum.AutomaticSize.X
+	WaveTimeStat.Size = UDim2.fromOffset(0, 28)
+	WaveTimeStat.BackgroundTransparency = 1
+	WaveTimeStat.BorderSizePixel = 0
+	WaveTimeStat.ZIndex = 13
+	WaveTimeStat.Parent = TopBarContent
+
+	local WaveTimeLabel = Instance.new("TextLabel")
+	WaveTimeLabel.Name = "Label"
+	WaveTimeLabel.BackgroundTransparency = 1
+	WaveTimeLabel.AutomaticSize = Enum.AutomaticSize.X
+	WaveTimeLabel.Size = UDim2.fromScale(0, 1)
+	WaveTimeLabel.Font = Enum.Font.GothamBlack
+	WaveTimeLabel.TextSize = 18
+	WaveTimeLabel.TextColor3 = GW2.TextPrimary
+	WaveTimeLabel.TextTruncate = Enum.TextTruncate.None
+	WaveTimeLabel.Text = "⏱️ Vague 1 prête"
+	WaveTimeLabel.ZIndex = 15
+	WaveTimeLabel.Parent = WaveTimeStat
+	local WaveTimeOutline = addTextOutline(WaveTimeLabel, 2.0, GW2.InkOutline, 0.06)
+
+	local TopBarDivider = Instance.new("Frame")
+	TopBarDivider.Name = "TopBarDivider"
+	TopBarDivider.LayoutOrder = 2
+	TopBarDivider.Size = UDim2.fromOffset(2, 20)
+	TopBarDivider.BackgroundColor3 = Color3.fromRGB(169, 189, 196)
+	TopBarDivider.BackgroundTransparency = 0.45
+	TopBarDivider.BorderSizePixel = 0
+	TopBarDivider.ZIndex = 14
+	TopBarDivider.Parent = TopBarContent
+
+	-- Bloc 1 (droite de la barre haut) : BrainCash (argent uniquement sur HUD principal)
 	local CashBadge, CashLabel, cashBadgeConstraint, CashOutline =
-		createTopInsetStat("CashBadge", 1, "BrainCash", GW2.GoldText, 96)
+		createTopInsetStat("CashBadge", 3, "BrainCash", GW2.GoldText, 72)
 	CashLabel.Text = "75 $"
 
 	local cashPulseScale = Instance.new("UIScale")
@@ -760,24 +817,26 @@ local function buildTopAndCenterSection(
 	cashPulseScale.Scale = 1
 	cashPulseScale.Parent = CashBadge
 
-	-- Bloc 2 (Zone 1 gauche) : OrganParts (icône + chiffre nu contouré)
+	-- Bloc 2 (caché sur HUD principal ultra-minimaliste, visible dans le Labo) : OrganParts
 	local OrganPartsBadge, OrganPartsLabel, organBadgeConstraint, OrganPartsOutline =
-		createTopInsetStat("OrganPartsBadge", 2, "OrganParts", GW2.TextPrimary, 54)
+		createTopInsetStat("OrganPartsBadge", 5, "OrganParts", GW2.TextPrimary, 54)
 	OrganPartsLabel.Text = "2"
+	OrganPartsBadge.Visible = false
 
 	local organPulseScale = Instance.new("UIScale")
 	organPulseScale.Name = "GainPulseScale"
 	organPulseScale.Scale = 1
 	organPulseScale.Parent = OrganPartsBadge
 
-	-- Bloc 3 (Zone 1 gauche) : Vies jardin (`❤️ 5/5` nu contouré)
+	-- Bloc 3 (affiché discrètement UNIQUEMENT si le jardin a subi des dégâts : hp < maxHp)
 	local HpBadge = Instance.new("Frame")
 	HpBadge.Name = "HpBadge"
-	HpBadge.LayoutOrder = 3
-	HpBadge.Size = UDim2.fromOffset(92, 34)
+	HpBadge.LayoutOrder = 4
+	HpBadge.Size = UDim2.fromOffset(82, 28)
 	HpBadge.BackgroundTransparency = 1
 	HpBadge.BorderSizePixel = 0
 	HpBadge.ClipsDescendants = false
+	HpBadge.Visible = false
 	HpBadge.ZIndex = 13
 	HpBadge.Parent = TopBarContent
 
@@ -1267,6 +1326,10 @@ local function buildTopAndCenterSection(
 	ui.topBarLeafRight = topBarLeafRight
 	ui.topBarPadding = topBarPadding
 	ui.topBarLayout = topBarLayout
+	ui.WaveTimeStat = WaveTimeStat
+	ui.WaveTimeLabel = WaveTimeLabel
+	ui.WaveTimeOutline = WaveTimeOutline
+	ui.TopBarDivider = TopBarDivider
 	ui.CashBadge = CashBadge
 	ui.CashLabel = CashLabel
 	ui.cashBadgeConstraint = cashBadgeConstraint
@@ -1349,10 +1412,11 @@ local function buildLeftAndMenuSection(
 	rootTrove:Add(LeftNavColumn)
 
 	local leftNavLayout = Instance.new("UIListLayout")
-	leftNavLayout.FillDirection = Enum.FillDirection.Vertical
+	leftNavLayout.FillDirection = Enum.FillDirection.Horizontal
 	leftNavLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	leftNavLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
-	leftNavLayout.Padding = UDim.new(0, 10)
+	leftNavLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	leftNavLayout.Padding = UDim.new(0, 8)
 	leftNavLayout.Parent = LeftNavColumn
 
 	-- 2e colonne compacte mobile (vpY < 450) : héberge Déplacer & Coup de Jus en haut-gauche sans toucher le Thumbstick
@@ -2370,6 +2434,11 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 	local currentTutorialStage = 4
 	local currentHudScale = 1
 
+	-- Suivi léger du chrono de vague côté client (affiché dans la fine barre haut)
+	local waveStartedAt: number? = nil
+	local lastKnownWaveActive = false
+	local waveTimerAccum = 0
+
 	-- Mémorisation des variantes actives pour éviter les ré-applications redondantes
 	local lastRetentionGoldState: boolean = false
 	local lastLaboGoldState: boolean = false
@@ -2483,6 +2552,30 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 			-- Collé juste au-dessus de HotbarDock (2 px de marge)
 			ui.HotbarFilterBar.Position = UDim2.new(0.5, 0, 1, -seedInfoOffset)
 		end
+
+		-- Croquis Victoria : bouton Menu `☰` collé immédiatement à gauche de la barre des plantes
+		local camBottom = Workspace.CurrentCamera
+		local vpXNow = if camBottom and camBottom.ViewportSize.X > 0
+			then camBottom.ViewportSize.X
+			elseif ScreenGui.AbsoluteSize.X > 0 then ScreenGui.AbsoluteSize.X
+			else 1280
+		local vpYNow = if camBottom and camBottom.ViewportSize.Y > 0
+			then camBottom.ViewportSize.Y
+			elseif ScreenGui.AbsoluteSize.Y > 0 then ScreenGui.AbsoluteSize.Y
+			else 720
+		local isCompactBottom = vpYNow > 0 and vpYNow < 450
+		local halfDockPx = math.round((ui.HotbarWrapper.Size.X.Offset * sc) * 0.5)
+		local menuBaseSize = if isCompactBottom then 66 else 54
+		ui.MenuButton.AnchorPoint = Vector2.new(1, 1)
+		ui.MenuButton.Size = UDim2.fromOffset(menuBaseSize, menuBaseSize)
+		ui.MenuButton.Position = UDim2.new(0.5, -(halfDockPx + 8), 1, -10)
+
+		-- Tiroir MenuDrawer s'ouvre vers le HAUT juste au-dessus du bouton `☰`
+		local menuVisW = math.round(menuBaseSize * sc)
+		local menuVisH = math.round(menuBaseSize * sc)
+		local desiredLeftX = math.max(8, math.round(vpXNow * 0.5 - halfDockPx - 8 - menuVisW))
+		ui.MenuDrawer.AnchorPoint = Vector2.new(0, 1)
+		ui.MenuDrawer.Position = UDim2.new(0, desiredLeftX, 1, -(10 + menuVisH + 8))
 	end
 
 	-- Adapte la largeur exacte du dock acier GW2 (bande graines scrollable bornée + outils épinglés à droite sans débordement `800×360`)
@@ -2493,10 +2586,10 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		local isCompactViewport = vpY > 0 and vpY < 450
 		local safeScale = math.max(0.5, currentHudScale)
 
-		-- Marge sûre sur mobile `800×360` pour éviter le DynamicThumbstick (gauche) et JumpButton (droite)
-		local widthRatio = if isCompactViewport then 0.60 else 0.78
-		local hardCap = if isCompactViewport then 520 else 880
-		local maxUnscaledWidth = math.min(hardCap, math.max(260, math.floor((vpX * widthRatio) / safeScale)))
+		-- Marge sûre sur mobile `800×360` : laisse la place à `☰ Menu` à gauche et `Lancer vague`/Saut à droite
+		local widthRatio = if isCompactViewport then 0.54 else 0.72
+		local hardCap = if isCompactViewport then 480 else 860
+		local maxUnscaledWidth = math.min(hardCap, math.max(240, math.floor((vpX * widthRatio) / safeScale)))
 
 		local seedCount = 0
 		local toolCount = 0
@@ -2542,6 +2635,7 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		ui.HotbarFrame.Position = UDim2.new(0, HOTBAR_DOCK_PAD, 1, -2)
 		ui.HotbarFrame.Size = UDim2.fromOffset(availableMainWidth, SLOT_HEIGHT + SELECTED_LIFT + 8)
 
+		-- Met à jour la largeur de la barre et recale `MenuButton` + `MenuDrawer` juste à gauche
 		if needsScroll then
 			ui.HotbarFrame.ClipsDescendants = true
 			ui.HotbarFrame.ScrollingEnabled = true
@@ -2558,6 +2652,7 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 			ui.HotbarFrame.CanvasPosition = Vector2.new(0, 0)
 			ui.hotbarLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 		end
+		updateBottomPositions()
 	end
 
 	-- ========================================================================
@@ -3826,11 +3921,32 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		ui.CashLabel.Text = UIHelpers.formatCash(cash)
 		ui.OrganPartsLabel.Text = tostring(organParts)
 
+		-- Chrono / état de vague dans la fine barre ultra-minimaliste en haut (croquis Victoria)
+		if isWaveActive and not isGameOver then
+			if not lastKnownWaveActive or waveStartedAt == nil then
+				waveStartedAt = os.clock()
+			end
+			local elapsed = math.max(0, math.floor(os.clock() - (waveStartedAt :: number)))
+			local mins = math.floor(elapsed / 60)
+			local secs = elapsed % 60
+			ui.WaveTimeLabel.Text = string.format("⚔️ V%d • %d:%02d", math.max(1, wave), mins, secs)
+		else
+			waveStartedAt = nil
+			if isGameOver then
+				ui.WaveTimeLabel.Text = "💀 Jardin perdu"
+			elseif wave >= 1 then
+				ui.WaveTimeLabel.Text = string.format("⏱️ V%d finie", wave)
+			else
+				ui.WaveTimeLabel.Text = "⏱️ Vague 1 prête"
+			end
+		end
+		lastKnownWaveActive = isWaveActive and not isGameOver
+
 		local camTop = Workspace.CurrentCamera
 		local vpYTop = if camTop and camTop.ViewportSize.Y > 0 then camTop.ViewportSize.Y else ScreenGui.AbsoluteSize.Y
 		local isCompactTop = vpYTop > 0 and vpYTop < 450
 
-		-- Jauge verte proportionnelle (`5/5` + cœur rouge sur mobile compact, `VIE JARDIN X/Y` sur desktop)
+		-- Jauge verte proportionnelle : masquée à plein PV, affichée discrètement si le jardin subit des dégâts
 		local hpRatio = math.clamp(hp / maxHp, 0, 1)
 		ui.HpFill.Size = UDim2.fromScale(hpRatio, 1)
 		if hpRatio <= 0.25 then
@@ -3841,6 +3957,8 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 			ui.HpFill.BackgroundColor3 = GW2.GreenBg
 		end
 		ui.HpLabel.Text = string.format("%d/%d", hp, maxHp)
+		ui.HpBadge.Visible = hp < maxHp
+		ui.OrganPartsBadge.Visible = false
 
 		-- Onglet sombre emboîté `WaveBadge` : VAGUE X • R# • #plotId
 		local waveParts: { string } = { string.format("VAGUE %d", wave) }
@@ -4033,13 +4151,14 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		local skinBg = ui.TopBar:FindFirstChild("__UISkinBg")
 		local fbStroke = ui.TopBar:FindFirstChild("__UISkinFallbackStroke")
 
-		-- TopBar flottante épurée sur Mobile ET PC (icônes + gros chiffres blancs/or contourés 3 px, 0 boîte grise)
-		ui.TopBar.BackgroundTransparency = 1
+		-- Fine pilule ardoise unifiée en haut (croquis Victoria : Temps/Vague + Argent sur Mobile ET PC)
+		ui.TopBar.BackgroundColor3 = Color3.new(1, 1, 1)
+		ui.TopBar.BackgroundTransparency = 0.04
 		if topGrad then
-			topGrad.Enabled = false
+			topGrad.Enabled = true
 		end
 		if topStroke then
-			topStroke.Enabled = false
+			topStroke.Enabled = true
 		end
 		if skinBg and skinBg:IsA("GuiObject") then
 			skinBg.Visible = false
@@ -4051,6 +4170,7 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		setStatPlateVisible(ui.CashBadge, false, UISkinHelper, UIThemeAssets)
 		setStatPlateVisible(ui.HpBadge, false, UISkinHelper, UIThemeAssets)
 		setStatPlateVisible(ui.OrganPartsBadge, false, UISkinHelper, UIThemeAssets)
+		ui.OrganPartsBadge.Visible = false
 		ui.HpTrack.Visible = false
 
 		-- Pilule ardoise Candidat A sur WaveBadge (PC)
@@ -4198,30 +4318,27 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		local organIcon = ui.OrganPartsBadge:FindFirstChild("BadgeIcon", true)
 
 		if isCompact then
-			-- ARCHITECTURE 3 ZONES PET SIM 99 — MOBILE `800×360`
+			-- CROQUIS VICTORIA — MOBILE `800×360`
 			ui.topBarLeafLeft.Visible = false
 			ui.topBarLeafRight.Visible = false
 			ui.hotbarLeafLeft.Visible = false
 			ui.hotbarLeafRight.Visible = false
 
-			-- ZONE 1 GAUCHE : 3 boutons (Labo/Shop/Bonus) à X=8 + 3 compteurs nus empilés verticalement à X=58
-			local topLeftSafeY = math.max(54, topInset + 4)
-			ui.leftNavLayout.Padding = UDim.new(0, 6)
-			ui.LeftNavColumn.AnchorPoint = Vector2.new(0, 0)
-			ui.LeftNavColumn.Position = UDim2.fromOffset(8, topLeftSafeY)
-			ui.LeftActionColumn.Visible = false
-			ui.MovePlantButton.Parent = ui.LeftActionColumn
-			ui.MovePlantButton.Size = UDim2.fromOffset(56, 44)
-
-			ui.TopBar.AnchorPoint = Vector2.new(0, 0)
-			ui.TopBar.AutomaticSize = Enum.AutomaticSize.XY
-			ui.TopBar.Size = UDim2.fromOffset(0, 0)
-			ui.TopBar.Position = UDim2.fromOffset(58, topLeftSafeY + 2)
-			ui.topBarPadding.PaddingTop = UDim.new(0, 0)
-			ui.topBarPadding.PaddingBottom = UDim.new(0, 0)
-			ui.topBarPadding.PaddingLeft = UDim.new(0, 0)
-			ui.topBarPadding.PaddingRight = UDim.new(0, 0)
-			ui.topBarLayout.Padding = UDim.new(0, 4)
+			-- 1) HAUT-CENTRE : fine pilule unique Temps/Vague + Argent (à droite des icônes Roblox)
+			ui.TopBar.AnchorPoint = Vector2.new(0.5, 0)
+			ui.TopBar.AutomaticSize = Enum.AutomaticSize.X
+			ui.TopBar.Size = UDim2.fromOffset(0, 36)
+			ui.TopBar.Position = UDim2.new(0.5, 18, 0, 4)
+			ui.topBarPadding.PaddingTop = UDim.new(0, 3)
+			ui.topBarPadding.PaddingBottom = UDim.new(0, 3)
+			ui.topBarPadding.PaddingLeft = UDim.new(0, 14)
+			ui.topBarPadding.PaddingRight = UDim.new(0, 14)
+			ui.topBarLayout.Padding = UDim.new(0, 10)
+			ui.WaveTimeLabel.TextSize = 18
+			ui.WaveTimeOutline.Color = Color3.fromRGB(9, 14, 20)
+			ui.WaveTimeOutline.Thickness = 2.4
+			ui.WaveTimeOutline.Transparency = 0
+			ui.TopBarDivider.Size = UDim2.fromOffset(2, 18)
 			if cashIcon and cashIcon:IsA("GuiObject") then
 				cashIcon.Size = UDim2.fromOffset(22, 22)
 			end
@@ -4232,53 +4349,61 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 			ui.CashBadge.Size = UDim2.fromOffset(0, 24)
 			ui.CashLabel.TextSize = 20
 			ui.CashOutline.Color = Color3.fromRGB(9, 14, 20)
-			ui.CashOutline.Thickness = 2.8
+			ui.CashOutline.Thickness = 2.6
 			ui.CashOutline.Transparency = 0
 			ui.organBadgeConstraint.MinSize = Vector2.new(44, 24)
 			ui.OrganPartsBadge.Size = UDim2.fromOffset(0, 24)
-			ui.OrganPartsLabel.TextSize = 20
+			ui.OrganPartsBadge.Visible = false
+			ui.OrganPartsLabel.TextSize = 18
 			ui.OrganPartsOutline.Color = Color3.fromRGB(9, 14, 20)
-			ui.OrganPartsOutline.Thickness = 2.8
+			ui.OrganPartsOutline.Thickness = 2.4
 			ui.OrganPartsOutline.Transparency = 0
-			ui.HpBadge.Size = UDim2.fromOffset(82, 24)
+			ui.HpBadge.Size = UDim2.fromOffset(74, 24)
 			ui.hpHeartIcon.Visible = true
-			ui.hpHeartIcon.Size = UDim2.fromOffset(22, 22)
+			ui.hpHeartIcon.Size = UDim2.fromOffset(20, 20)
 			ui.hpHeartIcon.Position = UDim2.fromScale(0, 0.5)
-			ui.HpLabel.Position = UDim2.fromOffset(28, 0)
-			ui.HpLabel.Size = UDim2.new(1, -28, 1, 0)
+			ui.HpLabel.Position = UDim2.fromOffset(24, 0)
+			ui.HpLabel.Size = UDim2.new(1, -24, 1, 0)
 			ui.HpLabel.TextXAlignment = Enum.TextXAlignment.Left
-			ui.HpLabel.TextSize = 20
+			ui.HpLabel.TextSize = 18
 			ui.HpOutline.Color = Color3.fromRGB(9, 14, 20)
-			ui.HpOutline.Thickness = 2.8
+			ui.HpOutline.Thickness = 2.4
 			ui.HpOutline.Transparency = 0
 
-			-- ZONE 2 HAUT-CENTRE : UNIQUEMENT l'Objectif tout en haut (`Y = 6..38`), zéro WaveBadge
+			-- 2) MILIEU-GAUCHE : Labo / Shop / Bonus en ligne horizontale (loin du joystick mobile)
+			ui.leftNavLayout.FillDirection = Enum.FillDirection.Horizontal
+			ui.leftNavLayout.Padding = UDim.new(0, 6)
+			ui.LeftNavColumn.AnchorPoint = Vector2.new(0, 0.5)
+			ui.LeftNavColumn.Position = UDim2.new(0, 8, 0.42, 0)
+			ui.LeftActionColumn.Visible = false
+			ui.MovePlantButton.Parent = ui.LeftActionColumn
+			ui.MovePlantButton.Size = UDim2.fromOffset(56, 44)
+
+			-- OBJECTIF juste sous la fine barre du haut (`Y = 36..64`), zéro WaveBadge
 			ui.WaveBadge.Visible = false
-			local compassTopY = 6
+			local compassTopY = 36
 			ui.MiniCompass.Position = UDim2.new(0.5, 0, 0, compassTopY)
-			ui.MiniCompass.Size = UDim2.fromOffset(296, 32)
-			ui.miniCompassConstraint.MinSize = Vector2.new(270, 32)
-			ui.miniCompassConstraint.MaxSize = Vector2.new(316, 34)
-			ui.miniCompassPadding.PaddingTop = UDim.new(0, 4)
-			ui.miniCompassPadding.PaddingBottom = UDim.new(0, 5)
+			ui.MiniCompass.Size = UDim2.fromOffset(286, 28)
+			ui.miniCompassConstraint.MinSize = Vector2.new(256, 28)
+			ui.miniCompassConstraint.MaxSize = Vector2.new(308, 30)
+			ui.miniCompassPadding.PaddingTop = UDim.new(0, 3)
+			ui.miniCompassPadding.PaddingBottom = UDim.new(0, 4)
 			ui.miniCompassPadding.PaddingLeft = UDim.new(0, 10)
 			ui.miniCompassPadding.PaddingRight = UDim.new(0, 10)
-			ui.miniCompassColLayout.Padding = UDim.new(0, 3)
-			ui.MiniCompassTopRow.Size = UDim2.new(1, 0, 0, 16)
-			ui.MiniCompassLabel.Size = UDim2.new(1, -72, 1, 0)
-			ui.MiniCompassLabel.TextSize = 13
+			ui.miniCompassColLayout.Padding = UDim.new(0, 2)
+			ui.MiniCompassTopRow.Size = UDim2.new(1, 0, 0, 15)
+			ui.MiniCompassLabel.Size = UDim2.new(1, -70, 1, 0)
+			ui.MiniCompassLabel.TextSize = 12
 			ui.miniCompassLblTextConstraint.MinTextSize = 10
-			ui.miniCompassLblTextConstraint.MaxTextSize = 13
-			ui.MiniCompassRewardBadge.Size = UDim2.fromOffset(0, 17)
-			ui.MiniCompassRewardLabel.TextSize = 12
-			ScreenGui:SetAttribute("MiniCompassBottomY", compassTopY + 32)
+			ui.miniCompassLblTextConstraint.MaxTextSize = 12
+			ui.MiniCompassRewardBadge.Size = UDim2.fromOffset(0, 16)
+			ui.MiniCompassRewardLabel.TextSize = 11
+			ScreenGui:SetAttribute("MiniCompassBottomY", compassTopY + 28)
 
-			-- ZONE 3 DROITE : ☰ Menu en haut + 1 seul bouton d'action au milieu-droit (au-dessus du bouton Saut)
-			ui.MenuButton.Position = UDim2.new(1, -10, 0, 6)
-			ui.MenuDrawer.Position = UDim2.new(1, -10, 0, 44)
+			-- 3) BAS-DROITE : 1 seul bouton d'action exclusif juste au-dessus du bouton Saut mobile
 			ui.RightHudStack.Visible = true
-			ui.RightHudStack.AnchorPoint = Vector2.new(1, 0.5)
-			ui.RightHudStack.Position = UDim2.new(1, -10, 0.44, 0)
+			ui.RightHudStack.AnchorPoint = Vector2.new(1, 1)
+			ui.RightHudStack.Position = UDim2.new(1, -16, 1, -108)
 			ui.StartWaveLabel.AutomaticSize = Enum.AutomaticSize.None
 			ui.StartWaveLabel.Size = UDim2.fromScale(1, 1)
 			ui.StartWaveLabel.TextScaled = true
@@ -4292,87 +4417,92 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 			ui.startWaveIcon.Visible = false
 			syncRightActionExclusive(ctx.GetState())
 		else
-			-- ARCHITECTURE 3 ZONES PET SIM 99 — PC `1920×1080` (même organisation épurée)
+			-- CROQUIS VICTORIA — PC `1920×1080` (même organisation épurée partout)
 			ui.topBarLeafLeft.Visible = false
 			ui.topBarLeafRight.Visible = false
 			ui.hotbarLeafLeft.Visible = false
 			ui.hotbarLeafRight.Visible = false
 
-			-- ZONE 1 GAUCHE : 3 compteurs nus en haut-gauche + 3 boutons Labo/Shop/Bonus dessous
-			local pcLeftTopY = math.max(72, topInset + 14)
-			ui.TopBar.AnchorPoint = Vector2.new(0, 0)
-			ui.TopBar.AutomaticSize = Enum.AutomaticSize.XY
-			ui.TopBar.Size = UDim2.fromOffset(0, 0)
-			ui.TopBar.Position = UDim2.fromOffset(18, pcLeftTopY)
-			ui.topBarPadding.PaddingTop = UDim.new(0, 0)
-			ui.topBarPadding.PaddingBottom = UDim.new(0, 0)
-			ui.topBarPadding.PaddingLeft = UDim.new(0, 0)
-			ui.topBarPadding.PaddingRight = UDim.new(0, 0)
-			ui.topBarLayout.Padding = UDim.new(0, 6)
+			-- 1) HAUT-CENTRE : fine pilule unique Temps/Vague + Argent
+			ui.TopBar.AnchorPoint = Vector2.new(0.5, 0)
+			ui.TopBar.AutomaticSize = Enum.AutomaticSize.X
+			ui.TopBar.Size = UDim2.fromOffset(0, 38)
+			ui.TopBar.Position = UDim2.new(0.5, 0, 0, 10)
+			ui.topBarPadding.PaddingTop = UDim.new(0, 4)
+			ui.topBarPadding.PaddingBottom = UDim.new(0, 4)
+			ui.topBarPadding.PaddingLeft = UDim.new(0, 16)
+			ui.topBarPadding.PaddingRight = UDim.new(0, 16)
+			ui.topBarLayout.Padding = UDim.new(0, 12)
+			ui.WaveTimeLabel.TextSize = 19
+			ui.WaveTimeOutline.Color = Color3.fromRGB(9, 14, 20)
+			ui.WaveTimeOutline.Thickness = 2.6
+			ui.WaveTimeOutline.Transparency = 0
+			ui.TopBarDivider.Size = UDim2.fromOffset(2, 20)
 			if cashIcon and cashIcon:IsA("GuiObject") then
-				cashIcon.Size = UDim2.fromOffset(26, 26)
+				cashIcon.Size = UDim2.fromOffset(24, 24)
 			end
 			if organIcon and organIcon:IsA("GuiObject") then
-				organIcon.Size = UDim2.fromOffset(26, 26)
+				organIcon.Size = UDim2.fromOffset(24, 24)
 			end
-			ui.cashBadgeConstraint.MinSize = Vector2.new(72, 30)
-			ui.CashBadge.Size = UDim2.fromOffset(0, 30)
-			ui.CashLabel.TextSize = 22
+			ui.cashBadgeConstraint.MinSize = Vector2.new(72, 28)
+			ui.CashBadge.Size = UDim2.fromOffset(0, 28)
+			ui.CashLabel.TextSize = 21
 			ui.CashOutline.Color = Color3.fromRGB(9, 14, 20)
-			ui.CashOutline.Thickness = 3.0
+			ui.CashOutline.Thickness = 2.8
 			ui.CashOutline.Transparency = 0
-			ui.organBadgeConstraint.MinSize = Vector2.new(58, 30)
-			ui.OrganPartsBadge.Size = UDim2.fromOffset(0, 30)
-			ui.OrganPartsLabel.TextSize = 22
+			ui.organBadgeConstraint.MinSize = Vector2.new(58, 28)
+			ui.OrganPartsBadge.Size = UDim2.fromOffset(0, 28)
+			ui.OrganPartsBadge.Visible = false
+			ui.OrganPartsLabel.TextSize = 19
 			ui.OrganPartsOutline.Color = Color3.fromRGB(9, 14, 20)
-			ui.OrganPartsOutline.Thickness = 3.0
+			ui.OrganPartsOutline.Thickness = 2.6
 			ui.OrganPartsOutline.Transparency = 0
-			ui.HpBadge.Size = UDim2.fromOffset(96, 30)
+			ui.HpBadge.Size = UDim2.fromOffset(82, 28)
 			ui.hpHeartIcon.Visible = true
-			ui.hpHeartIcon.Size = UDim2.fromOffset(26, 26)
+			ui.hpHeartIcon.Size = UDim2.fromOffset(22, 22)
 			ui.hpHeartIcon.Position = UDim2.fromScale(0, 0.5)
-			ui.HpLabel.Position = UDim2.fromOffset(32, 0)
-			ui.HpLabel.Size = UDim2.new(1, -32, 1, 0)
+			ui.HpLabel.Position = UDim2.fromOffset(26, 0)
+			ui.HpLabel.Size = UDim2.new(1, -26, 1, 0)
 			ui.HpLabel.TextXAlignment = Enum.TextXAlignment.Left
-			ui.HpLabel.TextSize = 22
+			ui.HpLabel.TextSize = 19
 			ui.HpOutline.Color = Color3.fromRGB(9, 14, 20)
-			ui.HpOutline.Thickness = 3.0
+			ui.HpOutline.Thickness = 2.6
 			ui.HpOutline.Transparency = 0
 
-			ui.leftNavLayout.Padding = UDim.new(0, 10)
-			ui.LeftNavColumn.AnchorPoint = Vector2.new(0, 0)
-			ui.LeftNavColumn.Position = UDim2.fromOffset(18, pcLeftTopY + 126)
+			-- 2) MILIEU-GAUCHE : Labo / Shop / Bonus en ligne horizontale
+			ui.leftNavLayout.FillDirection = Enum.FillDirection.Horizontal
+			ui.leftNavLayout.Padding = UDim.new(0, 8)
+			ui.LeftNavColumn.AnchorPoint = Vector2.new(0, 0.5)
+			ui.LeftNavColumn.Position = UDim2.new(0, 18, 0.44, 0)
 			ui.LeftActionColumn.Visible = false
 			ui.MovePlantButton.Parent = ui.LeftNavColumn
 			ui.MovePlantButton.Size = UDim2.fromOffset(138, 38)
 
-			-- ZONE 2 HAUT-CENTRE : UNIQUEMENT l'Objectif tout en haut (`Y = 10..52`), zéro WaveBadge
+			-- OBJECTIF juste sous la fine barre du haut (`Y = 58..96`), zéro WaveBadge
 			ui.WaveBadge.Visible = false
-			local compassTopY = 10
+			local compassTopY = 58
 			ui.MiniCompass.Position = UDim2.new(0.5, 0, 0, compassTopY)
-			ui.MiniCompass.Size = UDim2.fromOffset(396, 42)
-			ui.miniCompassConstraint.MinSize = Vector2.new(340, 42)
-			ui.miniCompassConstraint.MaxSize = Vector2.new(430, 44)
-			ui.miniCompassPadding.PaddingTop = UDim.new(0, 5)
-			ui.miniCompassPadding.PaddingBottom = UDim.new(0, 6)
+			ui.MiniCompass.Size = UDim2.fromOffset(396, 38)
+			ui.miniCompassConstraint.MinSize = Vector2.new(340, 38)
+			ui.miniCompassConstraint.MaxSize = Vector2.new(430, 42)
+			ui.miniCompassPadding.PaddingTop = UDim.new(0, 4)
+			ui.miniCompassPadding.PaddingBottom = UDim.new(0, 5)
 			ui.miniCompassPadding.PaddingLeft = UDim.new(0, 12)
 			ui.miniCompassPadding.PaddingRight = UDim.new(0, 12)
 			ui.miniCompassColLayout.Padding = UDim.new(0, 3)
-			ui.MiniCompassTopRow.Size = UDim2.new(1, 0, 0, 19)
+			ui.MiniCompassTopRow.Size = UDim2.new(1, 0, 0, 18)
 			ui.MiniCompassLabel.Size = UDim2.new(1, -76, 1, 0)
-			ui.MiniCompassLabel.TextSize = 15
+			ui.MiniCompassLabel.TextSize = 14
 			ui.miniCompassLblTextConstraint.MinTextSize = 11
-			ui.miniCompassLblTextConstraint.MaxTextSize = 15
-			ui.MiniCompassRewardBadge.Size = UDim2.fromOffset(0, 19)
-			ui.MiniCompassRewardLabel.TextSize = 13
-			ScreenGui:SetAttribute("MiniCompassBottomY", compassTopY + 42)
+			ui.miniCompassLblTextConstraint.MaxTextSize = 14
+			ui.MiniCompassRewardBadge.Size = UDim2.fromOffset(0, 18)
+			ui.MiniCompassRewardLabel.TextSize = 12
+			ScreenGui:SetAttribute("MiniCompassBottomY", compassTopY + 38)
 
-			-- ZONE 3 DROITE : ☰ Menu en haut + 1 seul bouton d'action centré verticalement à droite
-			ui.MenuButton.Position = UDim2.new(1, -14, 0, 10)
-			ui.MenuDrawer.Position = UDim2.new(1, -14, 0, 10 + math.round(56 * scale))
+			-- 3) BAS-DROITE : 1 seul bouton d'action exclusif aligné en bas à droite
 			ui.RightHudStack.Visible = true
-			ui.RightHudStack.AnchorPoint = Vector2.new(1, 0.5)
-			ui.RightHudStack.Position = UDim2.new(1, -18, 0.50, 0)
+			ui.RightHudStack.AnchorPoint = Vector2.new(1, 1)
+			ui.RightHudStack.Position = UDim2.new(1, -24, 1, -24)
 			ui.StartWaveLabel.AutomaticSize = Enum.AutomaticSize.None
 			ui.StartWaveLabel.Size = UDim2.fromScale(1, 1)
 			ui.StartWaveLabel.TextScaled = true
@@ -4401,6 +4531,8 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 			lastFreeMovesRemaining = freeMv
 			ui.MovePlantButton.Visible = not wActive and not gOver and (freeMv > 0) and isMoveModeActive
 			ui.HpLabel.Text = string.format("%d/%d", hpVal, maxHpVal)
+			ui.HpBadge.Visible = hpVal < maxHpVal
+			ui.OrganPartsBadge.Visible = false
 			refreshMiniCompassText(stNow)
 			refreshSeedInfoCard(stNow)
 		end
@@ -4412,7 +4544,7 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		end
 		local rowCount = #ui.drawerRowButtons
 		local neededHeight = 20 + rowCount * rowHeight + math.max(0, rowCount - 1) * rowGap
-		local maxDrawerHeight = math.max(150, math.floor((vpY - 84) / scale))
+		local maxDrawerHeight = math.max(150, math.floor((vpY - 120) / scale))
 		ui.MenuDrawer.Size = UDim2.fromOffset(192, math.min(neededHeight, maxDrawerHeight))
 		updateHotbarContainerLayout()
 		updateBottomPositions()
@@ -4443,6 +4575,25 @@ function HudLayoutController.Init(ctx: HudInitContext): HudController
 		applyResponsiveHudScale()
 	end)
 	rootTrove:Connect(ScreenGui:GetPropertyChangedSignal("AbsoluteSize"), applyResponsiveHudScale)
+
+	-- Rafraîchissement léger du chrono de vague toutes les 0,5 s pendant une vague active
+	rootTrove:Connect(RunService.Heartbeat, function(dt: number)
+		if not lastKnownWaveActive or waveStartedAt == nil then
+			waveTimerAccum = 0
+			return
+		end
+		waveTimerAccum += dt
+		if waveTimerAccum < 0.5 then
+			return
+		end
+		waveTimerAccum = 0
+		local st = ctx.GetState()
+		local w = if typeof(st) == "table" then math.max(1, math.floor(tonumber(st.wave or st.currentWave) or 1)) else 1
+		local elapsed = math.max(0, math.floor(os.clock() - (waveStartedAt :: number)))
+		local mins = math.floor(elapsed / 60)
+		local secs = elapsed % 60
+		ui.WaveTimeLabel.Text = string.format("⚔️ V%d • %d:%02d", w, mins, secs)
+	end)
 
 	-- Par défaut hors tutoriel : tous les accès HUD sont visibles
 	setTutorialHudStage(currentTutorialStage)

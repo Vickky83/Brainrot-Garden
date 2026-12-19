@@ -561,7 +561,7 @@ function WeatherVisuals.Init(ctx: WeatherVisualsContext)
 	local GlobalWeatherBadge, GlobalWeatherLabel, GlobalWeatherDesc, GlobalWeatherConstraint, GlobalTextConstraint, GlobalCardLayout, GlobalBadgeStroke, GlobalCardGradient, GlobalCardPadding =
 		createWeatherCard("GlobalWeatherBadge", 2, COLORS.AccentPurple)
 
-	-- Micro-pilule météo unique à gauche de `☰ Menu` (Mobile ET PC : 0 pavé texte, 0 timer `00:00`, hors RightHudStack)
+	-- Micro-pilule météo unique en haut à droite (libérée par le déplacement de `☰ Menu` à côté de la barre des plantes)
 	local function updateResponsiveWeatherHud()
 		local isCompact = isCompactWeatherViewport()
 
@@ -628,7 +628,7 @@ function WeatherVisuals.Init(ctx: WeatherVisualsContext)
 		WeatherHudContainer.AutomaticSize = Enum.AutomaticSize.XY
 		WeatherHudContainer.AnchorPoint = Vector2.new(1, 0)
 		WeatherHudContainer.Size = UDim2.fromOffset(0, 0)
-		WeatherHudContainer.Position = if isCompact then UDim2.new(1, -54, 0, 11) else UDim2.new(1, -84, 0, 24)
+		WeatherHudContainer.Position = if isCompact then UDim2.new(1, -10, 0, 8) else UDim2.new(1, -18, 0, 12)
 
 		syncWeatherContainerVisibility()
 	end
